@@ -7,7 +7,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Platforms>x64;ARM64;AnyCPU</Platforms>
     <Product>Unitoy</Product>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Company>agentech</Company>
     <Authors>agentos</Authors>
     <Copyright>Copyright © by agentech — Developed by agentos</Copyright>

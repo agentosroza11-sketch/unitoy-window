@@ -228,4 +228,46 @@ public sealed class CoreServicesTests
         var enKeys = LocalizationService.EnglishStrings.Keys.OrderBy(k => k).ToList();
         Assert.Equal(enKeys, kmKeys);
     }
+
+    [Fact]
+    public void ForceDeleteService_ProtectsSystemPathsAndDeletesTempFile()
+    {
+        Assert.True(ForceDeleteService.IsProtectedPath(@"C:\"));
+        Assert.True(ForceDeleteService.IsProtectedPath(Environment.GetFolderPath(Environment.SpecialFolder.Windows)));
+        Assert.True(ForceDeleteService.IsProtectedPath(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)));
+
+        var tmpFile = Path.Combine(Path.GetTempPath(), $"unitoy_fd_{Guid.NewGuid():N}.txt");
+        File.WriteAllText(tmpFile, "test");
+        Assert.False(ForceDeleteService.IsProtectedPath(tmpFile));
+
+        var result = ForceDeleteService.Delete(tmpFile, closeLockingProcesses: false);
+        Assert.Equal(ForceDeleteStatus.Deleted, result.Status);
+        Assert.False(File.Exists(tmpFile));
+    }
+
+    [Fact]
+    public void CommandLineParser_ParsesForceDeleteResizeAndMinimized()
+    {
+        var tmpFile = Path.Combine(Path.GetTempPath(), $"unitoy_cli_{Guid.NewGuid():N}.txt");
+        File.WriteAllText(tmpFile, "hi");
+        try
+        {
+            var tokens = CommandLineParser.Split($"--minimized --force-delete \"{tmpFile}\"");
+            var req = CommandLineParser.Parse(tokens);
+            Assert.True(req.StartMinimized);
+            Assert.Single(req.ForceDeleteFiles);
+            Assert.Equal(tmpFile, req.ForceDeleteFiles[0]);
+            Assert.Empty(req.ResizeFiles);
+        }
+        finally
+        {
+            if (File.Exists(tmpFile)) File.Delete(tmpFile);
+        }
+    }
+
+    [Fact]
+    public void AppInfo_VersionIs1_1_0()
+    {
+        Assert.Equal("1.1.0", Core.AppInfo.Version);
+    }
 }

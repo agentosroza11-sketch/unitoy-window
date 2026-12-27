@@ -16,6 +16,7 @@ public sealed class UnitoyServices : IDisposable
     public event Action? RequestPastePlainText;
     public event Action? RequestNavigateToImageResizer;
     public event Action? RequestNavigateToAutoClicker;
+    public event Action? RequestNavigateToForceDelete;
     public event Action? HotkeysChanged;
 
     public void Initialize()
@@ -51,6 +52,7 @@ public sealed class UnitoyServices : IDisposable
     public void TriggerPastePlainText() => RequestPastePlainText?.Invoke();
     public void TriggerImageResizer() => RequestNavigateToImageResizer?.Invoke();
     public void TriggerAutoClickerPage() => RequestNavigateToAutoClicker?.Invoke();
+    public void TriggerForceDeletePage() => RequestNavigateToForceDelete?.Invoke();
 
     public void ToggleAutoClicker()
     {

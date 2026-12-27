@@ -25,6 +25,7 @@ public sealed partial class MainWindow : Window
 {
     private readonly WindowMessageHost _messageHost;
     private readonly TrayIconService _trayIcon;
+    private readonly ForceDeleteKeyHook _forceDeleteHook;
     private readonly UISettings _uiSettings = new();
     private FlowLauncherWindow? _launcherWindow;
     private ClipboardPopupWindow? _clipboardWindow;
@@ -50,6 +51,19 @@ public sealed partial class MainWindow : Window
         nint hwnd = WindowNative.GetWindowHandle(this);
         _messageHost = new WindowMessageHost(hwnd);
         _trayIcon = new TrayIconService(hwnd, iconPath);
+        _forceDeleteHook = new ForceDeleteKeyHook(() => App.Services.Settings.Current.ForceDelete.Enabled);
+        _forceDeleteHook.Triggered += explorerHwnd =>
+        {
+            DispatcherQueue.TryEnqueue(async () =>
+            {
+                var selected = ExplorerSelectionService.GetSelectedPaths(explorerHwnd);
+                if (selected.Count > 0)
+                {
+                    RestoreFromTray();
+                    await ConfirmAndForceDeleteAsync(selected);
+                }
+            });
+        };
         _trayIcon.OpenRequested += () => DispatcherQueue.TryEnqueue(RestoreFromTray);
         _trayIcon.ExitRequested += () => DispatcherQueue.TryEnqueue(() =>
         {
@@ -98,6 +112,7 @@ public sealed partial class MainWindow : Window
         App.Services.RequestPastePlainText += () => DispatcherQueue.TryEnqueue(() => _ = ExecutePasteAsPlainTextAsync());
         App.Services.RequestNavigateToImageResizer += () => DispatcherQueue.TryEnqueue(() => NavigateToTag("imageresizer"));
         App.Services.RequestNavigateToAutoClicker += () => DispatcherQueue.TryEnqueue(() => NavigateToTag("autoclicker"));
+        App.Services.RequestNavigateToForceDelete += () => DispatcherQueue.TryEnqueue(() => NavigateToTag("forcedelete"));
 
         _uiSettings.ColorValuesChanged += (_, _) =>
         {
@@ -109,6 +124,7 @@ public sealed partial class MainWindow : Window
 
         Closed += (_, _) =>
         {
+            _forceDeleteHook.Dispose();
             _trayIcon.Dispose();
             _messageHost.Dispose();
             App.Services.Dispose();
@@ -152,6 +168,98 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    public async void HandleCliRequest(CliRequest request)
+    {
+        if (request.ResizeFiles.Count > 0)
+        {
+            RestoreFromTray();
+            NavigateToImageResizer(request.ResizeFiles);
+        }
+        if (request.ForceDeleteFiles.Count > 0)
+        {
+            RestoreFromTray();
+            NavigateToTag("forcedelete");
+            await ConfirmAndForceDeleteAsync(request.ForceDeleteFiles);
+        }
+    }
+
+    public async Task<IReadOnlyList<ForceDeleteResult>?> ConfirmAndForceDeleteAsync(IReadOnlyList<string> paths)
+    {
+        if (_isDialogOpen || Content?.XamlRoot is null || paths.Count == 0) return null;
+        _isDialogOpen = true;
+        try
+        {
+            var confirm = new ForceDeleteDialog(paths)
+            {
+                XamlRoot = Content.XamlRoot,
+                RequestedTheme = WindowRootGrid.RequestedTheme
+            };
+            var choice = await confirm.ShowAsync();
+            if (choice != ContentDialogResult.Primary) return null;
+
+            bool killLockers = confirm.CloseLockingProcesses;
+            var results = await Task.Run(() => ForceDeleteService.DeleteMany(paths, killLockers));
+
+            await ShowForceDeleteResultAsync(results);
+            return results;
+        }
+        catch
+        {
+            return null;
+        }
+        finally
+        {
+            _isDialogOpen = false;
+        }
+    }
+
+    private async Task ShowForceDeleteResultAsync(IReadOnlyList<ForceDeleteResult> results)
+    {
+        if (Content?.XamlRoot is null) return;
+        var loc = App.Services.Localization;
+        int deleted = results.Count(r => r.Status == ForceDeleteStatus.Deleted);
+
+        var panel = new StackPanel { Spacing = 6 };
+        panel.Children.Add(new TextBlock
+        {
+            Text = string.Format(loc["ForceDelete.ResultSummary"], deleted, results.Count),
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold
+        });
+
+        foreach (var r in results.Take(10))
+        {
+            string status = r.Status switch
+            {
+                ForceDeleteStatus.Deleted => loc["ForceDelete.Status.Deleted"],
+                ForceDeleteStatus.NotFound => loc["ForceDelete.Status.NotFound"],
+                ForceDeleteStatus.Protected => loc["ForceDelete.Status.Protected"],
+                ForceDeleteStatus.ScheduledOnReboot => loc["ForceDelete.Status.Scheduled"],
+                _ => loc["ForceDelete.Status.Failed"]
+            };
+            string extra = r.ClosedProcesses is { Count: > 0 }
+                ? $" ({string.Format(loc["ForceDelete.Closed"], string.Join(", ", r.ClosedProcesses.Distinct()))})"
+                : !string.IsNullOrWhiteSpace(r.Message) ? $" — {r.Message}" : string.Empty;
+
+            panel.Children.Add(new TextBlock
+            {
+                Text = $"• {Path.GetFileName(r.Path)}: {status}{extra}",
+                FontSize = 12,
+                TextWrapping = TextWrapping.Wrap
+            });
+        }
+
+        var dlg = new ContentDialog
+        {
+            XamlRoot = Content.XamlRoot,
+            RequestedTheme = WindowRootGrid.RequestedTheme,
+            CornerRadius = new CornerRadius(16),
+            Title = loc["ForceDelete.ResultTitle"],
+            Content = new ScrollViewer { MaxHeight = 320, Content = panel },
+            CloseButtonText = loc["Settings.Close"]
+        };
+        await dlg.ShowAsync();
+    }
+
     private void ApplyThemeAndPalette()
     {
         var cfg = App.Services.Settings.Current;
@@ -192,6 +300,7 @@ public sealed partial class MainWindow : Window
         NavFlowLauncher.Content = loc["Nav.FlowLauncher"];
         NavPlainText.Content = loc["Nav.PastePlainText"];
         NavAutoClicker.Content = loc["Nav.AutoClicker"];
+        NavForceDelete.Content = loc["Nav.ForceDelete"];
 
         HintLauncherText.Text = loc["Hints.Launcher"];
         HintColorPickerText.Text = loc["Hints.ColorPicker"];
@@ -214,6 +323,7 @@ public sealed partial class MainWindow : Window
             "launcher" => typeof(FlowLauncherPage),
             "plaintext" => typeof(PastePlainTextPage),
             "autoclicker" => typeof(AutoClickerPage),
+            "forcedelete" => typeof(ForceDeletePage),
             _ => typeof(DashboardPage)
         };
 

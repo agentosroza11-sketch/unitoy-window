@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="Unitoy.App.Pages.ForceDeletePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="16" MaxWidth="900" HorizontalAlignment="Left">
+            <TextBlock x:Name="PageTitle" FontSize="24" FontWeight="Bold" />
+            <TextBlock x:Name="PageDesc" Opacity="0.78" TextWrapping="Wrap" />
+
+            <Border
+                CornerRadius="12"
+                Padding="16"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1">
+                <StackPanel Spacing="10">
+                    <ToggleSwitch x:Name="EnabledToggle" Toggled="EnabledToggle_Toggled" />
+                    <TextBlock x:Name="HowToHeader" FontWeight="SemiBold" />
+                    <TextBlock x:Name="HowTo1" FontSize="13" Opacity="0.85" TextWrapping="Wrap" />
+                    <TextBlock x:Name="HowTo2" FontSize="13" Opacity="0.85" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <StackPanel Orientation="Horizontal" Spacing="10">
+                <Button x:Name="AddFilesBtn" Click="AddFilesBtn_Click" />
+                <Button x:Name="AddFolderBtn" Click="AddFolderBtn_Click" />
+                <Button x:Name="ClearBtn" Click="ClearBtn_Click" />
+                <Button x:Name="RunBtn" Style="{ThemeResource AccentButtonStyle}" Click="RunBtn_Click" />
+            </StackPanel>
+
+            <Border
+                CornerRadius="12"
+                Padding="14"
+                MinHeight="160"
+                AllowDrop="True"
+                DragOver="DropZone_DragOver"
+                Drop="DropZone_Drop"
+                Background="{ThemeResource LayerFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1">
+                <StackPanel x:Name="ItemsPanel" Spacing="6" />
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

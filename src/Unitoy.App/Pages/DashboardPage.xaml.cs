@@ -54,7 +54,12 @@ public sealed partial class DashboardPage : Page
             new("autoclicker", "\uE962", "Nav.AutoClicker", "Tool.AutoClicker.Desc",
                 () => $"{cfg.AutoClicker.RecordHotkey} / {cfg.AutoClicker.PlayMacroHotkey}", () => cfg.AutoClicker.Enabled,
                 v => { cfg.AutoClicker.Enabled = v; App.Services.Settings.Save(); },
-                () => App.Services.TriggerAutoClickerPage())
+                () => App.Services.TriggerAutoClickerPage()),
+
+            new("forcedelete", "\uE74D", "Nav.ForceDelete", "Tool.ForceDelete.Desc",
+                () => "Ctrl+Shift+Delete", () => cfg.ForceDelete.Enabled,
+                v => { cfg.ForceDelete.Enabled = v; App.Services.Settings.Save(); Services.ShellIntegration.Apply(); },
+                () => App.Services.TriggerForceDeletePage())
         };
 
         Loaded += (_, _) => Render();

@@ -60,7 +60,7 @@ public sealed partial class PastePlainTextPage : Page
         if (App.MainWindowInstance is not null)
         {
             await App.MainWindowInstance.ExecutePasteAsPlainTextAsync(sendCtrlV: false);
-            StatusInfoBar.Title = App.Services.Localization["ColorPicker.Copied"];
+            StatusInfoBar.Title = App.Services.Localization["PlainText.Done"];
             StatusInfoBar.IsOpen = true;
         }
     }

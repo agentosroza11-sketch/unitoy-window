@@ -84,6 +84,12 @@ public sealed class AppSettings
     public FlowLauncherSettings FlowLauncher { get; set; } = new();
     public PastePlainTextSettings PastePlainText { get; set; } = new();
     public AutoClickerSettings AutoClicker { get; set; } = new();
+    public ForceDeleteSettings ForceDelete { get; set; } = new();
+}
+
+public sealed class ForceDeleteSettings
+{
+    public bool Enabled { get; set; } = true;
 }
 
 public sealed class ColorPickerSettings

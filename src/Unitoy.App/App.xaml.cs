@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppLifecycle;
 using Unitoy.App.Services;
+using Unitoy.Core.Services;
 
 namespace Unitoy.App;
 
@@ -8,14 +9,13 @@ public partial class App : Application
 {
     public static UnitoyServices Services { get; } = new();
     public static MainWindow? MainWindowInstance { get; private set; }
-    public static IReadOnlyList<string> StartupResizeFiles { get; private set; } = Array.Empty<string>();
-    public static bool StartMinimizedArg { get; private set; }
 
     public App()
     {
         InitializeComponent();
         UnhandledException += (_, e) => { e.Handled = true; };
         Services.Initialize();
+        Services.Localization.LanguageChanged += _ => ShellIntegration.Apply();
     }
 
     protected override async void OnLaunched(LaunchActivatedEventArgs args)
@@ -25,28 +25,36 @@ public partial class App : Application
             var mainInstance = AppInstance.FindOrRegisterForKey("Unitoy_Main");
             if (!mainInstance.IsCurrent)
             {
+                // Forward this launch (including --resize / --force-delete arguments) to the running instance
                 await mainInstance.RedirectActivationToAsync(AppInstance.GetCurrent().GetActivatedEventArgs());
                 Exit();
                 return;
             }
-            mainInstance.Activated += (_, _) =>
+
+            mainInstance.Activated += (_, e) =>
             {
-                MainWindowInstance?.DispatcherQueue.TryEnqueue(() => MainWindowInstance?.RestoreFromTray());
+                string[] argv = Array.Empty<string>();
+                if (e.Kind == ExtendedActivationKind.Launch &&
+                    e.Data is Windows.ApplicationModel.Activation.ILaunchActivatedEventArgs launch)
+                {
+                    argv = CommandLineParser.Split(launch.Arguments).ToArray();
+                }
+
+                var request = CommandLineParser.Parse(argv);
+                MainWindowInstance?.DispatcherQueue.TryEnqueue(() => MainWindowInstance?.HandleCliRequest(request));
             };
         }
         catch
         {
-            // Fallback gracefully if AppLifecycle redirection is unavailable
+            // Fall back gracefully if AppLifecycle redirection is unavailable
         }
 
-        ParseCliArguments(Environment.GetCommandLineArgs().Skip(1).ToArray());
+        var startup = CommandLineParser.Parse(Environment.GetCommandLineArgs().Skip(1));
 
-        // Ensure classic File Explorer right-click menu is always up to date
-        var exePath = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "Unitoy.App.exe");
-        Core.Services.StartupService.EnsureClassicExplorerMenu(exePath);
+        ShellIntegration.Apply();
 
         MainWindowInstance = new MainWindow();
-        if (StartMinimizedArg || (Services.Settings.Current.StartMinimized && StartupResizeFiles.Count == 0))
+        if (startup.StartMinimized || (Services.Settings.Current.StartMinimized && !startup.HasWork))
         {
             MainWindowInstance.AppWindow.Hide();
         }
@@ -55,34 +63,9 @@ public partial class App : Application
             MainWindowInstance.Activate();
         }
 
-        if (StartupResizeFiles.Count > 0)
+        if (startup.HasWork)
         {
-            MainWindowInstance.RestoreFromTray();
-            MainWindowInstance.NavigateToImageResizer(StartupResizeFiles);
+            MainWindowInstance.HandleCliRequest(startup);
         }
-    }
-
-    private static void ParseCliArguments(string[] args)
-    {
-        var files = new List<string>();
-        bool resizeMode = false;
-        foreach (var arg in args)
-        {
-            if (string.Equals(arg, "--minimized", StringComparison.OrdinalIgnoreCase))
-            {
-                StartMinimizedArg = true;
-                continue;
-            }
-            if (string.Equals(arg, "--resize", StringComparison.OrdinalIgnoreCase))
-            {
-                resizeMode = true;
-                continue;
-            }
-            if (resizeMode && File.Exists(arg))
-            {
-                files.Add(arg);
-            }
-        }
-        StartupResizeFiles = files;
     }
 }

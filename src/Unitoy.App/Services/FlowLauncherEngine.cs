@@ -159,7 +159,8 @@ public sealed class FlowLauncherEngine
             ($"Unitoy: {loc["Nav.ImageResizer"]}", "image resizer resize photo png jpg រូបភាព", "\uEB9F", () => App.Services.TriggerImageResizer()),
             ($"Unitoy: {loc["Nav.ClipboardManager"]}", "clipboard history copy paste ប្រវត្តិ", "\uE77F", () => App.Services.TriggerClipboardPopup()),
             ($"Unitoy: {loc["Nav.PastePlainText"]}", "plain text paste strip formatting អត្ថបទធម្មតា", "\uE8D2", () => App.Services.TriggerPastePlainText()),
-            ($"Unitoy: {loc["Nav.AutoClicker"]}", "autoclicker clicker macro record play f7 f8 ចុច", "\uE962", () => App.Services.TriggerAutoClickerPage())
+            ($"Unitoy: {loc["Nav.AutoClicker"]}", "autoclicker clicker macro record play f7 f8 ចុច", "\uE962", () => App.Services.TriggerAutoClickerPage()),
+            ($"Unitoy: {loc["Nav.ForceDelete"]}", "force delete locked process remove លុប", "\uE74D", () => App.Services.TriggerForceDeletePage())
         };
 
         foreach (var act in actions)

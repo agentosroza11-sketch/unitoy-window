@@ -25,6 +25,7 @@ public sealed partial class ShortcutsDialog : ContentDialog
         AddRow(GlobalShortcutsPanel, cfg.PastePlainText.Hotkey, loc["Nav.PastePlainText"]);
         AddRow(GlobalShortcutsPanel, cfg.AutoClicker.RecordHotkey, loc["AutoClicker.RecordStart"]);
         AddRow(GlobalShortcutsPanel, cfg.AutoClicker.PlayMacroHotkey, loc["AutoClicker.PlayStart"]);
+        AddRow(GlobalShortcutsPanel, "Ctrl+Shift+Delete", loc["Shortcuts.ForceDelete"]);
 
         AddRow(AppShortcutsPanel, "Ctrl+,", loc["Nav.Settings"]);
         AddRow(AppShortcutsPanel, "Ctrl+Shift+H", loc["Hints.HideTooltip"]);

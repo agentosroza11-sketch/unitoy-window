@@ -80,6 +80,7 @@ public sealed partial class SettingsDialog : ContentDialog
         ShellExtHeaderText.Text = T("Settings.ShellExtHeader");
         RegisterShellExtBtn.Content = T("Settings.ShellExtBtn");
 
+        AboutVersionText.Text = string.Format(T("Settings.VersionFormat"), Core.AppInfo.Version);
         CopyrightLine1.Text = T("Settings.Copyright1");
         CopyrightLine2.Text = T("Settings.Copyright2");
     }
@@ -145,8 +146,7 @@ public sealed partial class SettingsDialog : ContentDialog
 
     private void RegisterShellExtBtn_Click(object sender, RoutedEventArgs e)
     {
-        var exePath = Environment.ProcessPath ?? System.IO.Path.Combine(AppContext.BaseDirectory, "Unitoy.App.exe");
-        Core.Services.StartupService.EnsureClassicExplorerMenu(exePath);
+        ShellIntegration.Apply();
         ShellExtInfoBar.Title = App.Services.Localization["Settings.ShellExtDone"];
         ShellExtInfoBar.IsOpen = true;
     }
