@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="Unitoy.App.Overlays.ClipboardPopupWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Unitoy Clipboard">
+
+    <Window.SystemBackdrop>
+        <DesktopAcrylicBackdrop />
+    </Window.SystemBackdrop>
+
+    <Grid x:Name="PopupRoot" Padding="14" RowSpacing="10" KeyDown="PopupRoot_KeyDown">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="TitleText" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <Button
+                x:Name="CloseBtn"
+                Grid.Column="1"
+                Content="✕"
+                Width="32"
+                Height="32"
+                Padding="0"
+                CornerRadius="8"
+                Background="Transparent"
+                BorderThickness="0"
+                Click="CloseBtn_Click" />
+        </Grid>
+
+        <TextBox
+            x:Name="SearchInput"
+            Grid.Row="1"
+            CornerRadius="8"
+            TextChanged="SearchInput_TextChanged" />
+
+        <ListView
+            x:Name="ClipsList"
+            Grid.Row="2"
+            SelectionMode="Single"
+            IsItemClickEnabled="True"
+            ItemClick="ClipsList_ItemClick" />
+    </Grid>
+</Window>

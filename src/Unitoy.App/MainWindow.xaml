@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="Unitoy.App.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Unitoy">
+
+    <Window.SystemBackdrop>
+        <MicaBackdrop />
+    </Window.SystemBackdrop>
+
+    <Grid x:Name="WindowRootGrid" KeyDown="WindowRootGrid_KeyDown">
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <VisualState x:Name="WideState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="760" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="NavView.PaneDisplayMode" Value="Left" />
+                        <Setter Target="SecondaryHintsPanel.Visibility" Value="Visible" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="CompactState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="NavView.PaneDisplayMode" Value="LeftMinimal" />
+                        <Setter Target="SecondaryHintsPanel.Visibility" Value="Collapsed" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <Grid.RowDefinitions>
+            <RowDefinition Height="46" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Custom Title Bar -->
+        <Grid Grid.Row="0" Padding="14,0,148,0" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel
+                x:Name="TitleBarDragRegion"
+                Grid.Column="0"
+                Orientation="Horizontal"
+                Spacing="10"
+                VerticalAlignment="Center"
+                Background="Transparent">
+                <Border
+                    x:Name="BrandBadge"
+                    Width="24"
+                    Height="24"
+                    CornerRadius="6"
+                    VerticalAlignment="Center">
+                    <FontIcon Glyph="&#xE90F;" FontSize="13" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <TextBlock Text="Unitoy" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
+                <TextBlock x:Name="TitleTaglineText" Opacity="0.65" FontSize="12" VerticalAlignment="Center" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                <Button
+                    x:Name="LanguageToggleButton"
+                    Height="30"
+                    Padding="10,0"
+                    CornerRadius="6"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Content="ខ្មែរ"
+                    Click="LanguageToggleButton_Click" />
+                <Button
+                    x:Name="ThemeToggleButton"
+                    Width="32"
+                    Height="30"
+                    Padding="0"
+                    CornerRadius="6"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Click="ThemeToggleButton_Click">
+                    <FontIcon Glyph="&#xE793;" FontSize="14" />
+                </Button>
+                <Button
+                    x:Name="ShortcutsButton"
+                    Width="32"
+                    Height="30"
+                    Padding="0"
+                    CornerRadius="6"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Click="ShortcutsButton_Click">
+                    <FontIcon Glyph="&#xE765;" FontSize="14" />
+                </Button>
+                <Button
+                    x:Name="SettingsButton"
+                    Width="32"
+                    Height="30"
+                    Padding="0"
+                    CornerRadius="6"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Click="SettingsButton_Click">
+                    <FontIcon Glyph="&#xE713;" FontSize="14" />
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- Main NavigationView Shell -->
+        <NavigationView
+            x:Name="NavView"
+            Grid.Row="1"
+            IsBackButtonVisible="Collapsed"
+            IsSettingsVisible="False"
+            OpenPaneLength="240"
+            PaneDisplayMode="Left"
+            SelectionChanged="NavView_SelectionChanged">
+            <NavigationView.MenuItems>
+                <NavigationViewItem x:Name="NavDashboard" Tag="dashboard" Content="ផ្ទាំងគ្រប់គ្រង">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE80F;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItemSeparator />
+                <NavigationViewItem x:Name="NavColorPicker" Tag="colorpicker" Content="ឧបករណ៍ជ្រើសពណ៌">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xEF3C;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="NavImageResizer" Tag="imageresizer" Content="កែទំហំរូបភាព">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xEB9F;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="NavClipboard" Tag="clipboard" Content="គ្រប់គ្រង Clipboard">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE77F;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="NavFlowLauncher" Tag="launcher" Content="UniLauncher">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE721;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="NavPlainText" Tag="plaintext" Content="បិទភ្ជាប់អត្ថបទធម្មតា">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE8D2;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="NavAutoClicker" Tag="autoclicker" Content="AutoClicker (OP Style)">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE962;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.MenuItems>
+
+            <Frame x:Name="ContentFrame" Padding="24,16,24,16" />
+        </NavigationView>
+
+        <!-- Toggleable Bottom Rounded Shortcut Hints Bar -->
+        <Border
+            x:Name="ShortcutHintsBar"
+            Grid.Row="2"
+            CornerRadius="10"
+            Margin="10,2,10,8"
+            Padding="12,6,6,6"
+            Background="{ThemeResource LayerFillColorDefaultBrush}"
+            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+            BorderThickness="1">
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="32" />
+                </Grid.ColumnDefinitions>
+
+                <ScrollViewer
+                    Grid.Column="0"
+                    HorizontalScrollBarVisibility="Hidden"
+                    VerticalScrollBarVisibility="Disabled"
+                    HorizontalScrollMode="Auto"
+                    VerticalScrollMode="Disabled">
+                    <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+                        <TextBlock x:Name="HintLauncherText" FontSize="12" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                        <TextBlock x:Name="HintColorPickerText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock x:Name="HintAutoClickerText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <StackPanel x:Name="SecondaryHintsPanel" Orientation="Horizontal" Spacing="14">
+                            <TextBlock x:Name="HintClipboardText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock x:Name="HintPlainTextText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock x:Name="HintSettingsText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <Button
+                    x:Name="HideHintsBarButton"
+                    Grid.Column="1"
+                    Width="28"
+                    Height="28"
+                    Padding="0"
+                    CornerRadius="6"
+                    VerticalAlignment="Center"
+                    HorizontalAlignment="Right"
+                    Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                    BorderThickness="0"
+                    Click="HideHintsBarButton_Click">
+                    <FontIcon
+                        Glyph="&#xE711;"
+                        FontSize="11"
+                        Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
+                </Button>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

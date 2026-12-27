@@ -1,0 +1,30 @@
+# Build output
+bin/
+obj/
+publish/
+dist/
+stage/
+*.msix
+*.pfx
+*.cer
+
+# IDE / OS
+.vs/
+.vscode/
+*.user
+*.suo
+Thumbs.db
+.DS_Store
+
+# Agent / local tooling
+.agents/
+.gemini/
+
+# Native shell extension build output
+src/Unitoy.ShellExtension/*.dll
+src/Unitoy.ShellExtension/*.obj
+src/Unitoy.ShellExtension/*.lib
+src/Unitoy.ShellExtension/*.exp
+
+# Test results
+TestResults/

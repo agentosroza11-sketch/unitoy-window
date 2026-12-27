@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Platforms>x64;ARM64;AnyCPU</Platforms>
+    <Product>Unitoy</Product>
+    <Version>1.0.0</Version>
+    <Company>agentech</Company>
+    <Authors>agentos</Authors>
+    <Copyright>Copyright © by agentech — Developed by agentos</Copyright>
+  </PropertyGroup>
+</Project>

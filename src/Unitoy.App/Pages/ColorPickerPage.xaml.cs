@@ -1,0 +1,136 @@
+using Microsoft.UI;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using Unitoy.App.Services;
+using Unitoy.Core.Models;
+using Unitoy.Core.Services;
+using Windows.ApplicationModel.DataTransfer;
+using Windows.UI;
+
+namespace Unitoy.App.Pages;
+
+public sealed partial class ColorPickerPage : Page
+{
+    private ColorFormatInfo _current = ColorConverterService.FromRgb(245, 184, 65);
+
+    public ColorPickerPage()
+    {
+        InitializeComponent();
+        Loaded += (_, _) =>
+        {
+            var first = App.Services.Settings.Current.ColorPicker.RecentColors.FirstOrDefault();
+            if (first is not null && ColorConverterService.TryParseHex(first, out var r, out var g, out var b))
+            {
+                _current = ColorConverterService.FromRgb(r, g, b);
+            }
+            Render();
+        };
+        App.Services.Localization.LanguageChanged += _ => DispatcherQueue.TryEnqueue(Render);
+    }
+
+    public void ShowPickedColor(ColorFormatInfo info)
+    {
+        _current = info;
+        Render();
+    }
+
+    private void Render()
+    {
+        var loc = App.Services.Localization;
+        PageTitle.Text = loc["Nav.ColorPicker"];
+        PageDesc.Text = loc["Tool.ColorPicker.Desc"];
+        PickNowBtn.Content = loc["ColorPicker.PickNow"];
+        CurrentColorLabel.Text = $"{loc["ColorPicker.CurrentColor"]}: {_current.Hex}";
+        RecentColorsLabel.Text = loc["ColorPicker.RecentColors"];
+
+        ActiveSwatch.Background = new SolidColorBrush(Color.FromArgb(255, _current.R, _current.G, _current.B));
+
+        ShadesPanel.Children.Clear();
+        foreach (var shade in ColorConverterService.GenerateShades(_current.R, _current.G, _current.B))
+        {
+            var btn = new Button
+            {
+                Width = 34,
+                Height = 28,
+                Padding = new Thickness(0),
+                CornerRadius = new CornerRadius(6),
+                Background = ThemeHelper.BrushFromHex(shade, Colors.Gray)
+            };
+            ToolTipService.SetToolTip(btn, shade);
+            btn.Click += (_, _) =>
+            {
+                if (ColorConverterService.TryParseHex(shade, out var sr, out var sg, out var sb))
+                {
+                    _current = ColorConverterService.FromRgb(sr, sg, sb);
+                    CopyText(shade);
+                    Render();
+                }
+            };
+            ShadesPanel.Children.Add(btn);
+        }
+
+        FormatsPanel.Children.Clear();
+        AddFormatRow("HEX", _current.Hex);
+        AddFormatRow("RGB", _current.Rgb);
+        AddFormatRow("HSL", _current.Hsl);
+        AddFormatRow("HSV", _current.Hsv);
+        AddFormatRow("CMYK", _current.Cmyk);
+
+        RecentColorsPanel.Children.Clear();
+        foreach (var hex in App.Services.Settings.Current.ColorPicker.RecentColors.Take(12))
+        {
+            var swatchBtn = new Button
+            {
+                Width = 36,
+                Height = 36,
+                Padding = new Thickness(0),
+                CornerRadius = new CornerRadius(8),
+                Background = ThemeHelper.BrushFromHex(hex, Colors.Gray)
+            };
+            ToolTipService.SetToolTip(swatchBtn, hex);
+            swatchBtn.Click += (_, _) =>
+            {
+                if (ColorConverterService.TryParseHex(hex, out var r, out var g, out var b))
+                {
+                    _current = ColorConverterService.FromRgb(r, g, b);
+                    Render();
+                }
+            };
+            RecentColorsPanel.Children.Add(swatchBtn);
+        }
+    }
+
+    private void AddFormatRow(string label, string value)
+    {
+        var grid = new Grid { ColumnSpacing = 10 };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(60) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        grid.Children.Add(new TextBlock { Text = label, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+
+        var valBox = new TextBlock { Text = value, VerticalAlignment = VerticalAlignment.Center, IsTextSelectionEnabled = true };
+        Grid.SetColumn(valBox, 1);
+        grid.Children.Add(valBox);
+
+        var copyBtn = new Button { Content = App.Services.Localization["Common.Copy"], Padding = new Thickness(10, 4, 10, 4), CornerRadius = new CornerRadius(6) };
+        copyBtn.Click += (_, _) => CopyText(value);
+        Grid.SetColumn(copyBtn, 2);
+        grid.Children.Add(copyBtn);
+
+        FormatsPanel.Children.Add(grid);
+    }
+
+    private void CopyText(string text)
+    {
+        var pkg = new DataPackage();
+        pkg.SetText(text);
+        Clipboard.SetContent(pkg);
+        CopyInfoBar.Title = $"{App.Services.Localization["ColorPicker.Copied"]} ({text})";
+        CopyInfoBar.IsOpen = true;
+    }
+
+    private void PickNowBtn_Click(object sender, RoutedEventArgs e)
+        => App.Services.TriggerColorPicker();
+}

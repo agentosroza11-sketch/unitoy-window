@@ -1,0 +1,13 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="ARM64" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="src/Unitoy.Core/Unitoy.Core.csproj" />
+    <Project Path="src/Unitoy.App/Unitoy.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Unitoy.Tests/Unitoy.Tests.csproj" />
+  </Folder>
+</Solution>

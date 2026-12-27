@@ -1,0 +1,79 @@
+using System.Text.Json;
+using Unitoy.Core.Models;
+
+namespace Unitoy.Core.Services;
+
+public sealed class SettingsService
+{
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true,
+        PropertyNameCaseInsensitive = true
+    };
+
+    private readonly string _settingsPath;
+
+    public AppSettings Current { get; private set; } = new();
+
+    public event Action<AppSettings>? SettingsChanged;
+
+    public SettingsService(string? customDirectory = null)
+    {
+        var dir = customDirectory ?? Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "Unitoy");
+        Directory.CreateDirectory(dir);
+        _settingsPath = Path.Combine(dir, "settings.json");
+    }
+
+    public AppSettings Load()
+    {
+        try
+        {
+            if (File.Exists(_settingsPath))
+            {
+                var json = File.ReadAllText(_settingsPath);
+                var loaded = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions);
+                if (loaded is not null)
+                {
+                    // Migrate legacy default hotkeys to non-colliding bindings
+                    if (string.Equals(loaded.ColorPicker.Hotkey, "Win+Shift+C", StringComparison.OrdinalIgnoreCase))
+                        loaded.ColorPicker.Hotkey = "Ctrl+Shift+P";
+                    if (string.Equals(loaded.ClipboardManager.Hotkey, "Win+Shift+V", StringComparison.OrdinalIgnoreCase))
+                        loaded.ClipboardManager.Hotkey = "Ctrl+Shift+V";
+                    if (string.Equals(loaded.PastePlainText.Hotkey, "Win+Ctrl+Alt+V", StringComparison.OrdinalIgnoreCase))
+                        loaded.PastePlainText.Hotkey = "Win+Ctrl+Shift+V";
+                    Current = loaded;
+                }
+            }
+        }
+        catch
+        {
+            Current = new AppSettings();
+        }
+
+        return Current;
+    }
+
+    public void Save()
+    {
+        try
+        {
+            var dir = Path.GetDirectoryName(_settingsPath);
+            if (!string.IsNullOrEmpty(dir))
+            {
+                Directory.CreateDirectory(dir);
+            }
+
+            var tmp = _settingsPath + ".tmp";
+            var json = JsonSerializer.Serialize(Current, JsonOptions);
+            File.WriteAllText(tmp, json);
+            File.Move(tmp, _settingsPath, overwrite: true);
+            SettingsChanged?.Invoke(Current);
+        }
+        catch
+        {
+            // Ignore transient IO locks
+        }
+    }
+}

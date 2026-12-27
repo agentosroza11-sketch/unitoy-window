@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+  xmlns:desktop4="http://schemas.microsoft.com/appx/manifest/desktop/windows10/4"
+  xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap10 desktop4 com rescap">
+
+  <Identity Name="Agentech.Unitoy.ShellExtension" Publisher="CN=agentech" Version="1.0.0.0" />
+
+  <Properties>
+    <DisplayName>Unitoy</DisplayName>
+    <PublisherDisplayName>agentech (developed by agentos)</PublisherDisplayName>
+    <Logo>Assets\Unitoy.png</Logo>
+    <uap10:AllowExternalContent>true</uap10:AllowExternalContent>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="km-KH" />
+    <Resource Language="en-US" />
+  </Resources>
+
+  <Applications>
+    <Application Id="Unitoy" Executable="Unitoy.App.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Unitoy" Description="Smart Windows Power Utilities" BackgroundColor="transparent" Square150x150Logo="Assets\Unitoy.png" Square44x44Logo="Assets\Unitoy.png" />
+      <Extensions>
+        <desktop4:Extension Category="windows.fileExplorerContextMenus">
+          <desktop4:FileExplorerContextMenus>
+            <desktop4:ItemType Type=".png">
+              <desktop4:Verb Id="UnitoyResize" Clsid="9b7c4a12-3e81-4b94-a122-775c9011aa01" />
+            </desktop4:ItemType>
+            <desktop4:ItemType Type=".jpg">
+              <desktop4:Verb Id="UnitoyResize" Clsid="9b7c4a12-3e81-4b94-a122-775c9011aa01" />
+            </desktop4:ItemType>
+            <desktop4:ItemType Type=".jpeg">
+              <desktop4:Verb Id="UnitoyResize" Clsid="9b7c4a12-3e81-4b94-a122-775c9011aa01" />
+            </desktop4:ItemType>
+            <desktop4:ItemType Type=".webp">
+              <desktop4:Verb Id="UnitoyResize" Clsid="9b7c4a12-3e81-4b94-a122-775c9011aa01" />
+            </desktop4:ItemType>
+          </desktop4:FileExplorerContextMenus>
+        </desktop4:Extension>
+        <com:Extension Category="windows.comServer">
+          <com:ComServer>
+            <com:SurrogateServer DisplayName="Unitoy Shell Extension">
+              <com:Class Id="9b7c4a12-3e81-4b94-a122-775c9011aa01" Path="Unitoy.ShellExtension.dll" ThreadingModel="STA" />
+            </com:SurrogateServer>
+          </com:ComServer>
+        </com:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>
