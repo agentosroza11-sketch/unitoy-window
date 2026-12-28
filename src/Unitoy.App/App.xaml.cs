@@ -54,7 +54,8 @@ public partial class App : Application
         ShellIntegration.Apply();
 
         MainWindowInstance = new MainWindow();
-        if (startup.StartMinimized || (Services.Settings.Current.StartMinimized && !startup.HasWork))
+        bool forceDeleteOnly = startup.ForceDeleteFiles.Count > 0 && startup.ResizeFiles.Count == 0;
+        if (startup.StartMinimized || forceDeleteOnly || (Services.Settings.Current.StartMinimized && !startup.HasWork))
         {
             MainWindowInstance.AppWindow.Hide();
         }

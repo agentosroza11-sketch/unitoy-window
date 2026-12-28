@@ -38,7 +38,8 @@ public sealed record LauncherItem(
     string Category,
     string Glyph,
     Action Execute,
-    int Score = 0
+    int Score = 0,
+    string? IconSource = null
 );
 
 public sealed record ColorFormatInfo(

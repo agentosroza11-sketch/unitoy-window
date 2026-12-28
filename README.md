@@ -11,9 +11,10 @@
 | **Color Picker** | `Ctrl+Shift+P` | Pick any pixel on screen with a 5×5 magnifier loupe. Copy HEX / RGB / HSL / HSV / CMYK, with shade strip and recent colors. |
 | **Image Resizer** | Explorer right-click | Batch resize/convert PNG, JPEG, WebP, BMP. Multi-image & folder input, drag-and-drop, and multi-size export (32×32 … 4K). |
 | **Clipboard Manager** | `Ctrl+Shift+V` | Searchable clipboard history with pinning; click an item to paste and close. |
-| **UniLauncher** | `Alt+Space` | Fast launcher: apps, files/folders, calculator & unit conversion, web search (`g`, `yt`, `gh`, `w`), system commands, Unitoy actions. |
+| **UniLauncher** | `Alt+Space` | Fast launcher with real app/file/folder icons: apps, files/folders, calculator & unit conversion, web search (`g`, `yt`, `gh`, `w`), system commands, Unitoy actions. |
 | **Paste as Plain Text** | `Win+Ctrl+Shift+V` | Strips rich formatting and pastes clean UTF-8 / Khmer text. |
 | **AutoClicker (Macro)** | `F7` record · `F8` play | Record mouse movement and clicks, then replay. Uses normalized virtual-desktop coordinates, so it works at any Windows display scale (100%–200%) and across monitors. |
+| **Force Delete** | `Ctrl+Shift+Delete` in Explorer | Deletes locked files/folders: finds the locking processes (Restart Manager), optionally closes them, then deletes permanently. Also available via `Shift` / `Ctrl+Shift` + right-click → *Force delete with Unitoy*. Only a small confirmation window is shown (the main window stays hidden). System folders and critical system processes are protected. |
 
 Additional features: system tray host (minimize to tray), single-instance, optional run at Windows startup, and a Windows 11 File Explorer "Resize with Unitoy" context menu.
 
@@ -54,8 +55,7 @@ dotnet test tests\Unitoy.Tests\Unitoy.Tests.csproj
 Run in development:
 
 ```powershell
-dotnet build src\Unitoy.App\Unitoy.App.csproj -p:Platform=x64
-src\Unitoy.App\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\Unitoy.App.exe
+dotnet run --project src\Unitoy.App\Unitoy.App.csproj   # platform defaults to your OS architecture
 ```
 
 ## Windows 11 Explorer extension (optional)

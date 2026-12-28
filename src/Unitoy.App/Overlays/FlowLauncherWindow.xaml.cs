@@ -104,6 +104,11 @@ public sealed partial class FlowLauncherWindow : Window
                 }
             };
 
+            if (!string.IsNullOrEmpty(item.IconSource))
+            {
+                _ = ApplyShellIconAsync(iconTile, item.IconSource);
+            }
+
             var stack = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
             stack.Children.Add(new TextBlock { Text = item.Title, FontWeight = FontWeights.SemiBold, FontSize = 14.5 });
             stack.Children.Add(new TextBlock { Text = item.Subtitle, FontSize = 12, Opacity = 0.68, TextTrimming = TextTrimming.CharacterEllipsis });
@@ -127,6 +132,30 @@ public sealed partial class FlowLauncherWindow : Window
         if (ResultsList.Items.Count > 0)
         {
             ResultsList.SelectedIndex = 0;
+        }
+    }
+
+    private static async Task ApplyShellIconAsync(Border tile, string path)
+    {
+        try
+        {
+            var image = await ShellIconService.GetBitmapImageAsync(path);
+            if (image is null) return;
+
+            tile.Background = new SolidColorBrush(Colors.Transparent);
+            tile.Child = new Image
+            {
+                Source = image,
+                Width = 30,
+                Height = 30,
+                Stretch = Stretch.Uniform,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+        }
+        catch
+        {
+            // Keep the glyph fallback if the icon cannot be loaded
         }
     }
 

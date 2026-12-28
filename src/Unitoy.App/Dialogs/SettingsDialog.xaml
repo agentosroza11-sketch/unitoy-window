@@ -162,7 +162,7 @@
                         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                         BorderThickness="1">
                         <StackPanel Spacing="6">
-                            <TextBlock x:Name="AboutVersionText" Text="Unitoy v1.1.0" FontSize="20" FontWeight="Bold" />
+                            <TextBlock x:Name="AboutVersionText" Text="Unitoy v1.2.0" FontSize="20" FontWeight="Bold" />
                             <TextBlock Text="C# (.NET 10) + WinUI 3 (Windows App SDK)" Opacity="0.8" />
                             <TextBlock Text="Color Picker · Image Resizer · Clipboard Manager · UniLauncher · Paste as Plain Text · AutoClicker · Force Delete" TextWrapping="Wrap" Opacity="0.75" FontSize="12" />
                         </StackPanel>

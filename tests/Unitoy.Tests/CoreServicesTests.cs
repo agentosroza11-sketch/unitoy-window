@@ -266,8 +266,8 @@ public sealed class CoreServicesTests
     }
 
     [Fact]
-    public void AppInfo_VersionIs1_1_0()
+    public void AppInfo_VersionIs1_2_0()
     {
-        Assert.Equal("1.1.0", Core.AppInfo.Version);
+        Assert.Equal("1.2.0", Core.AppInfo.Version);
     }
 }

@@ -74,7 +74,8 @@ public sealed class FlowLauncherEngine
                         "App",
                         "\uE737",
                         () => LaunchProcess(path),
-                        Score: score));
+                        Score: score,
+                        IconSource: path));
                 }
             }
         }
@@ -128,7 +129,8 @@ public sealed class FlowLauncherEngine
                 "Path",
                 "\uE8B7",
                 () => LaunchProcess(expanded),
-                Score: 98));
+                Score: 98,
+                IconSource: expanded));
             return;
         }
 
@@ -145,7 +147,7 @@ public sealed class FlowLauncherEngine
             if (score > 0 && Directory.Exists(f.Path))
             {
                 var p = f.Path;
-                results.Add(new LauncherItem(f.Name, p, "Folder", "\uE8B7", () => LaunchProcess(p), Score: score + 5));
+                results.Add(new LauncherItem(f.Name, p, "Folder", "\uE8B7", () => LaunchProcess(p), Score: score + 5, IconSource: p));
             }
         }
     }

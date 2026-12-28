@@ -1,4 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <!-- Default the platform so a plain "dotnet run" / "dotnet build" works without -p:Platform=x64 -->
+  <PropertyGroup Condition="'$(Platform)' == '' or '$(Platform)' == 'AnyCPU' or '$(Platform)' == 'Any CPU'">
+    <Platform Condition="'$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'Arm64'">ARM64</Platform>
+    <Platform Condition="'$(Platform)' != 'ARM64'">x64</Platform>
+  </PropertyGroup>
+
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
@@ -15,7 +21,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Product>Unitoy</Product>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Company>agentech</Company>
     <Authors>agentos</Authors>
     <Copyright>Copyright © by agentech — Developed by agentos</Copyright>

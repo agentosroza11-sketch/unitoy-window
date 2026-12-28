@@ -59,7 +59,7 @@ public sealed partial class MainWindow : Window
                 var selected = ExplorerSelectionService.GetSelectedPaths(explorerHwnd);
                 if (selected.Count > 0)
                 {
-                    RestoreFromTray();
+                    // Show ONLY the standalone Force Delete window without opening MainWindow
                     await ConfirmAndForceDeleteAsync(selected);
                 }
             });
@@ -177,87 +177,24 @@ public sealed partial class MainWindow : Window
         }
         if (request.ForceDeleteFiles.Count > 0)
         {
-            RestoreFromTray();
-            NavigateToTag("forcedelete");
+            // Show ONLY the standalone Force Delete window without opening MainWindow
             await ConfirmAndForceDeleteAsync(request.ForceDeleteFiles);
         }
     }
 
     public async Task<IReadOnlyList<ForceDeleteResult>?> ConfirmAndForceDeleteAsync(IReadOnlyList<string> paths)
     {
-        if (_isDialogOpen || Content?.XamlRoot is null || paths.Count == 0) return null;
-        _isDialogOpen = true;
+        if (paths.Count == 0) return null;
         try
         {
-            var confirm = new ForceDeleteDialog(paths)
-            {
-                XamlRoot = Content.XamlRoot,
-                RequestedTheme = WindowRootGrid.RequestedTheme
-            };
-            var choice = await confirm.ShowAsync();
-            if (choice != ContentDialogResult.Primary) return null;
-
-            bool killLockers = confirm.CloseLockingProcesses;
-            var results = await Task.Run(() => ForceDeleteService.DeleteMany(paths, killLockers));
-
-            await ShowForceDeleteResultAsync(results);
-            return results;
+            var win = new ForceDeleteWindow(paths);
+            win.Activate();
+            return await win.CompletionTask;
         }
         catch
         {
             return null;
         }
-        finally
-        {
-            _isDialogOpen = false;
-        }
-    }
-
-    private async Task ShowForceDeleteResultAsync(IReadOnlyList<ForceDeleteResult> results)
-    {
-        if (Content?.XamlRoot is null) return;
-        var loc = App.Services.Localization;
-        int deleted = results.Count(r => r.Status == ForceDeleteStatus.Deleted);
-
-        var panel = new StackPanel { Spacing = 6 };
-        panel.Children.Add(new TextBlock
-        {
-            Text = string.Format(loc["ForceDelete.ResultSummary"], deleted, results.Count),
-            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold
-        });
-
-        foreach (var r in results.Take(10))
-        {
-            string status = r.Status switch
-            {
-                ForceDeleteStatus.Deleted => loc["ForceDelete.Status.Deleted"],
-                ForceDeleteStatus.NotFound => loc["ForceDelete.Status.NotFound"],
-                ForceDeleteStatus.Protected => loc["ForceDelete.Status.Protected"],
-                ForceDeleteStatus.ScheduledOnReboot => loc["ForceDelete.Status.Scheduled"],
-                _ => loc["ForceDelete.Status.Failed"]
-            };
-            string extra = r.ClosedProcesses is { Count: > 0 }
-                ? $" ({string.Format(loc["ForceDelete.Closed"], string.Join(", ", r.ClosedProcesses.Distinct()))})"
-                : !string.IsNullOrWhiteSpace(r.Message) ? $" — {r.Message}" : string.Empty;
-
-            panel.Children.Add(new TextBlock
-            {
-                Text = $"• {Path.GetFileName(r.Path)}: {status}{extra}",
-                FontSize = 12,
-                TextWrapping = TextWrapping.Wrap
-            });
-        }
-
-        var dlg = new ContentDialog
-        {
-            XamlRoot = Content.XamlRoot,
-            RequestedTheme = WindowRootGrid.RequestedTheme,
-            CornerRadius = new CornerRadius(16),
-            Title = loc["ForceDelete.ResultTitle"],
-            Content = new ScrollViewer { MaxHeight = 320, Content = panel },
-            CloseButtonText = loc["Settings.Close"]
-        };
-        await dlg.ShowAsync();
     }
 
     private void ApplyThemeAndPalette()
