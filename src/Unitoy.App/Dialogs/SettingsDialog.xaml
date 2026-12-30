@@ -7,11 +7,11 @@
     DefaultButton="Primary">
 
     <ContentDialog.Resources>
-        <x:Double x:Key="ContentDialogMaxWidth">780</x:Double>
+        <x:Double x:Key="ContentDialogMaxWidth">760</x:Double>
     </ContentDialog.Resources>
 
     <ContentDialog.Title>
-        <Grid Width="700" ColumnSpacing="12">
+        <Grid Width="660" ColumnSpacing="12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
@@ -19,40 +19,27 @@
             <TextBlock
                 x:Name="DialogTitleText"
                 Text="ការកំណត់ Unitoy"
-                FontSize="20"
+                FontSize="17"
                 FontWeight="SemiBold"
                 VerticalAlignment="Center" />
             <Button
                 x:Name="ModalCloseButton"
                 Grid.Column="1"
-                Width="32"
-                Height="32"
-                Padding="0"
-                CornerRadius="8"
-                HorizontalAlignment="Right"
-                VerticalAlignment="Top"
-                Background="{ThemeResource SubtleFillColorSecondaryBrush}"
-                BorderThickness="0"
+                Style="{StaticResource UnitoyModalCloseButtonStyle}"
                 Click="ModalCloseButton_Click">
-                <FontIcon Glyph="&#xE711;" FontSize="12" />
+                <FontIcon Glyph="&#xE711;" FontSize="11" />
             </Button>
         </Grid>
     </ContentDialog.Title>
 
-    <Grid Width="700" Height="440" ColumnSpacing="16">
+    <Grid Width="660" Height="410" ColumnSpacing="14">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="180" />
+            <ColumnDefinition Width="172" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <!-- Left Sidebar -->
-        <Border
-            Grid.Column="0"
-            CornerRadius="12"
-            Padding="8"
-            Background="{ThemeResource LayerFillColorDefaultBrush}"
-            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-            BorderThickness="1">
+        <!-- Clean Left Sidebar -->
+        <Border Grid.Column="0" Style="{StaticResource UnitoySurfaceWellStyle}" Padding="6">
             <Grid RowSpacing="8">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*" />
@@ -73,7 +60,7 @@
                     x:Name="SidebarLangButton"
                     Grid.Row="1"
                     HorizontalAlignment="Stretch"
-                    CornerRadius="8"
+                    CornerRadius="6"
                     Content="ភាសា៖ ខ្មែរ"
                     Click="SidebarLangButton_Click" />
             </Grid>
@@ -81,17 +68,17 @@
 
         <!-- Right Content -->
         <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
-            <StackPanel Spacing="14" Padding="4,0,8,0">
+            <StackPanel Spacing="12" Padding="2,0,8,0">
 
-                <!-- Appearance Section -->
-                <StackPanel x:Name="AppearanceSection" Spacing="12">
-                    <TextBlock x:Name="LangLabel" FontWeight="SemiBold" Text="ភាសាកម្មវិធី" />
+                <!-- Appearance Section (WinUI 3 Native Theme Only) -->
+                <StackPanel x:Name="AppearanceSection" Spacing="10">
+                    <TextBlock x:Name="LangLabel" Style="{StaticResource UnitoySectionTitleStyle}" Text="ភាសាកម្មវិធី" />
                     <ComboBox x:Name="LanguageCombo" HorizontalAlignment="Stretch" SelectionChanged="LanguageCombo_SelectionChanged">
                         <ComboBoxItem Tag="Khmer" Content="ខ្មែរ (Khmer)" />
                         <ComboBoxItem Tag="English" Content="English" />
                     </ComboBox>
 
-                    <TextBlock x:Name="ThemeLabel" FontWeight="SemiBold" Text="រចនាប័ទ្មកម្មវិធី" />
+                    <TextBlock x:Name="ThemeLabel" Style="{StaticResource UnitoySectionTitleStyle}" Margin="0,4,0,0" Text="រចនាប័ទ្មកម្មវិធី" />
                     <ComboBox x:Name="AppThemeCombo" HorizontalAlignment="Stretch" SelectionChanged="AppThemeCombo_SelectionChanged">
                         <ComboBoxItem x:Name="ThemeSystemItem" Tag="System" Content="តាមប្រព័ន្ធ (System Default)" />
                         <ComboBoxItem x:Name="ThemeDarkItem" Tag="Dark" Content="ងងឹត (Dark)" />
@@ -100,14 +87,37 @@
                 </StackPanel>
 
                 <!-- Fonts & Khmer Section -->
-                <StackPanel x:Name="FontsSection" Spacing="12" Visibility="Collapsed">
-                    <TextBlock x:Name="KhmerLineHeightLabel" FontWeight="SemiBold" Text="កម្ពស់បន្ទាត់អក្សរខ្មែរ" />
-                    <NumberBox
-                        x:Name="KhmerLineHeightBox"
-                        Minimum="1.1"
-                        Maximum="2.0"
-                        SmallChange="0.05"
-                        SpinButtonPlacementMode="Inline" />
+                <StackPanel x:Name="FontsSection" Spacing="10" Visibility="Collapsed">
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="PrimaryFontBox" TextChanged="FontPreview_Changed" />
+                        <TextBox x:Name="KhmerFontBox" Grid.Column="1" TextChanged="FontPreview_Changed" />
+                    </Grid>
+
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <NumberBox
+                            x:Name="FontSizeBox"
+                            Minimum="9"
+                            Maximum="20"
+                            SmallChange="1"
+                            SpinButtonPlacementMode="Compact"
+                            ValueChanged="FontPreview_NumberChanged" />
+                        <NumberBox
+                            x:Name="KhmerLineHeightBox"
+                            Grid.Column="1"
+                            Minimum="1.0"
+                            Maximum="2.0"
+                            SmallChange="0.05"
+                            SpinButtonPlacementMode="Compact"
+                            ValueChanged="FontPreview_NumberChanged" />
+                    </Grid>
 
                     <InfoBar
                         x:Name="GlyphInfoBar"
@@ -117,36 +127,27 @@
                         Title="ការផ្ទៀងផ្ទាត់អក្សរខ្មែរ"
                         Message="គាំទ្រពេញលេញ៖ ក (U+1780), ជើង ្ (U+17D2), ែ (U+17C2), ០ (U+17E0)" />
 
-                    <Border
-                        CornerRadius="10"
-                        Padding="14"
-                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                        BorderThickness="1">
+                    <Border Style="{StaticResource UnitoyCardBorderStyle}">
                         <TextBlock
                             x:Name="KhmerSamplePreview"
                             TextWrapping="Wrap"
-                            FontSize="16"
-                            LineHeight="24"
-                            Text="សួស្តី! នេះជាការសាកល្បងពុម្ពអក្សរខ្មែរ និងជើងអក្សរ៖ ប្រទេសកម្ពុជា ស្រ្ដី ព្រះរាជាណាចក្រ Unitoy 2026" />
+                            FontFamily="Segoe UI, AgentosUI"
+                            FontSize="11"
+                            LineHeight="14"
+                            Text="សួស្តី! Segoe UI + AgentosUI (11px, 1.25) — ប្រទេសកម្ពុជា ស្រ្ដី ព្រះរាជាណាចក្រ Unitoy v1.3.0" />
                     </Border>
                 </StackPanel>
 
                 <!-- Behavior & Tray Section -->
-                <StackPanel x:Name="BehaviorSection" Spacing="12" Visibility="Collapsed">
+                <StackPanel x:Name="BehaviorSection" Spacing="10" Visibility="Collapsed">
                     <ToggleSwitch x:Name="RunAtStartupToggle" Header="ដំណើរការ Unitoy ដោយស្វ័យប្រវត្តិពេលបើក Windows" />
                     <ToggleSwitch x:Name="StartMinimizedToggle" Header="ចាប់ផ្តើមដោយលាក់ក្នុង System Tray" />
                     <ToggleSwitch x:Name="MinimizeToTrayToggle" Header="បង្រួមទៅកាន់ System Tray ពេលបិទផ្ទាំង" />
                     <ToggleSwitch x:Name="ShowHintsBarToggle" Header="បង្ហាញរបារផ្លូវកាត់ខាងក្រោម (Ctrl+Shift+H)" />
 
-                    <Border
-                        CornerRadius="10"
-                        Padding="12"
-                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                        BorderThickness="1">
+                    <Border Style="{StaticResource UnitoyCardBorderStyle}">
                         <StackPanel Spacing="8">
-                            <TextBlock x:Name="ShellExtHeaderText" FontWeight="SemiBold" FontSize="13" />
+                            <TextBlock x:Name="ShellExtHeaderText" Style="{StaticResource UnitoySectionTitleStyle}" />
                             <Button x:Name="RegisterShellExtBtn" Click="RegisterShellExtBtn_Click" />
                             <InfoBar x:Name="ShellExtInfoBar" IsOpen="False" Severity="Success" IsClosable="False" />
                         </StackPanel>
@@ -154,29 +155,26 @@
                 </StackPanel>
 
                 <!-- About Section -->
-                <StackPanel x:Name="AboutSection" Spacing="12" Visibility="Collapsed">
-                    <Border
-                        CornerRadius="12"
-                        Padding="16"
-                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                        BorderThickness="1">
+                <StackPanel x:Name="AboutSection" Spacing="10" Visibility="Collapsed">
+                    <Border Style="{StaticResource UnitoyCardBorderStyle}">
                         <StackPanel Spacing="6">
-                            <TextBlock x:Name="AboutVersionText" Text="Unitoy v1.2.0" FontSize="20" FontWeight="Bold" />
-                            <TextBlock Text="C# (.NET 10) + WinUI 3 (Windows App SDK)" Opacity="0.8" />
-                            <TextBlock Text="Color Picker · Image Resizer · Clipboard Manager · UniLauncher · Paste as Plain Text · AutoClicker · Force Delete" TextWrapping="Wrap" Opacity="0.75" FontSize="12" />
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <Image Source="ms-appx:///Assets/Unitoy.png" Width="32" Height="32" />
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock x:Name="AboutVersionText" Text="Unitoy v1.3.0" FontSize="16" FontWeight="Bold" />
+                                    <TextBlock Text="C# (.NET 10) + WinUI 3 (Windows App SDK)" Style="{StaticResource UnitoyCaptionTextStyle}" />
+                                </StackPanel>
+                            </StackPanel>
+                            <TextBlock
+                                Text="Color Picker · Image Resizer · Clipboard Manager · UniLauncher · Paste as Plain Text · AutoClicker · Force Delete"
+                                Style="{StaticResource UnitoyCaptionTextStyle}" />
                         </StackPanel>
                     </Border>
 
-                    <Border
-                        CornerRadius="12"
-                        Padding="16"
-                        Background="{ThemeResource LayerFillColorDefaultBrush}"
-                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                        BorderThickness="1">
-                        <StackPanel Spacing="4">
+                    <Border Style="{StaticResource UnitoySurfaceWellStyle}">
+                        <StackPanel Spacing="3">
                             <TextBlock x:Name="CopyrightLine1" FontWeight="SemiBold" Text="រក្សាសិទ្ធិ © ដោយ agentech" />
-                            <TextBlock x:Name="CopyrightLine2" Opacity="0.85" Text="អភិវឌ្ឍដោយ agentos" />
+                            <TextBlock x:Name="CopyrightLine2" Style="{StaticResource UnitoyCaptionTextStyle}" Text="អភិវឌ្ឍដោយ agentos" />
                         </StackPanel>
                     </Border>
                 </StackPanel>

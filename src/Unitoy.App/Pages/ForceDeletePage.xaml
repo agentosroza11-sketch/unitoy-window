@@ -5,9 +5,11 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Spacing="16" MaxWidth="900" HorizontalAlignment="Left">
-            <TextBlock x:Name="PageTitle" FontSize="24" FontWeight="Bold" />
-            <TextBlock x:Name="PageDesc" Opacity="0.78" TextWrapping="Wrap" />
+        <StackPanel Spacing="14" MaxWidth="900" HorizontalAlignment="Left">
+            <StackPanel Spacing="3">
+                <TextBlock x:Name="PageTitle" Style="{StaticResource UnitoyPageTitleStyle}" />
+                <TextBlock x:Name="PageDesc" Style="{StaticResource UnitoyCaptionTextStyle}" />
+            </StackPanel>
 
             <Border
                 CornerRadius="12"

@@ -5,36 +5,33 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Spacing="18" MaxWidth="1040" HorizontalAlignment="Stretch">
+        <StackPanel Spacing="14" MaxWidth="1040" HorizontalAlignment="Stretch">
             <Grid ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel Spacing="4">
-                    <TextBlock x:Name="WelcomeTitle" FontSize="26" FontWeight="Bold" />
-                    <TextBlock x:Name="WelcomeSubtitle" Opacity="0.75" TextWrapping="Wrap" />
+                <StackPanel Spacing="3">
+                    <TextBlock x:Name="WelcomeTitle" Style="{StaticResource UnitoyPageTitleStyle}" />
+                    <TextBlock x:Name="WelcomeSubtitle" Style="{StaticResource UnitoyCaptionTextStyle}" />
                 </StackPanel>
                 <Border
                     Grid.Column="1"
                     VerticalAlignment="Center"
-                    CornerRadius="8"
-                    Padding="12,6"
-                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1">
-                    <TextBlock x:Name="ActiveCountBadge" FontWeight="SemiBold" FontSize="13" />
+                    Style="{StaticResource UnitoyCardBorderStyle}"
+                    Padding="10,5,10,5">
+                    <TextBlock x:Name="ActiveCountBadge" FontWeight="SemiBold" FontSize="11" />
                 </Border>
             </Grid>
 
             <AutoSuggestBox
                 x:Name="SearchBox"
                 QueryIcon="Find"
-                MaxWidth="420"
+                MaxWidth="380"
                 HorizontalAlignment="Left"
                 TextChanged="SearchBox_TextChanged" />
 
-            <StackPanel x:Name="CardsContainer" Spacing="10" />
+            <StackPanel x:Name="CardsContainer" Spacing="8" />
         </StackPanel>
     </ScrollViewer>
 </Page>

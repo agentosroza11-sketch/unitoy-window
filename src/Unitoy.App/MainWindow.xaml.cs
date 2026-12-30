@@ -207,9 +207,6 @@ public sealed partial class MainWindow : Window
         ShortcutHintsBar.Visibility = cfg.ShowShortcutHintsBar ? Visibility.Visible : Visibility.Collapsed;
 
         ThemeHelper.ApplyTitleBarColors(AppWindow, cfg.ThemeMode);
-
-        var palette = BuiltInPalettes.GetById(cfg.ColorPaletteId);
-        BrandBadge.Background = ThemeHelper.BrushFromHex(palette.AccentHex, Colors.DodgerBlue);
     }
 
     private void ApplyLocalization()

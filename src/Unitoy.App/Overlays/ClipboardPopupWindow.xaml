@@ -21,18 +21,14 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <TextBlock x:Name="TitleText" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <TextBlock x:Name="TitleText" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
             <Button
                 x:Name="CloseBtn"
                 Grid.Column="1"
-                Content="✕"
-                Width="32"
-                Height="32"
-                Padding="0"
-                CornerRadius="8"
-                Background="Transparent"
-                BorderThickness="0"
-                Click="CloseBtn_Click" />
+                Style="{StaticResource UnitoyModalCloseButtonStyle}"
+                Click="CloseBtn_Click">
+                <FontIcon Glyph="&#xE711;" FontSize="11" />
+            </Button>
         </Grid>
 
         <TextBox

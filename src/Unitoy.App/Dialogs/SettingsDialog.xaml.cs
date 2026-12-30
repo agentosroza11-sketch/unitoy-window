@@ -1,8 +1,7 @@
-using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Shapes;
+using Microsoft.UI.Xaml.Media;
 using Unitoy.App.Services;
 using Unitoy.Core.Models;
 
@@ -30,7 +29,11 @@ public sealed partial class SettingsDialog : ContentDialog
             _ => 0
         };
 
+        PrimaryFontBox.Text = cfg.PrimaryFontFamily;
+        KhmerFontBox.Text = cfg.KhmerFallbackFont;
+        FontSizeBox.Value = cfg.BaseFontSize;
         KhmerLineHeightBox.Value = cfg.KhmerLineHeight;
+
         RunAtStartupToggle.IsOn = cfg.RunAtStartup || Core.Services.StartupService.IsRunAtStartupEnabled();
         StartMinimizedToggle.IsOn = cfg.StartMinimized;
         ShowHintsBarToggle.IsOn = cfg.ShowShortcutHintsBar;
@@ -41,11 +44,11 @@ public sealed partial class SettingsDialog : ContentDialog
         SidebarList.SelectedIndex = 0;
 
         RefreshLocalizedText();
+        UpdateFontPreview();
     }
 
     private void RefreshLocalizedText()
     {
-        var prev = App.Services.Localization.CurrentLanguage;
         var map = _pendingLanguage == AppLanguage.Khmer
             ? Core.Services.LocalizationService.KhmerStrings
             : Core.Services.LocalizationService.EnglishStrings;
@@ -69,7 +72,10 @@ public sealed partial class SettingsDialog : ContentDialog
         ThemeDarkItem.Content = T("Settings.Theme.Dark");
         ThemeLightItem.Content = T("Settings.Theme.Light");
 
-        KhmerLineHeightLabel.Text = T("Settings.KhmerLineHeight");
+        PrimaryFontBox.Header = T("Settings.PrimaryFont");
+        KhmerFontBox.Header = T("Settings.KhmerFont");
+        FontSizeBox.Header = T("Settings.FontSize");
+        KhmerLineHeightBox.Header = T("Settings.KhmerLineHeight");
         GlyphInfoBar.Title = T("Settings.GlyphCheckTitle");
         GlyphInfoBar.Message = T("Settings.GlyphCheckMsg");
 
@@ -83,6 +89,29 @@ public sealed partial class SettingsDialog : ContentDialog
         AboutVersionText.Text = string.Format(T("Settings.VersionFormat"), Core.AppInfo.Version);
         CopyrightLine1.Text = T("Settings.Copyright1");
         CopyrightLine2.Text = T("Settings.Copyright2");
+    }
+
+    private void UpdateFontPreview()
+    {
+        if (KhmerSamplePreview is null) return;
+        string primary = string.IsNullOrWhiteSpace(PrimaryFontBox.Text) ? "Segoe UI" : PrimaryFontBox.Text.Trim();
+        string khmer = string.IsNullOrWhiteSpace(KhmerFontBox.Text) ? "AgentosUI" : KhmerFontBox.Text.Trim();
+        double size = double.IsNaN(FontSizeBox.Value) ? 11.0 : Math.Clamp(FontSizeBox.Value, 9.0, 20.0);
+        double lh = double.IsNaN(KhmerLineHeightBox.Value) ? 1.25 : Math.Clamp(KhmerLineHeightBox.Value, 1.0, 2.0);
+
+        KhmerSamplePreview.FontFamily = new FontFamily($"{primary}, {khmer}");
+        KhmerSamplePreview.FontSize = size;
+        KhmerSamplePreview.LineHeight = Math.Round(size * lh, 1);
+    }
+
+    private void FontPreview_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (!_initializing) UpdateFontPreview();
+    }
+
+    private void FontPreview_NumberChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
+    {
+        if (!_initializing) UpdateFontPreview();
     }
 
     private void SidebarList_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -131,7 +160,10 @@ public sealed partial class SettingsDialog : ContentDialog
         var cfg = App.Services.Settings.Current;
         cfg.Language = _pendingLanguage;
         cfg.ThemeMode = _pendingTheme;
-        cfg.KhmerLineHeight = double.IsNaN(KhmerLineHeightBox.Value) ? 1.45 : KhmerLineHeightBox.Value;
+        cfg.PrimaryFontFamily = string.IsNullOrWhiteSpace(PrimaryFontBox.Text) ? "Segoe UI" : PrimaryFontBox.Text.Trim();
+        cfg.KhmerFallbackFont = string.IsNullOrWhiteSpace(KhmerFontBox.Text) ? "AgentosUI" : KhmerFontBox.Text.Trim();
+        cfg.BaseFontSize = double.IsNaN(FontSizeBox.Value) ? 11.0 : FontSizeBox.Value;
+        cfg.KhmerLineHeight = double.IsNaN(KhmerLineHeightBox.Value) ? 1.25 : KhmerLineHeightBox.Value;
         cfg.ShowShortcutHintsBar = ShowHintsBarToggle.IsOn;
         cfg.MinimizeToTray = MinimizeToTrayToggle.IsOn;
         cfg.RunAtStartup = RunAtStartupToggle.IsOn;

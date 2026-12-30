@@ -36,13 +36,24 @@ public sealed class SettingsService
                 var loaded = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions);
                 if (loaded is not null)
                 {
-                    // Migrate legacy default hotkeys to non-colliding bindings
-                    if (string.Equals(loaded.ColorPicker.Hotkey, "Win+Shift+C", StringComparison.OrdinalIgnoreCase))
-                        loaded.ColorPicker.Hotkey = "Ctrl+Shift+P";
-                    if (string.Equals(loaded.ClipboardManager.Hotkey, "Win+Shift+V", StringComparison.OrdinalIgnoreCase))
-                        loaded.ClipboardManager.Hotkey = "Ctrl+Shift+V";
+                    // Migrate legacy default hotkeys and typography to v1.2 defaults
+                    if (string.Equals(loaded.ColorPicker.Hotkey, "Win+Shift+C", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(loaded.ColorPicker.Hotkey, "Ctrl+Shift+P", StringComparison.OrdinalIgnoreCase))
+                        loaded.ColorPicker.Hotkey = "Win+Shift+P";
+                    if (string.Equals(loaded.ClipboardManager.Hotkey, "Ctrl+Shift+V", StringComparison.OrdinalIgnoreCase))
+                        loaded.ClipboardManager.Hotkey = "Win+Shift+V";
                     if (string.Equals(loaded.PastePlainText.Hotkey, "Win+Ctrl+Alt+V", StringComparison.OrdinalIgnoreCase))
                         loaded.PastePlainText.Hotkey = "Win+Ctrl+Shift+V";
+
+                    if (string.Equals(loaded.PrimaryFontFamily, "Segoe UI Variable", StringComparison.OrdinalIgnoreCase))
+                        loaded.PrimaryFontFamily = "Segoe UI";
+                    if (string.Equals(loaded.KhmerFallbackFont, "Leelawadee UI", StringComparison.OrdinalIgnoreCase))
+                        loaded.KhmerFallbackFont = "AgentosUI";
+                    if (Math.Abs(loaded.BaseFontSize - 14.0) < 0.01)
+                        loaded.BaseFontSize = 11.0;
+                    if (Math.Abs(loaded.KhmerLineHeight - 1.45) < 0.01)
+                        loaded.KhmerLineHeight = 1.25;
+
                     Current = loaded;
                 }
             }

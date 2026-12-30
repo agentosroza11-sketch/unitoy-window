@@ -24,22 +24,15 @@
             </Grid.ColumnDefinitions>
             <TextBlock
                 x:Name="DialogTitleText"
-                FontSize="20"
+                FontSize="17"
                 FontWeight="SemiBold"
                 VerticalAlignment="Center" />
             <Button
                 x:Name="ModalCloseButton"
                 Grid.Column="1"
-                Width="32"
-                Height="32"
-                Padding="0"
-                CornerRadius="8"
-                HorizontalAlignment="Right"
-                VerticalAlignment="Top"
-                Background="{ThemeResource SubtleFillColorSecondaryBrush}"
-                BorderThickness="0"
+                Style="{StaticResource UnitoyModalCloseButtonStyle}"
                 Click="CancelBtn_Click">
-                <FontIcon Glyph="&#xE711;" FontSize="12" />
+                <FontIcon Glyph="&#xE711;" FontSize="11" />
             </Button>
         </Grid>
 

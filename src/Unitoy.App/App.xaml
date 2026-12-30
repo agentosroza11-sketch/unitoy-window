@@ -7,38 +7,8 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+                <ResourceDictionary Source="ms-appx:///Styles/UnitoyStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
-
-            <CornerRadius x:Key="OverlayCornerRadius">16</CornerRadius>
-            <CornerRadius x:Key="ControlCornerRadius">8</CornerRadius>
-
-            <!-- Theme-aware reusable styles (resolve dynamically in both Light and Dark mode!) -->
-            <Style x:Key="UnitoyCardBorderStyle" TargetType="Border">
-                <Setter Property="CornerRadius" Value="10" />
-                <Setter Property="Padding" Value="16,14,16,14" />
-                <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
-                <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
-                <Setter Property="BorderThickness" Value="1" />
-            </Style>
-
-            <Style x:Key="UnitoyIconBoxStyle" TargetType="Border">
-                <Setter Property="Width" Value="40" />
-                <Setter Property="Height" Value="40" />
-                <Setter Property="CornerRadius" Value="8" />
-                <Setter Property="VerticalAlignment" Value="Center" />
-                <Setter Property="Background" Value="{ThemeResource LayerFillColorDefaultBrush}" />
-                <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
-                <Setter Property="BorderThickness" Value="1" />
-            </Style>
-
-            <Style x:Key="UnitoyKeyBadgeStyle" TargetType="Border">
-                <Setter Property="CornerRadius" Value="5" />
-                <Setter Property="Padding" Value="7,2,7,2" />
-                <Setter Property="VerticalAlignment" Value="Center" />
-                <Setter Property="Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
-                <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorDefaultBrush}" />
-                <Setter Property="BorderThickness" Value="1" />
-            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

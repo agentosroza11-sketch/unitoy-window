@@ -11,9 +11,9 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <StackPanel Spacing="6">
-            <TextBlock x:Name="PageTitle" FontSize="24" FontWeight="Bold" />
-            <TextBlock x:Name="PageDesc" Opacity="0.78" TextWrapping="Wrap" />
+        <StackPanel Spacing="3">
+            <TextBlock x:Name="PageTitle" Style="{StaticResource UnitoyPageTitleStyle}" />
+            <TextBlock x:Name="PageDesc" Style="{StaticResource UnitoyCaptionTextStyle}" />
         </StackPanel>
 
         <Grid Grid.Row="1" ColumnSpacing="10">

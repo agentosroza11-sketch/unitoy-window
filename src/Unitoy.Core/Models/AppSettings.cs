@@ -73,10 +73,10 @@ public sealed class AppSettings
     public bool RunAtStartup { get; set; } = false;
     public bool StartMinimized { get; set; } = false;
 
-    public string PrimaryFontFamily { get; set; } = "Segoe UI Variable";
-    public string KhmerFallbackFont { get; set; } = "Leelawadee UI";
-    public double BaseFontSize { get; set; } = 14.0;
-    public double KhmerLineHeight { get; set; } = 1.45;
+    public string PrimaryFontFamily { get; set; } = "Segoe UI";
+    public string KhmerFallbackFont { get; set; } = "AgentosUI";
+    public double BaseFontSize { get; set; } = 11.0;
+    public double KhmerLineHeight { get; set; } = 1.25;
 
     public ColorPickerSettings ColorPicker { get; set; } = new();
     public ImageResizerSettings ImageResizer { get; set; } = new();
@@ -95,7 +95,7 @@ public sealed class ForceDeleteSettings
 public sealed class ColorPickerSettings
 {
     public bool Enabled { get; set; } = true;
-    public string Hotkey { get; set; } = "Ctrl+Shift+P";
+    public string Hotkey { get; set; } = "Win+Shift+P";
     public string DefaultFormat { get; set; } = "HEX";
     public bool CopyImmediately { get; set; } = true;
     public List<string> RecentColors { get; set; } = new()
@@ -121,7 +121,7 @@ public sealed class ImageResizerSettings
 public sealed class ClipboardManagerSettings
 {
     public bool Enabled { get; set; } = true;
-    public string Hotkey { get; set; } = "Ctrl+Shift+V";
+    public string Hotkey { get; set; } = "Win+Shift+V";
     public int MaxHistoryItems { get; set; } = 50;
     public bool SaveHistoryToDisk { get; set; } = true;
     public bool PasteImmediatelyOnSelect { get; set; } = true;

@@ -34,12 +34,12 @@
         </VisualStateManager.VisualStateGroups>
 
         <Grid.RowDefinitions>
-            <RowDefinition Height="46" />
+            <RowDefinition Height="42" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Custom Title Bar -->
+        <!-- Compact Fluent Title Bar -->
         <Grid Grid.Row="0" Padding="14,0,148,0" ColumnSpacing="8">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
@@ -50,74 +50,57 @@
                 x:Name="TitleBarDragRegion"
                 Grid.Column="0"
                 Orientation="Horizontal"
-                Spacing="10"
+                Spacing="8"
                 VerticalAlignment="Center"
                 Background="Transparent">
-                <Border
-                    x:Name="BrandBadge"
-                    Width="24"
-                    Height="24"
-                    CornerRadius="6"
-                    VerticalAlignment="Center">
-                    <FontIcon Glyph="&#xE90F;" FontSize="13" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Border>
-                <TextBlock Text="Unitoy" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
-                <TextBlock x:Name="TitleTaglineText" Opacity="0.65" FontSize="12" VerticalAlignment="Center" />
+                <Image
+                    Source="ms-appx:///Assets/Unitoy.png"
+                    Width="20"
+                    Height="20"
+                    VerticalAlignment="Center" />
+                <TextBlock Text="Unitoy" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center" />
+                <TextBlock x:Name="TitleTaglineText" Style="{StaticResource UnitoyCaptionTextStyle}" VerticalAlignment="Center" />
             </StackPanel>
 
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
                 <Button
                     x:Name="LanguageToggleButton"
-                    Height="30"
-                    Padding="10,0"
+                    Height="28"
+                    Padding="9,0"
                     CornerRadius="6"
+                    FontSize="11"
                     Background="Transparent"
                     BorderThickness="0"
                     Content="ខ្មែរ"
                     Click="LanguageToggleButton_Click" />
                 <Button
                     x:Name="ThemeToggleButton"
-                    Width="32"
-                    Height="30"
-                    Padding="0"
-                    CornerRadius="6"
-                    Background="Transparent"
-                    BorderThickness="0"
+                    Style="{StaticResource UnitoyTitleBarIconButtonStyle}"
                     Click="ThemeToggleButton_Click">
-                    <FontIcon Glyph="&#xE793;" FontSize="14" />
+                    <FontIcon Glyph="&#xE793;" FontSize="13" />
                 </Button>
                 <Button
                     x:Name="ShortcutsButton"
-                    Width="32"
-                    Height="30"
-                    Padding="0"
-                    CornerRadius="6"
-                    Background="Transparent"
-                    BorderThickness="0"
+                    Style="{StaticResource UnitoyTitleBarIconButtonStyle}"
                     Click="ShortcutsButton_Click">
-                    <FontIcon Glyph="&#xE765;" FontSize="14" />
+                    <FontIcon Glyph="&#xE765;" FontSize="13" />
                 </Button>
                 <Button
                     x:Name="SettingsButton"
-                    Width="32"
-                    Height="30"
-                    Padding="0"
-                    CornerRadius="6"
-                    Background="Transparent"
-                    BorderThickness="0"
+                    Style="{StaticResource UnitoyTitleBarIconButtonStyle}"
                     Click="SettingsButton_Click">
-                    <FontIcon Glyph="&#xE713;" FontSize="14" />
+                    <FontIcon Glyph="&#xE713;" FontSize="13" />
                 </Button>
             </StackPanel>
         </Grid>
 
-        <!-- Main NavigationView Shell -->
+        <!-- NavigationView Shell -->
         <NavigationView
             x:Name="NavView"
             Grid.Row="1"
             IsBackButtonVisible="Collapsed"
             IsSettingsVisible="False"
-            OpenPaneLength="240"
+            OpenPaneLength="220"
             PaneDisplayMode="Left"
             SelectionChanged="NavView_SelectionChanged">
             <NavigationView.MenuItems>
@@ -164,23 +147,23 @@
                 </NavigationViewItem>
             </NavigationView.MenuItems>
 
-            <Frame x:Name="ContentFrame" Padding="24,16,24,16" />
+            <Frame x:Name="ContentFrame" Padding="20,14,20,14" />
         </NavigationView>
 
-        <!-- Toggleable Bottom Rounded Shortcut Hints Bar -->
+        <!-- Compact Rounded Bottom Shortcut Hints Bar -->
         <Border
             x:Name="ShortcutHintsBar"
             Grid.Row="2"
-            CornerRadius="10"
+            CornerRadius="8"
             Margin="10,2,10,8"
-            Padding="12,6,6,6"
+            Padding="12,4,6,4"
             Background="{ThemeResource LayerFillColorDefaultBrush}"
             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
             BorderThickness="1">
             <Grid ColumnSpacing="8">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="32" />
+                    <ColumnDefinition Width="30" />
                 </Grid.ColumnDefinitions>
 
                 <ScrollViewer
@@ -190,13 +173,13 @@
                     HorizontalScrollMode="Auto"
                     VerticalScrollMode="Disabled">
                     <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
-                        <TextBlock x:Name="HintLauncherText" FontSize="12" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                        <TextBlock x:Name="HintColorPickerText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        <TextBlock x:Name="HintAutoClickerText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock x:Name="HintLauncherText" FontSize="11" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                        <TextBlock x:Name="HintColorPickerText" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock x:Name="HintAutoClickerText" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         <StackPanel x:Name="SecondaryHintsPanel" Orientation="Horizontal" Spacing="14">
-                            <TextBlock x:Name="HintClipboardText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                            <TextBlock x:Name="HintPlainTextText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                            <TextBlock x:Name="HintSettingsText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock x:Name="HintClipboardText" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock x:Name="HintPlainTextText" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock x:Name="HintSettingsText" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
@@ -204,8 +187,8 @@
                 <Button
                     x:Name="HideHintsBarButton"
                     Grid.Column="1"
-                    Width="28"
-                    Height="28"
+                    Width="26"
+                    Height="26"
                     Padding="0"
                     CornerRadius="6"
                     VerticalAlignment="Center"
@@ -215,7 +198,7 @@
                     Click="HideHintsBarButton_Click">
                     <FontIcon
                         Glyph="&#xE711;"
-                        FontSize="11"
+                        FontSize="10"
                         Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
                 </Button>
             </Grid>

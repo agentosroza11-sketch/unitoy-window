@@ -109,16 +109,16 @@ public sealed partial class DashboardPage : Page
                 Child = new FontIcon { Glyph = tool.Glyph, FontSize = 18 }
             };
 
-            var info = new StackPanel { Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
-            var titleRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
-            titleRow.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, FontSize = 15 });
+            var info = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center };
+            var titleRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            titleRow.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, FontSize = 13 });
             titleRow.Children.Add(new Border
             {
                 Style = (Style)Application.Current.Resources["UnitoyKeyBadgeStyle"],
-                Child = new TextBlock { Text = hk, FontSize = 11, Opacity = 0.85 }
+                Child = new TextBlock { Text = hk, FontSize = 10.5, Opacity = 0.85 }
             });
             info.Children.Add(titleRow);
-            info.Children.Add(new TextBlock { Text = desc, FontSize = 12, Opacity = 0.78, TextWrapping = TextWrapping.Wrap });
+            info.Children.Add(new TextBlock { Text = desc, FontSize = 11, LineHeight = 14, Opacity = 0.78, TextWrapping = TextWrapping.Wrap });
             Grid.SetColumn(info, 1);
 
             var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };

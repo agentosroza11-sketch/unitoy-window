@@ -18,33 +18,34 @@
             <TextBlock
                 x:Name="DialogTitleText"
                 Text="ផ្លូវកាត់ក្តារចុច Unitoy"
-                FontSize="20"
+                FontSize="17"
                 FontWeight="SemiBold"
                 VerticalAlignment="Center" />
             <Button
                 x:Name="ModalCloseButton"
                 Grid.Column="1"
-                Width="32"
-                Height="32"
-                Padding="0"
-                CornerRadius="8"
-                HorizontalAlignment="Right"
-                VerticalAlignment="Top"
-                Background="{ThemeResource SubtleFillColorSecondaryBrush}"
-                BorderThickness="0"
+                Style="{StaticResource UnitoyModalCloseButtonStyle}"
                 Click="ModalCloseButton_Click">
-                <FontIcon Glyph="&#xE711;" FontSize="12" />
+                <FontIcon Glyph="&#xE711;" FontSize="11" />
             </Button>
         </Grid>
     </ContentDialog.Title>
 
-    <ScrollViewer Width="500" MaxHeight="420">
+    <ScrollViewer Width="500" MaxHeight="400">
         <StackPanel Spacing="12">
-            <TextBlock x:Name="GlobalSectionHeader" FontWeight="SemiBold" FontSize="14" />
-            <StackPanel x:Name="GlobalShortcutsPanel" Spacing="6" />
+            <Border Style="{StaticResource UnitoyCardBorderStyle}">
+                <StackPanel Spacing="6">
+                    <TextBlock x:Name="GlobalSectionHeader" Style="{StaticResource UnitoySectionTitleStyle}" />
+                    <StackPanel x:Name="GlobalShortcutsPanel" Spacing="4" />
+                </StackPanel>
+            </Border>
 
-            <TextBlock x:Name="AppSectionHeader" FontWeight="SemiBold" FontSize="14" Margin="0,8,0,0" />
-            <StackPanel x:Name="AppShortcutsPanel" Spacing="6" />
+            <Border Style="{StaticResource UnitoyCardBorderStyle}">
+                <StackPanel Spacing="6">
+                    <TextBlock x:Name="AppSectionHeader" Style="{StaticResource UnitoySectionTitleStyle}" />
+                    <StackPanel x:Name="AppShortcutsPanel" Spacing="4" />
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </ContentDialog>
