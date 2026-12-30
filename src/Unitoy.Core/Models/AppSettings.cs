@@ -95,7 +95,7 @@ public sealed class ForceDeleteSettings
 public sealed class ColorPickerSettings
 {
     public bool Enabled { get; set; } = true;
-    public string Hotkey { get; set; } = "Win+Shift+P";
+    public string Hotkey { get; set; } = "Win+Ctrl+Shift+P";
     public string DefaultFormat { get; set; } = "HEX";
     public bool CopyImmediately { get; set; } = true;
     public List<string> RecentColors { get; set; } = new()
@@ -121,7 +121,7 @@ public sealed class ImageResizerSettings
 public sealed class ClipboardManagerSettings
 {
     public bool Enabled { get; set; } = true;
-    public string Hotkey { get; set; } = "Win+Shift+V";
+    public string Hotkey { get; set; } = "Win+Ctrl+Shift+V";
     public int MaxHistoryItems { get; set; } = 50;
     public bool SaveHistoryToDisk { get; set; } = true;
     public bool PasteImmediatelyOnSelect { get; set; } = true;
@@ -142,7 +142,7 @@ public sealed class FlowLauncherSettings
 public sealed class PastePlainTextSettings
 {
     public bool Enabled { get; set; } = true;
-    public string Hotkey { get; set; } = "Win+Ctrl+Shift+V";
+    public string Hotkey { get; set; } = "Win+Alt+Shift+V";
     public bool RestoreOriginalClipboard { get; set; } = false;
     public bool NormalizeKhmerWhitespace { get; set; } = true;
 }

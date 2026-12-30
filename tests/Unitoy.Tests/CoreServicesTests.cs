@@ -78,10 +78,10 @@ public sealed class CoreServicesTests
     [Fact]
     public void HotkeyParser_ParsesDefaultUnitoyHotkeys()
     {
-        Assert.True(HotkeyParser.TryParse("Win+Shift+P", out _, out var vkP));
+        Assert.True(HotkeyParser.TryParse("Win+Ctrl+Shift+P", out _, out var vkP));
         Assert.Equal((uint)'P', vkP);
 
-        Assert.True(HotkeyParser.TryParse("Win+Shift+V", out _, out var vkCv));
+        Assert.True(HotkeyParser.TryParse("Win+Ctrl+Shift+V", out _, out var vkCv));
         Assert.Equal((uint)'V', vkCv);
 
         Assert.True(HotkeyParser.TryParse("Alt+Space", out _, out var vkSpace));
@@ -90,7 +90,7 @@ public sealed class CoreServicesTests
         Assert.True(HotkeyParser.TryParse("F6", out _, out var vkF6));
         Assert.Equal(0x75u, vkF6);
 
-        Assert.True(HotkeyParser.TryParse("Win+Ctrl+Shift+V", out _, out var vkV));
+        Assert.True(HotkeyParser.TryParse("Win+Alt+Shift+V", out _, out var vkV));
         Assert.Equal((uint)'V', vkV);
     }
 

@@ -36,14 +36,17 @@ public sealed class SettingsService
                 var loaded = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions);
                 if (loaded is not null)
                 {
-                    // Migrate legacy default hotkeys and typography to v1.2 defaults
+                    // Migrate legacy default hotkeys and typography to v1.3 defaults
                     if (string.Equals(loaded.ColorPicker.Hotkey, "Win+Shift+C", StringComparison.OrdinalIgnoreCase) ||
-                        string.Equals(loaded.ColorPicker.Hotkey, "Ctrl+Shift+P", StringComparison.OrdinalIgnoreCase))
-                        loaded.ColorPicker.Hotkey = "Win+Shift+P";
-                    if (string.Equals(loaded.ClipboardManager.Hotkey, "Ctrl+Shift+V", StringComparison.OrdinalIgnoreCase))
-                        loaded.ClipboardManager.Hotkey = "Win+Shift+V";
-                    if (string.Equals(loaded.PastePlainText.Hotkey, "Win+Ctrl+Alt+V", StringComparison.OrdinalIgnoreCase))
-                        loaded.PastePlainText.Hotkey = "Win+Ctrl+Shift+V";
+                        string.Equals(loaded.ColorPicker.Hotkey, "Ctrl+Shift+P", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(loaded.ColorPicker.Hotkey, "Win+Shift+P", StringComparison.OrdinalIgnoreCase))
+                        loaded.ColorPicker.Hotkey = "Win+Ctrl+Shift+P";
+                    if (string.Equals(loaded.ClipboardManager.Hotkey, "Ctrl+Shift+V", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(loaded.ClipboardManager.Hotkey, "Win+Shift+V", StringComparison.OrdinalIgnoreCase))
+                        loaded.ClipboardManager.Hotkey = "Win+Ctrl+Shift+V";
+                    if (string.Equals(loaded.PastePlainText.Hotkey, "Win+Ctrl+Alt+V", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(loaded.PastePlainText.Hotkey, "Win+Ctrl+Shift+V", StringComparison.OrdinalIgnoreCase))
+                        loaded.PastePlainText.Hotkey = "Win+Alt+Shift+V";
 
                     if (string.Equals(loaded.PrimaryFontFamily, "Segoe UI Variable", StringComparison.OrdinalIgnoreCase))
                         loaded.PrimaryFontFamily = "Segoe UI";

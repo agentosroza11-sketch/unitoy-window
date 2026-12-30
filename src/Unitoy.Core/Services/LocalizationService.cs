@@ -103,9 +103,9 @@ public sealed class LocalizationService
         ["Tool.AutoClicker.Desc"] = "ថត និងចាក់ការរំកិលកណ្តុរ និងការចុចឡើងវិញដោយស្វ័យប្រវត្តិ (គាំទ្រគ្រប់ទំហំ Scale 100%-200%)",
 
         ["Hints.Launcher"] = "Alt+Space UniLauncher",
-        ["Hints.ColorPicker"] = "Win+Shift+P ជ្រើសពណ៌",
-        ["Hints.Clipboard"] = "Win+Shift+V ប្រវត្តិ Clipboard",
-        ["Hints.PlainText"] = "Win+Ctrl+Shift+V អត្ថបទធម្មតា",
+        ["Hints.ColorPicker"] = "Win+Ctrl+Shift+P ជ្រើសពណ៌",
+        ["Hints.Clipboard"] = "Win+Ctrl+Shift+V ប្រវត្តិ Clipboard",
+        ["Hints.PlainText"] = "Win+Alt+Shift+V អត្ថបទធម្មតា",
         ["Hints.AutoClicker"] = "F7 ថត / F8 ចាក់ AutoClicker",
         ["Hints.Settings"] = "Ctrl+, ការកំណត់",
         ["Hints.HideTooltip"] = "លាក់របារណែនាំផ្លូវកាត់ (Ctrl+Shift+H)",
@@ -143,7 +143,7 @@ public sealed class LocalizationService
         ["Shortcuts.GlobalSection"] = "ផ្លូវកាត់ឧបករណ៍សកល",
         ["Shortcuts.AppSection"] = "ផ្លូវកាត់កម្មវិធី",
 
-        ["ColorPicker.PickNow"] = "ចាប់ពណ៌ពីអេក្រង់ឥឡូវនេះ (Win+Shift+P)",
+        ["ColorPicker.PickNow"] = "ចាប់ពណ៌ពីអេក្រង់ឥឡូវនេះ (Win+Ctrl+Shift+P)",
         ["ColorPicker.CurrentColor"] = "ពណ៌បច្ចុប្បន្ន",
         ["ColorPicker.RecentColors"] = "ពណ៌ថ្មីៗ",
         ["ColorPicker.Copied"] = "បានចម្លងទៅ Clipboard!",
@@ -157,7 +157,7 @@ public sealed class LocalizationService
         ["ImageResizer.ResizeNow"] = "ចាប់ផ្តើមកែទំហំរូបភាព",
         ["ImageResizer.Empty"] = "មិនទាន់មានរូបភាពទេ។ សូមចុច 'បន្ថែមរូបភាព' ដើម្បីជ្រើសឯកសារ។",
 
-        ["Clipboard.OpenPopup"] = "បើកផ្ទាំង Clipboard (Win+Shift+V)",
+        ["Clipboard.OpenPopup"] = "បើកផ្ទាំង Clipboard (Win+Ctrl+Shift+V)",
         ["Clipboard.SearchPlaceholder"] = "ស្វែងរកក្នុងប្រវត្តិ Clipboard...",
         ["Clipboard.ClearUnpinned"] = "សម្អាតអ្វីដែលមិនបានខ្ទាស់",
         ["Clipboard.Pin"] = "ខ្ទាស់",
@@ -333,9 +333,9 @@ public sealed class LocalizationService
         ["Tool.AutoClicker.Desc"] = "Record and replay mouse pointer movement and clicks with DPI-scale-independent accuracy (100%–200%).",
 
         ["Hints.Launcher"] = "Alt+Space UniLauncher",
-        ["Hints.ColorPicker"] = "Win+Shift+P Color Picker",
-        ["Hints.Clipboard"] = "Win+Shift+V Clipboard",
-        ["Hints.PlainText"] = "Win+Ctrl+Shift+V Plain Paste",
+        ["Hints.ColorPicker"] = "Win+Ctrl+Shift+P Color Picker",
+        ["Hints.Clipboard"] = "Win+Ctrl+Shift+V Clipboard",
+        ["Hints.PlainText"] = "Win+Alt+Shift+V Plain Paste",
         ["Hints.AutoClicker"] = "F7 Record / F8 Play Macro",
         ["Hints.Settings"] = "Ctrl+, Settings",
         ["Hints.HideTooltip"] = "Hide Shortcut Hints Bar (Ctrl+Shift+H)",
@@ -373,7 +373,7 @@ public sealed class LocalizationService
         ["Shortcuts.GlobalSection"] = "Global Tool Hotkeys",
         ["Shortcuts.AppSection"] = "Application Shortcuts",
 
-        ["ColorPicker.PickNow"] = "Pick Color from Screen Now (Win+Shift+P)",
+        ["ColorPicker.PickNow"] = "Pick Color from Screen Now (Win+Ctrl+Shift+P)",
         ["ColorPicker.CurrentColor"] = "Selected Color",
         ["ColorPicker.RecentColors"] = "Recent Colors",
         ["ColorPicker.Copied"] = "Copied to clipboard!",
@@ -387,7 +387,7 @@ public sealed class LocalizationService
         ["ImageResizer.ResizeNow"] = "Resize Images Now",
         ["ImageResizer.Empty"] = "No images queued yet. Click 'Add Images' to select files.",
 
-        ["Clipboard.OpenPopup"] = "Open Clipboard Popup (Win+Shift+V)",
+        ["Clipboard.OpenPopup"] = "Open Clipboard Popup (Win+Ctrl+Shift+V)",
         ["Clipboard.SearchPlaceholder"] = "Search clipboard history...",
         ["Clipboard.ClearUnpinned"] = "Clear Unpinned",
         ["Clipboard.Pin"] = "Pin",
