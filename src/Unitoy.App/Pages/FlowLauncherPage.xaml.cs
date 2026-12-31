@@ -20,14 +20,26 @@ public sealed partial class FlowLauncherPage : Page
             LoadState();
             App.Services.Localization.LanguageChanged -= OnLanguageChanged;
             App.Services.Localization.LanguageChanged += OnLanguageChanged;
+            App.Services.Settings.SettingsChanged -= OnSettingsChanged;
+            App.Services.Settings.SettingsChanged += OnSettingsChanged;
         };
-        Unloaded += (_, _) => App.Services.Localization.LanguageChanged -= OnLanguageChanged;
+        Unloaded += (_, _) =>
+        {
+            App.Services.Localization.LanguageChanged -= OnLanguageChanged;
+            App.Services.Settings.SettingsChanged -= OnSettingsChanged;
+        };
     }
 
     private void OnLanguageChanged(AppLanguage _) => DispatcherQueue.TryEnqueue(() =>
     {
         ApplyLabels();
         RenderBuiltInSlashReference();
+        RenderCustomCommands();
+    });
+
+    private void OnSettingsChanged(AppSettings _) => DispatcherQueue.TryEnqueue(() =>
+    {
+        ApplyLabels();
         RenderCustomCommands();
     });
 
@@ -65,14 +77,14 @@ public sealed partial class FlowLauncherPage : Page
         SystemCheck.Content = loc["Launcher.Provider.System"];
         UnitoyCheck.Content = loc["Launcher.Provider.Unitoy"];
 
-        BuiltInSlashHeader.Text = loc["Launcher.BuiltInSlashHeader"];
+        BuiltInSlashExpander.Header = loc["Launcher.BuiltInSlashHeader"];
         BuiltInSlashDesc.Text = loc["Launcher.BuiltInSlashDesc"];
 
         CustomSlashHeader.Text = loc["Launcher.Custom.Header"];
         CustomSlashDesc.Text = loc["Launcher.Custom.Desc"];
-        CustomTriggerBox.Header = loc["Launcher.Custom.Trigger"];
-        CustomTitleBox.Header = loc["Launcher.Custom.Title"];
-        CustomUrlBox.Header = loc["Launcher.Custom.UrlTemplate"];
+        CustomTriggerLabel.Text = loc["Launcher.Custom.Trigger"];
+        CustomTitleLabel.Text = loc["Launcher.Custom.Title"];
+        CustomUrlLabel.Text = loc["Launcher.Custom.UrlTemplate"];
         CustomCopyPromptCheck.Content = loc["Launcher.Custom.CopyPrompt"];
         CustomAddBtn.Content = _editingCustomId.HasValue ? loc["Hosts.Update"] : loc["Hosts.Add"];
         CustomCancelBtn.Content = loc["Common.Cancel"];
@@ -104,7 +116,7 @@ public sealed partial class FlowLauncherPage : Page
             {
                 Text = summary,
                 TextWrapping = TextWrapping.Wrap,
-                Style = (Style)Application.Current.Resources["UnitoyCaptionTextStyle"]
+                Style = (Style)Application.Current.Resources["AppSubtitleStyle"]
             };
             Grid.SetColumn(text, 1);
             row.Children.Add(text);
@@ -124,29 +136,34 @@ public sealed partial class FlowLauncherPage : Page
             CustomCommandsListPanel.Children.Add(new TextBlock
             {
                 Text = loc["Launcher.Custom.Empty"],
-                Style = (Style)Application.Current.Resources["UnitoyCaptionTextStyle"],
+                Style = (Style)Application.Current.Resources["AppCaptionStyle"],
                 Margin = new Thickness(2, 4, 2, 2)
             });
             return;
         }
 
+        var monoFont = Application.Current.Resources.TryGetValue("AppMonoFontFamily", out var mf) && mf is Microsoft.UI.Xaml.Media.FontFamily ff
+            ? ff
+            : new Microsoft.UI.Xaml.Media.FontFamily("Consolas, AgentosUI");
+
         foreach (var item in list)
         {
             var card = new Border
             {
-                Style = (Style)Application.Current.Resources["UnitoySurfaceWellStyle"],
-                Padding = new Thickness(10, 8, 10, 8)
+                Style = (Style)Application.Current.Resources["AppSettingsRowStyle"],
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(12, 10, 12, 10)
             };
 
-            var grid = new Grid { ColumnSpacing = 10 };
+            var grid = new Grid { ColumnSpacing = 12 };
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
             var badge = new Border
             {
-                Style = (Style)Application.Current.Resources["UnitoyKeyBadgeStyle"],
-                Child = new TextBlock { Text = item.Trigger, FontWeight = FontWeights.SemiBold, FontSize = 12 }
+                Style = (Style)Application.Current.Resources["AppKeycapStyle"],
+                Child = new TextBlock { Text = item.Trigger, FontFamily = monoFont, FontWeight = FontWeights.SemiBold }
             };
 
             var info = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
@@ -154,7 +171,7 @@ public sealed partial class FlowLauncherPage : Page
             info.Children.Add(new TextBlock
             {
                 Text = item.UrlTemplate,
-                Style = (Style)Application.Current.Resources["UnitoyCaptionTextStyle"],
+                Style = (Style)Application.Current.Resources["AppCaptionStyle"],
                 TextTrimming = TextTrimming.CharacterEllipsis
             });
             Grid.SetColumn(info, 1);

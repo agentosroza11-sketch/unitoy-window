@@ -1,5 +1,7 @@
 using Microsoft.UI;
+using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Unitoy.App.Services;
@@ -27,11 +29,18 @@ public sealed partial class ColorPickerPage : Page
             Render();
             App.Services.Localization.LanguageChanged -= OnLanguageChanged;
             App.Services.Localization.LanguageChanged += OnLanguageChanged;
+            App.Services.Settings.SettingsChanged -= OnSettingsChanged;
+            App.Services.Settings.SettingsChanged += OnSettingsChanged;
         };
-        Unloaded += (_, _) => App.Services.Localization.LanguageChanged -= OnLanguageChanged;
+        Unloaded += (_, _) =>
+        {
+            App.Services.Localization.LanguageChanged -= OnLanguageChanged;
+            App.Services.Settings.SettingsChanged -= OnSettingsChanged;
+        };
     }
 
     private void OnLanguageChanged(AppLanguage _) => DispatcherQueue.TryEnqueue(Render);
+    private void OnSettingsChanged(AppSettings _) => DispatcherQueue.TryEnqueue(Render);
 
     public void ShowPickedColor(ColorFormatInfo info)
     {
@@ -44,9 +53,11 @@ public sealed partial class ColorPickerPage : Page
         var loc = App.Services.Localization;
         PageTitle.Text = loc["Nav.ColorPicker"];
         PageDesc.Text = loc["Tool.ColorPicker.Desc"];
+        ActionsSectionTitle.Text = loc["ColorPicker.ActionsSection"];
+        FormatsSectionTitle.Text = loc["ColorPicker.FormatsSection"];
         PickNowBtn.Content = loc["ColorPicker.PickNow"];
-        HotkeyPicker.Header = loc["Common.GlobalHotkey"];
-        HotkeyPicker.Hotkey = App.Services.Settings.Current.ColorPicker.Hotkey;
+        ActionCol1.Header = loc["Common.GlobalHotkey"];
+        ActionCol1.Hotkey = App.Services.Settings.Current.ColorPicker.Hotkey;
         CurrentColorLabel.Text = $"{loc["ColorPicker.CurrentColor"]}: {_current.Hex}";
         RecentColorsLabel.Text = loc["ColorPicker.RecentColors"];
 
@@ -64,6 +75,7 @@ public sealed partial class ColorPickerPage : Page
                 Background = ThemeHelper.BrushFromHex(shade, Colors.Gray)
             };
             ToolTipService.SetToolTip(btn, shade);
+            AutomationProperties.SetName(btn, shade);
             btn.Click += (_, _) =>
             {
                 if (ColorConverterService.TryParseHex(shade, out var sr, out var sg, out var sb))
@@ -95,6 +107,7 @@ public sealed partial class ColorPickerPage : Page
                 Background = ThemeHelper.BrushFromHex(hex, Colors.Gray)
             };
             ToolTipService.SetToolTip(swatchBtn, hex);
+            AutomationProperties.SetName(swatchBtn, hex);
             swatchBtn.Click += (_, _) =>
             {
                 if (ColorConverterService.TryParseHex(hex, out var r, out var g, out var b))
@@ -109,18 +122,36 @@ public sealed partial class ColorPickerPage : Page
 
     private void AddFormatRow(string label, string value)
     {
-        var grid = new Grid { ColumnSpacing = 10 };
+        var grid = new Grid { ColumnSpacing = 12 };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(60) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        grid.Children.Add(new TextBlock { Text = label, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+        grid.Children.Add(new TextBlock
+        {
+            Text = label,
+            Style = (Style)Application.Current.Resources["AppFieldLabelStyle"],
+            FontWeight = FontWeights.SemiBold,
+            VerticalAlignment = VerticalAlignment.Center
+        });
 
-        var valBox = new TextBlock { Text = value, VerticalAlignment = VerticalAlignment.Center, IsTextSelectionEnabled = true };
+        var valBox = new TextBlock
+        {
+            Text = value,
+            Style = (Style)Application.Current.Resources["AppMonoStyle"],
+            VerticalAlignment = VerticalAlignment.Center,
+            IsTextSelectionEnabled = true
+        };
         Grid.SetColumn(valBox, 1);
         grid.Children.Add(valBox);
 
-        var copyBtn = new Button { Content = App.Services.Localization["Common.Copy"], Padding = new Thickness(10, 4, 10, 4), CornerRadius = new CornerRadius(6) };
+        var copyBtn = new Button
+        {
+            Content = App.Services.Localization["Common.Copy"],
+            Padding = new Thickness(10, 4, 10, 4),
+            CornerRadius = new CornerRadius(6)
+        };
+        AutomationProperties.SetName(copyBtn, $"{App.Services.Localization["Common.Copy"]} {label}");
         copyBtn.Click += (_, _) => CopyText(value);
         Grid.SetColumn(copyBtn, 2);
         grid.Children.Add(copyBtn);

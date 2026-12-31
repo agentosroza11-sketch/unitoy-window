@@ -16,6 +16,8 @@ public sealed partial class AutoClickerPage : Page
             LoadState();
             App.Services.Localization.LanguageChanged -= OnLanguageChanged;
             App.Services.Localization.LanguageChanged += OnLanguageChanged;
+            App.Services.Settings.SettingsChanged -= OnSettingsChanged;
+            App.Services.Settings.SettingsChanged += OnSettingsChanged;
             App.Services.AutoClicker.RecordingStateChanged -= OnRecordingStateChanged;
             App.Services.AutoClicker.RecordingStateChanged += OnRecordingStateChanged;
             App.Services.AutoClicker.MacroPlaybackStateChanged -= OnMacroPlaybackStateChanged;
@@ -28,6 +30,7 @@ public sealed partial class AutoClickerPage : Page
         Unloaded += (_, _) =>
         {
             App.Services.Localization.LanguageChanged -= OnLanguageChanged;
+            App.Services.Settings.SettingsChanged -= OnSettingsChanged;
             App.Services.AutoClicker.RecordingStateChanged -= OnRecordingStateChanged;
             App.Services.AutoClicker.MacroPlaybackStateChanged -= OnMacroPlaybackStateChanged;
             App.Services.AutoClicker.MacroStepRecorded -= OnMacroStepRecorded;
@@ -36,6 +39,7 @@ public sealed partial class AutoClickerPage : Page
     }
 
     private void OnLanguageChanged(AppLanguage _) => DispatcherQueue.TryEnqueue(ApplyLabels);
+    private void OnSettingsChanged(AppSettings _) => DispatcherQueue.TryEnqueue(ApplyLabels);
 
     private void OnRecordingStateChanged(bool _) => DispatcherQueue.TryEnqueue(() =>
     {
@@ -73,6 +77,8 @@ public sealed partial class AutoClickerPage : Page
         PageTitle.Text = loc["Nav.AutoClicker"];
         PageDesc.Text = loc["Tool.AutoClicker.Desc"];
         MacroHeader.Text = loc["AutoClicker.MacroHeader"];
+        HotkeysSectionTitle.Text = loc["AutoClicker.HotkeysSection"];
+        RecordedStepsSectionTitle.Text = loc["AutoClicker.MacroSteps"];
         StartRecordBtn.Content = loc["AutoClicker.RecordStart"];
         StopRecordBtn.Content = loc["AutoClicker.RecordStop"];
         PlayMacroBtn.Content = loc["AutoClicker.PlayStart"];
@@ -193,9 +199,7 @@ public sealed partial class AutoClickerPage : Page
             MacroStepsPanel.Children.Add(new TextBlock
             {
                 Text = App.Services.Localization["AutoClicker.MacroEmpty"],
-                Opacity = 0.65,
-                FontSize = 12,
-                TextWrapping = TextWrapping.Wrap
+                Style = (Style)Application.Current.Resources["AppSubtitleStyle"]
             });
             UpdateMacroUi();
             return;
@@ -214,7 +218,8 @@ public sealed partial class AutoClickerPage : Page
             MacroStepsPanel.Children.Add(new TextBlock
             {
                 Text = string.Format(loc["AutoClicker.StepFormat"], i + 1, btnLabel, s.X, s.Y, s.DelayMs),
-                FontSize = 12
+                Style = (Style)Application.Current.Resources["AppMonoStyle"],
+                TextWrapping = TextWrapping.Wrap
             });
         }
         UpdateMacroUi();

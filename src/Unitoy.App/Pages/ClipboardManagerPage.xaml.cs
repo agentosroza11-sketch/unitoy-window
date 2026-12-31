@@ -18,16 +18,20 @@ public sealed partial class ClipboardManagerPage : Page
             App.Services.ClipboardStore.HistoryChanged += OnHistoryChanged;
             App.Services.Localization.LanguageChanged -= OnLanguageChanged;
             App.Services.Localization.LanguageChanged += OnLanguageChanged;
+            App.Services.Settings.SettingsChanged -= OnSettingsChanged;
+            App.Services.Settings.SettingsChanged += OnSettingsChanged;
         };
         Unloaded += (_, _) =>
         {
             App.Services.ClipboardStore.HistoryChanged -= OnHistoryChanged;
             App.Services.Localization.LanguageChanged -= OnLanguageChanged;
+            App.Services.Settings.SettingsChanged -= OnSettingsChanged;
         };
     }
 
     private void OnHistoryChanged() => DispatcherQueue.TryEnqueue(Refresh);
     private void OnLanguageChanged(Unitoy.Core.Models.AppLanguage _) => DispatcherQueue.TryEnqueue(Refresh);
+    private void OnSettingsChanged(Unitoy.Core.Models.AppSettings _) => DispatcherQueue.TryEnqueue(Refresh);
 
     private void Refresh()
     {
@@ -58,15 +62,16 @@ public sealed partial class ClipboardManagerPage : Page
         {
             var card = new Border
             {
-                Style = (Style)Application.Current.Resources["UnitoyCardBorderStyle"],
-                Padding = new Thickness(14, 10, 14, 10)
+                Style = (Style)Application.Current.Resources["AppSettingsRowStyle"],
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(12, 10, 12, 10)
             };
 
             var grid = new Grid { ColumnSpacing = 12 };
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            var textStack = new StackPanel { Spacing = 4 };
+            var textStack = new StackPanel { Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
             textStack.Children.Add(new TextBlock
             {
                 Text = (item.IsPinned ? "📌 " : "") + item.Preview,
@@ -76,8 +81,7 @@ public sealed partial class ClipboardManagerPage : Page
             textStack.Children.Add(new TextBlock
             {
                 Text = item.CapturedAt.ToLocalTime().ToString("HH:mm:ss · yyyy-MM-dd"),
-                FontSize = 11,
-                Opacity = 0.65
+                Style = (Style)Application.Current.Resources["AppCaptionStyle"]
             });
 
             var btns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };

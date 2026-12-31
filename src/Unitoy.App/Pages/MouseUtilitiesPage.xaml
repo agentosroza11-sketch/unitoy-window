@@ -5,125 +5,199 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Unitoy.App.Controls">
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Spacing="14" MaxWidth="860" HorizontalAlignment="Left" Padding="0,0,0,16">
-            <StackPanel Spacing="3">
-                <TextBlock x:Name="PageTitle" Style="{StaticResource UnitoyPageTitleStyle}" />
-                <TextBlock x:Name="PageDesc" Style="{StaticResource UnitoyCaptionTextStyle}" />
+    <Grid>
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <VisualState x:Name="WideState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="840" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="PageScrollViewer.Padding" Value="24,16,24,24" />
+                        <Setter Target="FindCol0.(Grid.ColumnSpan)" Value="1" />
+                        <Setter Target="FindCol1.(Grid.Row)" Value="0" />
+                        <Setter Target="FindCol1.(Grid.Column)" Value="1" />
+                        <Setter Target="FindCol1.(Grid.ColumnSpan)" Value="1" />
+                        <Setter Target="FindCol2.(Grid.Row)" Value="0" />
+                        <Setter Target="FindCol2.(Grid.Column)" Value="2" />
+                        <Setter Target="FindCol2.(Grid.ColumnSpan)" Value="1" />
+                        <Setter Target="HlCol0.(Grid.ColumnSpan)" Value="1" />
+                        <Setter Target="HlCol1.(Grid.Row)" Value="0" />
+                        <Setter Target="HlCol1.(Grid.Column)" Value="1" />
+                        <Setter Target="HlCol1.(Grid.ColumnSpan)" Value="1" />
+                        <Setter Target="HlCol2.(Grid.Row)" Value="0" />
+                        <Setter Target="HlCol2.(Grid.Column)" Value="2" />
+                        <Setter Target="HlCol2.(Grid.ColumnSpan)" Value="1" />
+                        <Setter Target="HlSliderCol0.(Grid.ColumnSpan)" Value="1" />
+                        <Setter Target="HlSliderCol1.(Grid.Row)" Value="0" />
+                        <Setter Target="HlSliderCol1.(Grid.Column)" Value="1" />
+                        <Setter Target="HlSliderCol1.(Grid.ColumnSpan)" Value="1" />
+                        <Setter Target="ChTopCol0.(Grid.ColumnSpan)" Value="1" />
+                        <Setter Target="ChTopCol1.(Grid.Row)" Value="0" />
+                        <Setter Target="ChTopCol1.(Grid.Column)" Value="1" />
+                        <Setter Target="ChTopCol1.(Grid.ColumnSpan)" Value="1" />
+                        <Setter Target="ChCol0.(Grid.ColumnSpan)" Value="1" />
+                        <Setter Target="ChCol1.(Grid.Row)" Value="0" />
+                        <Setter Target="ChCol1.(Grid.Column)" Value="1" />
+                        <Setter Target="ChCol1.(Grid.ColumnSpan)" Value="1" />
+                        <Setter Target="ChCol2.(Grid.Row)" Value="0" />
+                        <Setter Target="ChCol2.(Grid.Column)" Value="2" />
+                        <Setter Target="ChCol2.(Grid.ColumnSpan)" Value="1" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="CompactState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="PageScrollViewer.Padding" Value="12,12,12,16" />
+                        <Setter Target="FindCol0.(Grid.ColumnSpan)" Value="3" />
+                        <Setter Target="FindCol1.(Grid.Row)" Value="1" />
+                        <Setter Target="FindCol1.(Grid.Column)" Value="0" />
+                        <Setter Target="FindCol1.(Grid.ColumnSpan)" Value="3" />
+                        <Setter Target="FindCol2.(Grid.Row)" Value="2" />
+                        <Setter Target="FindCol2.(Grid.Column)" Value="0" />
+                        <Setter Target="FindCol2.(Grid.ColumnSpan)" Value="3" />
+                        <Setter Target="HlCol0.(Grid.ColumnSpan)" Value="3" />
+                        <Setter Target="HlCol1.(Grid.Row)" Value="1" />
+                        <Setter Target="HlCol1.(Grid.Column)" Value="0" />
+                        <Setter Target="HlCol1.(Grid.ColumnSpan)" Value="3" />
+                        <Setter Target="HlCol2.(Grid.Row)" Value="2" />
+                        <Setter Target="HlCol2.(Grid.Column)" Value="0" />
+                        <Setter Target="HlCol2.(Grid.ColumnSpan)" Value="3" />
+                        <Setter Target="HlSliderCol0.(Grid.ColumnSpan)" Value="2" />
+                        <Setter Target="HlSliderCol1.(Grid.Row)" Value="1" />
+                        <Setter Target="HlSliderCol1.(Grid.Column)" Value="0" />
+                        <Setter Target="HlSliderCol1.(Grid.ColumnSpan)" Value="2" />
+                        <Setter Target="ChTopCol0.(Grid.ColumnSpan)" Value="2" />
+                        <Setter Target="ChTopCol1.(Grid.Row)" Value="1" />
+                        <Setter Target="ChTopCol1.(Grid.Column)" Value="0" />
+                        <Setter Target="ChTopCol1.(Grid.ColumnSpan)" Value="2" />
+                        <Setter Target="ChCol0.(Grid.ColumnSpan)" Value="3" />
+                        <Setter Target="ChCol1.(Grid.Row)" Value="1" />
+                        <Setter Target="ChCol1.(Grid.Column)" Value="0" />
+                        <Setter Target="ChCol1.(Grid.ColumnSpan)" Value="3" />
+                        <Setter Target="ChCol2.(Grid.Row)" Value="2" />
+                        <Setter Target="ChCol2.(Grid.Column)" Value="0" />
+                        <Setter Target="ChCol2.(Grid.ColumnSpan)" Value="3" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <ScrollViewer x:Name="PageScrollViewer" Padding="24,16,24,24" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="16" MaxWidth="980" HorizontalAlignment="Stretch">
+                <!-- Page Header -->
+                <StackPanel Spacing="4">
+                    <TextBlock
+                        x:Name="PageTitle"
+                        Style="{StaticResource AppPageTitleStyle}"
+                        AutomationProperties.AutomationId="MouseUtilitiesHeaderTitle" />
+                    <TextBlock x:Name="PageDesc" Style="{StaticResource AppSubtitleStyle}" />
+                </StackPanel>
+
+                <!-- Master Toggle Settings Row -->
+                <Border Style="{StaticResource AppSettingsRowStyle}">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                        <FontIcon Grid.Column="0" Glyph="&#xE7C4;" FontSize="15" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
+                        <TextBlock x:Name="MasterEnabledTitle" Grid.Column="1" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <ToggleSwitch
+                            x:Name="MasterEnabledToggle"
+                            Grid.Column="2"
+                            OnContent=""
+                            OffContent=""
+                            MinWidth="0"
+                            VerticalAlignment="Center"
+                            Toggled="Settings_Changed" />
+                    </Grid>
+                </Border>
+
+                <!-- 1. Find My Mouse (Standalone Expander) -->
+                <Expander x:Name="FindExpander" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" IsExpanded="True">
+                    <Expander.Header>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Padding="0,4">
+                            <StackPanel Spacing="2" VerticalAlignment="Center">
+                                <TextBlock x:Name="FindTitle" Style="{StaticResource AppSectionTitleStyle}" />
+                                <TextBlock x:Name="FindDesc" Style="{StaticResource AppSubtitleStyle}" />
+                            </StackPanel>
+                            <Button
+                                x:Name="TestSpotlightBtn"
+                                Grid.Column="1"
+                                Style="{StaticResource AccentButtonStyle}"
+                                VerticalAlignment="Center"
+                                Click="TestSpotlightBtn_Click" />
+                        </Grid>
+                    </Expander.Header>
+                    <StackPanel Spacing="12">
+                        <ToggleSwitch x:Name="FindEnabledToggle" Toggled="Settings_Changed" />
+                        <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="10">
+                            <Slider x:Name="FindCol0" Grid.Row="0" Grid.Column="0" Minimum="50" Maximum="240" StepFrequency="5" ValueChanged="Slider_Changed" />
+                            <Slider x:Name="FindCol1" Grid.Row="0" Grid.Column="1" Minimum="20" Maximum="85" StepFrequency="5" ValueChanged="Slider_Changed" />
+                            <Slider x:Name="FindCol2" Grid.Row="0" Grid.Column="2" Minimum="200" Maximum="700" StepFrequency="25" ValueChanged="Slider_Changed" />
+                        </Grid>
+                    </StackPanel>
+                </Expander>
+
+                <!-- 2. Mouse Highlighter (Standalone Expander) -->
+                <Expander x:Name="HighlightExpander" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" IsExpanded="True">
+                    <Expander.Header>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Padding="0,4">
+                            <StackPanel Spacing="2" VerticalAlignment="Center">
+                                <TextBlock x:Name="HighlightTitle" Style="{StaticResource AppSectionTitleStyle}" />
+                                <TextBlock x:Name="HighlightDesc" Style="{StaticResource AppSubtitleStyle}" />
+                            </StackPanel>
+                            <Button
+                                x:Name="ToggleHighlightBtn"
+                                Grid.Column="1"
+                                CornerRadius="6"
+                                VerticalAlignment="Center"
+                                Click="ToggleHighlightBtn_Click" />
+                        </Grid>
+                    </Expander.Header>
+                    <StackPanel Spacing="12">
+                        <ToggleSwitch x:Name="HighlightEnabledToggle" Toggled="Settings_Changed" />
+                        <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="10">
+                            <controls:HotkeyPickerBox x:Name="HlCol0" Grid.Row="0" Grid.Column="0" DefaultHotkey="Win+Shift+H" HotkeyChanged="HighlightHotkey_Changed" />
+                            <TextBox x:Name="HlCol1" Grid.Row="0" Grid.Column="1" LostFocus="ColorBox_LostFocus" />
+                            <TextBox x:Name="HlCol2" Grid.Row="0" Grid.Column="2" LostFocus="ColorBox_LostFocus" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="10">
+                            <Slider x:Name="HlSliderCol0" Grid.Row="0" Grid.Column="0" Minimum="12" Maximum="60" StepFrequency="2" ValueChanged="Slider_Changed" />
+                            <Slider x:Name="HlSliderCol1" Grid.Row="0" Grid.Column="1" Minimum="100" Maximum="800" StepFrequency="50" ValueChanged="Slider_Changed" />
+                        </Grid>
+                    </StackPanel>
+                </Expander>
+
+                <!-- 3. Mouse Crosshairs (Standalone Expander) -->
+                <Expander x:Name="CrosshairsExpander" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" IsExpanded="True">
+                    <Expander.Header>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Padding="0,4">
+                            <StackPanel Spacing="2" VerticalAlignment="Center">
+                                <TextBlock x:Name="CrosshairsTitle" Style="{StaticResource AppSectionTitleStyle}" />
+                                <TextBlock x:Name="CrosshairsDesc" Style="{StaticResource AppSubtitleStyle}" />
+                            </StackPanel>
+                            <Button
+                                x:Name="ToggleCrosshairsBtn"
+                                Grid.Column="1"
+                                CornerRadius="6"
+                                VerticalAlignment="Center"
+                                Click="ToggleCrosshairsBtn_Click" />
+                        </Grid>
+                    </Expander.Header>
+                    <StackPanel Spacing="12">
+                        <ToggleSwitch x:Name="CrosshairsEnabledToggle" Toggled="Settings_Changed" />
+                        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="10">
+                            <controls:HotkeyPickerBox x:Name="ChTopCol0" Grid.Row="0" Grid.Column="0" DefaultHotkey="Win+Alt+P" HotkeyChanged="CrosshairsHotkey_Changed" />
+                            <TextBox x:Name="ChTopCol1" Grid.Row="0" Grid.Column="1" LostFocus="ColorBox_LostFocus" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="10">
+                            <Slider x:Name="ChCol0" Grid.Row="0" Grid.Column="0" Minimum="20" Maximum="100" StepFrequency="5" ValueChanged="Slider_Changed" />
+                            <Slider x:Name="ChCol1" Grid.Row="0" Grid.Column="1" Minimum="1" Maximum="8" StepFrequency="1" ValueChanged="Slider_Changed" />
+                            <Slider x:Name="ChCol2" Grid.Row="0" Grid.Column="2" Minimum="0" Maximum="40" StepFrequency="2" ValueChanged="Slider_Changed" />
+                        </Grid>
+                    </StackPanel>
+                </Expander>
             </StackPanel>
-
-            <!-- Master Toggle -->
-            <Border Style="{StaticResource UnitoyCardBorderStyle}">
-                <ToggleSwitch x:Name="MasterEnabledToggle" Toggled="Settings_Changed" />
-            </Border>
-
-            <!-- 1. Find My Mouse -->
-            <Border Style="{StaticResource UnitoyCardBorderStyle}">
-                <StackPanel Spacing="12">
-                    <Grid ColumnSpacing="10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Spacing="2">
-                            <TextBlock x:Name="FindTitle" Style="{StaticResource UnitoySectionTitleStyle}" />
-                            <TextBlock x:Name="FindDesc" Style="{StaticResource UnitoyCaptionTextStyle}" />
-                        </StackPanel>
-                        <Button x:Name="TestSpotlightBtn" Grid.Column="1" Style="{ThemeResource AccentButtonStyle}" Click="TestSpotlightBtn_Click" />
-                    </Grid>
-
-                    <ToggleSwitch x:Name="FindEnabledToggle" Toggled="Settings_Changed" />
-
-                    <Grid ColumnSpacing="14">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Slider x:Name="SpotlightRadiusSlider" Minimum="50" Maximum="240" StepFrequency="5" ValueChanged="Slider_Changed" />
-                        <Slider x:Name="SpotlightDimSlider" Grid.Column="1" Minimum="20" Maximum="85" StepFrequency="5" ValueChanged="Slider_Changed" />
-                        <Slider x:Name="DoubleCtrlMsSlider" Grid.Column="2" Minimum="200" Maximum="700" StepFrequency="25" ValueChanged="Slider_Changed" />
-                    </Grid>
-                </StackPanel>
-            </Border>
-
-            <!-- 2. Mouse Highlighter -->
-            <Border Style="{StaticResource UnitoyCardBorderStyle}">
-                <StackPanel Spacing="12">
-                    <Grid ColumnSpacing="10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Spacing="2">
-                            <TextBlock x:Name="HighlightTitle" Style="{StaticResource UnitoySectionTitleStyle}" />
-                            <TextBlock x:Name="HighlightDesc" Style="{StaticResource UnitoyCaptionTextStyle}" />
-                        </StackPanel>
-                        <Button x:Name="ToggleHighlightBtn" Grid.Column="1" Click="ToggleHighlightBtn_Click" />
-                    </Grid>
-
-                    <ToggleSwitch x:Name="HighlightEnabledToggle" Toggled="Settings_Changed" />
-
-                    <Grid ColumnSpacing="14">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="260" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <controls:HotkeyPickerBox x:Name="HighlightHotkeyPicker" DefaultHotkey="Win+Shift+H" HotkeyChanged="HighlightHotkey_Changed" />
-                        <TextBox x:Name="HighlightLeftColorBox" Grid.Column="1" LostFocus="ColorBox_LostFocus" />
-                        <TextBox x:Name="HighlightRightColorBox" Grid.Column="2" LostFocus="ColorBox_LostFocus" />
-                    </Grid>
-
-                    <Grid ColumnSpacing="14">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Slider x:Name="HighlightRadiusSlider" Minimum="12" Maximum="60" StepFrequency="2" ValueChanged="Slider_Changed" />
-                        <Slider x:Name="HighlightFadeSlider" Grid.Column="1" Minimum="100" Maximum="800" StepFrequency="50" ValueChanged="Slider_Changed" />
-                    </Grid>
-                </StackPanel>
-            </Border>
-
-            <!-- 3. Mouse Crosshairs -->
-            <Border Style="{StaticResource UnitoyCardBorderStyle}">
-                <StackPanel Spacing="12">
-                    <Grid ColumnSpacing="10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Spacing="2">
-                            <TextBlock x:Name="CrosshairsTitle" Style="{StaticResource UnitoySectionTitleStyle}" />
-                            <TextBlock x:Name="CrosshairsDesc" Style="{StaticResource UnitoyCaptionTextStyle}" />
-                        </StackPanel>
-                        <Button x:Name="ToggleCrosshairsBtn" Grid.Column="1" Click="ToggleCrosshairsBtn_Click" />
-                    </Grid>
-
-                    <ToggleSwitch x:Name="CrosshairsEnabledToggle" Toggled="Settings_Changed" />
-
-                    <Grid ColumnSpacing="14">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="260" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <controls:HotkeyPickerBox x:Name="CrosshairsHotkeyPicker" DefaultHotkey="Win+Alt+P" HotkeyChanged="CrosshairsHotkey_Changed" />
-                        <TextBox x:Name="CrosshairsColorBox" Grid.Column="1" LostFocus="ColorBox_LostFocus" />
-                    </Grid>
-
-                    <Grid ColumnSpacing="14">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Slider x:Name="CrosshairsOpacitySlider" Minimum="20" Maximum="100" StepFrequency="5" ValueChanged="Slider_Changed" />
-                        <Slider x:Name="CrosshairsThicknessSlider" Grid.Column="1" Minimum="1" Maximum="8" StepFrequency="1" ValueChanged="Slider_Changed" />
-                        <Slider x:Name="CrosshairsGapSlider" Grid.Column="2" Minimum="0" Maximum="40" StepFrequency="2" ValueChanged="Slider_Changed" />
-                    </Grid>
-                </StackPanel>
-            </Border>
-        </StackPanel>
-    </ScrollViewer>
+        </ScrollViewer>
+    </Grid>
 </Page>

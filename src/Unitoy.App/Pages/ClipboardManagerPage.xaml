@@ -5,44 +5,95 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Unitoy.App.Controls">
 
-    <Grid RowSpacing="14" MaxWidth="980">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+    <Grid>
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <VisualState x:Name="WideState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="840" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="PageScrollViewer.Padding" Value="24,16,24,24" />
+                        <Setter Target="HotkeyPicker.(Grid.Row)" Value="0" />
+                        <Setter Target="HotkeyPicker.(Grid.Column)" Value="1" />
+                        <Setter Target="HotkeyPicker.(Grid.ColumnSpan)" Value="1" />
+                        <Setter Target="FilterBox.(Grid.ColumnSpan)" Value="1" />
+                        <Setter Target="ToolbarButtons.(Grid.Row)" Value="0" />
+                        <Setter Target="ToolbarButtons.(Grid.Column)" Value="1" />
+                        <Setter Target="ToolbarButtons.(Grid.ColumnSpan)" Value="1" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="CompactState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="PageScrollViewer.Padding" Value="12,12,12,16" />
+                        <Setter Target="HotkeyPicker.(Grid.Row)" Value="1" />
+                        <Setter Target="HotkeyPicker.(Grid.Column)" Value="0" />
+                        <Setter Target="HotkeyPicker.(Grid.ColumnSpan)" Value="2" />
+                        <Setter Target="FilterBox.(Grid.ColumnSpan)" Value="2" />
+                        <Setter Target="ToolbarButtons.(Grid.Row)" Value="1" />
+                        <Setter Target="ToolbarButtons.(Grid.Column)" Value="0" />
+                        <Setter Target="ToolbarButtons.(Grid.ColumnSpan)" Value="2" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
 
-        <Grid Grid.Row="0" ColumnSpacing="12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <StackPanel Spacing="3">
-                <TextBlock x:Name="PageTitle" Style="{StaticResource UnitoyPageTitleStyle}" />
-                <TextBlock x:Name="PageDesc" Style="{StaticResource UnitoyCaptionTextStyle}" />
+        <ScrollViewer x:Name="PageScrollViewer" Padding="24,16,24,24" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="16" MaxWidth="980" HorizontalAlignment="Stretch">
+                <!-- Page Header + Hotkey -->
+                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="14" RowSpacing="10">
+                    <StackPanel Grid.Row="0" Grid.Column="0" Spacing="4">
+                        <TextBlock
+                            x:Name="PageTitle"
+                            Style="{StaticResource AppPageTitleStyle}"
+                            AutomationProperties.AutomationId="ClipboardHeaderTitle" />
+                        <TextBlock x:Name="PageDesc" Style="{StaticResource AppSubtitleStyle}" />
+                    </StackPanel>
+                    <controls:HotkeyPickerBox
+                        x:Name="HotkeyPicker"
+                        Grid.Row="0"
+                        Grid.Column="1"
+                        MinWidth="260"
+                        VerticalAlignment="Center"
+                        DefaultHotkey="Win+Ctrl+Shift+V"
+                        HotkeyChanged="HotkeyPicker_Changed" />
+                </Grid>
+
+                <!-- Search & Quick Action Surface -->
+                <Border Style="{StaticResource AppSurfaceStyle}">
+                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="10">
+                        <AutoSuggestBox
+                            x:Name="FilterBox"
+                            Grid.Row="0"
+                            Grid.Column="0"
+                            QueryIcon="Find"
+                            TextChanged="FilterBox_TextChanged" />
+                        <StackPanel
+                            x:Name="ToolbarButtons"
+                            Grid.Row="0"
+                            Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="8"
+                            VerticalAlignment="Center">
+                            <Button
+                                x:Name="OpenPopupBtn"
+                                Style="{StaticResource AccentButtonStyle}"
+                                Click="OpenPopupBtn_Click"
+                                AutomationProperties.AutomationId="ClipboardOpenPopupBtn" />
+                            <Button
+                                x:Name="ClearUnpinnedBtn"
+                                CornerRadius="6"
+                                Click="ClearUnpinnedBtn_Click" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Flat History Rows (No Outer Card) -->
+                <StackPanel x:Name="HistoryListPanel" Spacing="6" />
             </StackPanel>
-            <controls:HotkeyPickerBox
-                x:Name="HotkeyPicker"
-                Grid.Column="1"
-                Width="280"
-                VerticalAlignment="Center"
-                DefaultHotkey="Win+Ctrl+Shift+V"
-                HotkeyChanged="HotkeyPicker_Changed" />
-        </Grid>
-
-        <Grid Grid.Row="1" ColumnSpacing="10">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <AutoSuggestBox x:Name="FilterBox" QueryIcon="Find" TextChanged="FilterBox_TextChanged" />
-            <Button x:Name="OpenPopupBtn" Grid.Column="1" Style="{ThemeResource AccentButtonStyle}" Click="OpenPopupBtn_Click" />
-            <Button x:Name="ClearUnpinnedBtn" Grid.Column="2" Click="ClearUnpinnedBtn_Click" />
-        </Grid>
-
-        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
-            <StackPanel x:Name="HistoryListPanel" Spacing="8" />
         </ScrollViewer>
     </Grid>
 </Page>

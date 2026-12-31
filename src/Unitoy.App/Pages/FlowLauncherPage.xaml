@@ -5,69 +5,147 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Unitoy.App.Controls">
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Spacing="14" MaxWidth="860" HorizontalAlignment="Left" Padding="0,0,0,16">
-            <StackPanel Spacing="3">
-                <TextBlock x:Name="PageTitle" Style="{StaticResource UnitoyPageTitleStyle}" />
-                <TextBlock x:Name="PageDesc" Style="{StaticResource UnitoyCaptionTextStyle}" />
-            </StackPanel>
+    <Grid>
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <VisualState x:Name="WideState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="840" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="PageScrollViewer.Padding" Value="24,16,24,24" />
+                        <Setter Target="CustomCol0.(Grid.ColumnSpan)" Value="1" />
+                        <Setter Target="CustomCol1.(Grid.Row)" Value="0" />
+                        <Setter Target="CustomCol1.(Grid.Column)" Value="1" />
+                        <Setter Target="CustomCol1.(Grid.ColumnSpan)" Value="1" />
+                        <Setter Target="CustomCol2.(Grid.Row)" Value="0" />
+                        <Setter Target="CustomCol2.(Grid.Column)" Value="2" />
+                        <Setter Target="CustomCol2.(Grid.ColumnSpan)" Value="1" />
+                        <Setter Target="CustomCol3.(Grid.Row)" Value="0" />
+                        <Setter Target="CustomCol3.(Grid.Column)" Value="3" />
+                        <Setter Target="CustomCol3.(Grid.ColumnSpan)" Value="1" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="CompactState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="PageScrollViewer.Padding" Value="12,12,12,16" />
+                        <Setter Target="CustomCol0.(Grid.ColumnSpan)" Value="4" />
+                        <Setter Target="CustomCol1.(Grid.Row)" Value="1" />
+                        <Setter Target="CustomCol1.(Grid.Column)" Value="0" />
+                        <Setter Target="CustomCol1.(Grid.ColumnSpan)" Value="4" />
+                        <Setter Target="CustomCol2.(Grid.Row)" Value="2" />
+                        <Setter Target="CustomCol2.(Grid.Column)" Value="0" />
+                        <Setter Target="CustomCol2.(Grid.ColumnSpan)" Value="4" />
+                        <Setter Target="CustomCol3.(Grid.Row)" Value="3" />
+                        <Setter Target="CustomCol3.(Grid.Column)" Value="0" />
+                        <Setter Target="CustomCol3.(Grid.ColumnSpan)" Value="4" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
 
-            <Button x:Name="OpenNowBtn" Style="{ThemeResource AccentButtonStyle}" Click="OpenNowBtn_Click" />
-
-            <!-- General & Providers -->
-            <Border Style="{StaticResource UnitoyCardBorderStyle}">
-                <StackPanel Spacing="12">
-                    <ToggleSwitch x:Name="EnabledToggle" Toggled="Settings_Changed" />
-                    <controls:HotkeyPickerBox x:Name="HotkeyPicker" Width="320" HorizontalAlignment="Left" DefaultHotkey="Alt+Space" HotkeyChanged="HotkeyPicker_Changed" />
-                    <TextBlock x:Name="ProvidersHeader" Style="{StaticResource UnitoySectionTitleStyle}" Margin="0,4,0,0" />
-                    <CheckBox x:Name="AppsCheck" Checked="Settings_Changed" Unchecked="Settings_Changed" />
-                    <CheckBox x:Name="CalcCheck" Checked="Settings_Changed" Unchecked="Settings_Changed" />
-                    <CheckBox x:Name="WebCheck" Checked="Settings_Changed" Unchecked="Settings_Changed" />
-                    <CheckBox x:Name="SystemCheck" Checked="Settings_Changed" Unchecked="Settings_Changed" />
-                    <CheckBox x:Name="UnitoyCheck" Checked="Settings_Changed" Unchecked="Settings_Changed" />
-                </StackPanel>
-            </Border>
-
-            <!-- Built-in Slash Commands Reference -->
-            <Border Style="{StaticResource UnitoyCardBorderStyle}">
-                <StackPanel Spacing="8">
-                    <TextBlock x:Name="BuiltInSlashHeader" Style="{StaticResource UnitoySectionTitleStyle}" />
-                    <TextBlock x:Name="BuiltInSlashDesc" Style="{StaticResource UnitoyCaptionTextStyle}" />
-                    <StackPanel x:Name="BuiltInSlashPanel" Spacing="6" Margin="0,4,0,0" />
-                </StackPanel>
-            </Border>
-
-            <!-- Custom Slash Commands -->
-            <Border Style="{StaticResource UnitoyCardBorderStyle}">
-                <StackPanel Spacing="12">
-                    <StackPanel Spacing="2">
-                        <TextBlock x:Name="CustomSlashHeader" Style="{StaticResource UnitoySectionTitleStyle}" />
-                        <TextBlock x:Name="CustomSlashDesc" Style="{StaticResource UnitoyCaptionTextStyle}" />
+        <ScrollViewer x:Name="PageScrollViewer" Padding="24,16,24,24" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="16" MaxWidth="980" HorizontalAlignment="Stretch">
+                <!-- Page Header -->
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Spacing="4">
+                        <TextBlock
+                            x:Name="PageTitle"
+                            Style="{StaticResource AppPageTitleStyle}"
+                            AutomationProperties.AutomationId="FlowLauncherHeaderTitle" />
+                        <TextBlock x:Name="PageDesc" Style="{StaticResource AppSubtitleStyle}" />
                     </StackPanel>
+                    <Button
+                        x:Name="OpenNowBtn"
+                        Grid.Column="1"
+                        Style="{StaticResource AccentButtonStyle}"
+                        VerticalAlignment="Center"
+                        Click="OpenNowBtn_Click"
+                        AutomationProperties.AutomationId="FlowLauncherOpenNowBtn" />
+                </Grid>
 
-                    <Grid ColumnSpacing="10" RowSpacing="8">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="120" />
-                            <ColumnDefinition Width="160" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBox x:Name="CustomTriggerBox" PlaceholderText="/jira" />
-                        <TextBox x:Name="CustomTitleBox" Grid.Column="1" PlaceholderText="Jira Search" />
-                        <TextBox x:Name="CustomUrlBox" Grid.Column="2" PlaceholderText="https://example.com/search?q={q}" />
-                        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" VerticalAlignment="Bottom">
-                            <Button x:Name="CustomAddBtn" Style="{ThemeResource AccentButtonStyle}" Click="CustomAddBtn_Click" />
-                            <Button x:Name="CustomCancelBtn" Visibility="Collapsed" Click="CustomCancelBtn_Click" />
+                <!-- General & Providers Card -->
+                <Border Style="{StaticResource AppSurfaceStyle}">
+                    <StackPanel Spacing="12">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <controls:HotkeyPickerBox
+                                x:Name="HotkeyPicker"
+                                Grid.Column="0"
+                                MaxWidth="340"
+                                HorizontalAlignment="Left"
+                                DefaultHotkey="Alt+Space"
+                                HotkeyChanged="HotkeyPicker_Changed" />
+                            <ToggleSwitch
+                                x:Name="EnabledToggle"
+                                Grid.Column="1"
+                                VerticalAlignment="Bottom"
+                                Toggled="Settings_Changed" />
+                        </Grid>
+
+                        <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+                        <TextBlock x:Name="ProvidersHeader" Style="{StaticResource AppSectionTitleStyle}" />
+                        <StackPanel Spacing="4">
+                            <CheckBox x:Name="AppsCheck" Checked="Settings_Changed" Unchecked="Settings_Changed" />
+                            <CheckBox x:Name="CalcCheck" Checked="Settings_Changed" Unchecked="Settings_Changed" />
+                            <CheckBox x:Name="WebCheck" Checked="Settings_Changed" Unchecked="Settings_Changed" />
+                            <CheckBox x:Name="SystemCheck" Checked="Settings_Changed" Unchecked="Settings_Changed" />
+                            <CheckBox x:Name="UnitoyCheck" Checked="Settings_Changed" Unchecked="Settings_Changed" />
                         </StackPanel>
-                    </Grid>
+                    </StackPanel>
+                </Border>
 
-                    <CheckBox x:Name="CustomCopyPromptCheck" />
+                <!-- Built-in Slash Commands Standalone Expander (No Double-Card) -->
+                <Expander
+                    x:Name="BuiltInSlashExpander"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch"
+                    IsExpanded="False">
+                    <StackPanel Spacing="8">
+                        <TextBlock x:Name="BuiltInSlashDesc" Style="{StaticResource AppSubtitleStyle}" />
+                        <StackPanel x:Name="BuiltInSlashPanel" Spacing="6" />
+                    </StackPanel>
+                </Expander>
 
-                    <InfoBar x:Name="CustomStatusBar" IsOpen="False" IsClosable="True" />
+                <!-- Custom Slash Commands Form Card -->
+                <Border Style="{StaticResource AppSurfaceStyle}">
+                    <StackPanel Spacing="12">
+                        <StackPanel Spacing="2">
+                            <TextBlock x:Name="CustomSlashHeader" Style="{StaticResource AppSectionTitleStyle}" />
+                            <TextBlock x:Name="CustomSlashDesc" Style="{StaticResource AppSubtitleStyle}" />
+                        </StackPanel>
 
-                    <StackPanel x:Name="CustomCommandsListPanel" Spacing="6" />
-                </StackPanel>
-            </Border>
-        </StackPanel>
-    </ScrollViewer>
+                        <Grid ColumnDefinitions="120,160,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="10">
+                            <StackPanel x:Name="CustomCol0" Grid.Row="0" Grid.Column="0" Spacing="4">
+                                <TextBlock x:Name="CustomTriggerLabel" Style="{StaticResource AppFieldLabelStyle}" />
+                                <TextBox x:Name="CustomTriggerBox" PlaceholderText="/jira" />
+                            </StackPanel>
+                            <StackPanel x:Name="CustomCol1" Grid.Row="0" Grid.Column="1" Spacing="4">
+                                <TextBlock x:Name="CustomTitleLabel" Style="{StaticResource AppFieldLabelStyle}" />
+                                <TextBox x:Name="CustomTitleBox" PlaceholderText="Jira Search" />
+                            </StackPanel>
+                            <StackPanel x:Name="CustomCol2" Grid.Row="0" Grid.Column="2" Spacing="4">
+                                <TextBlock x:Name="CustomUrlLabel" Style="{StaticResource AppFieldLabelStyle}" />
+                                <TextBox x:Name="CustomUrlBox" PlaceholderText="https://example.com/search?q={q}" />
+                            </StackPanel>
+                            <StackPanel x:Name="CustomCol3" Grid.Row="0" Grid.Column="3" Orientation="Horizontal" Spacing="6" VerticalAlignment="Bottom">
+                                <Button x:Name="CustomAddBtn" Style="{StaticResource AccentButtonStyle}" Click="CustomAddBtn_Click" />
+                                <Button x:Name="CustomCancelBtn" CornerRadius="6" Visibility="Collapsed" Click="CustomCancelBtn_Click" />
+                            </StackPanel>
+                        </Grid>
+
+                        <CheckBox x:Name="CustomCopyPromptCheck" />
+
+                        <InfoBar x:Name="CustomStatusBar" IsOpen="False" IsClosable="True" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Flat List of Custom Slash Command Rows (Never nested inside an outer card) -->
+                <StackPanel x:Name="CustomCommandsListPanel" Spacing="6" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
 </Page>

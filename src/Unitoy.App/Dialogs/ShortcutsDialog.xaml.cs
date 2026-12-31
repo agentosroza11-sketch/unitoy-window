@@ -1,6 +1,8 @@
+using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 
 namespace Unitoy.App.Dialogs;
 
@@ -15,41 +17,35 @@ public sealed partial class ShortcutsDialog : ContentDialog
 
         DialogTitleText.Text = loc["Shortcuts.Title"];
         CloseButtonText = loc["Settings.Close"];
-        AutomationProperties.SetName(ModalCloseButton, loc["Settings.Close"]);
-        GlobalSectionHeader.Text = loc["Shortcuts.GlobalSection"];
+        AutomationProperties.SetName(ShortcutsModalCloseButton, loc["Settings.Close"]);
         AppSectionHeader.Text = loc["Shortcuts.AppSection"];
+        GlobalSectionHeader.Text = loc["Shortcuts.GlobalSection"];
 
-        AddRow(GlobalShortcutsPanel, cfg.FlowLauncher.Hotkey, loc["Nav.FlowLauncher"]);
-        AddRow(GlobalShortcutsPanel, cfg.ColorPicker.Hotkey, loc["Nav.ColorPicker"]);
-        AddRow(GlobalShortcutsPanel, cfg.ClipboardManager.Hotkey, loc["Nav.ClipboardManager"]);
-        AddRow(GlobalShortcutsPanel, cfg.AutoClicker.RecordHotkey, loc["AutoClicker.RecordStart"]);
-        AddRow(GlobalShortcutsPanel, cfg.AutoClicker.PlayMacroHotkey, loc["AutoClicker.PlayStart"]);
-        AddRow(GlobalShortcutsPanel, "Ctrl+Shift+Delete", loc["Shortcuts.ForceDelete"]);
-        AddRow(GlobalShortcutsPanel, "2× Left Ctrl", loc["MouseUtils.FindTitle"]);
-        AddRow(GlobalShortcutsPanel, cfg.MouseUtilities.HighlighterHotkey, loc["MouseUtils.HighlightTitle"]);
-        AddRow(GlobalShortcutsPanel, cfg.MouseUtilities.CrosshairsHotkey, loc["MouseUtils.CrosshairsTitle"]);
-        AddRow(GlobalShortcutsPanel, cfg.WindowSnap.PickerHotkey, loc["WindowSnap.PickerHotkey"]);
-        AddRow(GlobalShortcutsPanel, $"{cfg.WindowSnap.LeftHalfHotkey} / Right / Up / Down", loc["Shortcuts.WindowSnapHalves"]);
-        AddRow(GlobalShortcutsPanel, $"{cfg.WindowSnap.LeftThirdHotkey} / 2 / 3", loc["Shortcuts.WindowSnapThirds"]);
-        AddRow(GlobalShortcutsPanel, cfg.WindowSnap.CenterHotkey, loc["WindowSnap.Center"]);
+        AddRow(AppShortcutsGrid, loc["Shortcuts.Refresh"], "F5");
+        AddRow(AppShortcutsGrid, loc["Shortcuts.SwitchViews"], "Ctrl+1..9 / 0");
+        AddRow(AppShortcutsGrid, loc["Nav.Settings"], "Ctrl+,");
+        AddRow(AppShortcutsGrid, loc["Shortcuts.Title"], "Ctrl+Shift+?");
+        AddRow(AppShortcutsGrid, loc["Hints.HideTooltip"], "Ctrl+Shift+H");
 
-        AddRow(AppShortcutsPanel, "Ctrl+,", loc["Nav.Settings"]);
-        AddRow(AppShortcutsPanel, "Ctrl+Shift+H", loc["Hints.HideTooltip"]);
-        AddRow(AppShortcutsPanel, "Ctrl+Shift+?", loc["Shortcuts.Title"]);
+        AddRow(GlobalShortcutsGrid, loc["Nav.FlowLauncher"], cfg.FlowLauncher.Hotkey);
+        AddRow(GlobalShortcutsGrid, loc["Nav.ColorPicker"], cfg.ColorPicker.Hotkey);
+        AddRow(GlobalShortcutsGrid, loc["Nav.ClipboardManager"], cfg.ClipboardManager.Hotkey);
+        AddRow(GlobalShortcutsGrid, loc["AutoClicker.RecordStart"], cfg.AutoClicker.RecordHotkey);
+        AddRow(GlobalShortcutsGrid, loc["AutoClicker.PlayStart"], cfg.AutoClicker.PlayMacroHotkey);
+        AddRow(GlobalShortcutsGrid, loc["Shortcuts.ForceDelete"], "Ctrl+Shift+Delete");
+        AddRow(GlobalShortcutsGrid, loc["MouseUtils.FindTitle"], "2× Left Ctrl");
+        AddRow(GlobalShortcutsGrid, loc["MouseUtils.HighlightTitle"], cfg.MouseUtilities.HighlighterHotkey);
+        AddRow(GlobalShortcutsGrid, loc["MouseUtils.CrosshairsTitle"], cfg.MouseUtilities.CrosshairsHotkey);
+        AddRow(GlobalShortcutsGrid, loc["WindowSnap.PickerHotkey"], cfg.WindowSnap.PickerHotkey);
+        AddRow(GlobalShortcutsGrid, loc["Shortcuts.WindowSnapHalves"], $"{cfg.WindowSnap.LeftHalfHotkey} / R / U / D");
+        AddRow(GlobalShortcutsGrid, loc["Shortcuts.WindowSnapThirds"], $"{cfg.WindowSnap.LeftThirdHotkey} / 2 / 3");
+        AddRow(GlobalShortcutsGrid, loc["WindowSnap.Center"], cfg.WindowSnap.CenterHotkey);
     }
 
-    private static void AddRow(StackPanel parent, string keys, string desc)
+    private static void AddRow(Grid grid, string desc, string keys)
     {
-        var grid = new Grid { ColumnSpacing = 12, Padding = new Thickness(10, 6, 10, 6) };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(160) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-
-        var keyBadge = new Border
-        {
-            Style = (Style)Application.Current.Resources["UnitoyKeyBadgeStyle"],
-            HorizontalAlignment = HorizontalAlignment.Left,
-            Child = new TextBlock { Text = keys, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, FontSize = 12 }
-        };
+        int row = grid.RowDefinitions.Count;
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         var label = new TextBlock
         {
@@ -57,11 +53,29 @@ public sealed partial class ShortcutsDialog : ContentDialog
             VerticalAlignment = VerticalAlignment.Center,
             TextWrapping = TextWrapping.Wrap
         };
-        Grid.SetColumn(label, 1);
+        Grid.SetRow(label, row);
+        Grid.SetColumn(label, 0);
 
-        grid.Children.Add(keyBadge);
+        var monoFont = Application.Current.Resources.TryGetValue("AppMonoFontFamily", out var mf) && mf is FontFamily ff
+            ? ff
+            : new FontFamily("Consolas, AgentosUI");
+
+        var keyCap = new Border
+        {
+            Style = (Style)Application.Current.Resources["AppKeycapStyle"],
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Child = new TextBlock
+            {
+                Text = keys,
+                FontFamily = monoFont,
+                FontWeight = FontWeights.SemiBold
+            }
+        };
+        Grid.SetRow(keyCap, row);
+        Grid.SetColumn(keyCap, 1);
+
         grid.Children.Add(label);
-        parent.Children.Add(grid);
+        grid.Children.Add(keyCap);
     }
 
     private void ModalCloseButton_Click(object sender, RoutedEventArgs e) => Hide();

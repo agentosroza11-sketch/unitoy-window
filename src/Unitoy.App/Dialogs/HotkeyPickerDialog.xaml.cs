@@ -284,15 +284,20 @@ public sealed partial class HotkeyPickerDialog : ContentDialog
                 });
             }
 
+            var monoFont = Application.Current.Resources.TryGetValue("AppMonoFontFamily", out var mf) && mf is Microsoft.UI.Xaml.Media.FontFamily ff
+                ? ff
+                : new Microsoft.UI.Xaml.Media.FontFamily("Consolas, AgentosUI");
+
             var cap = new Border
             {
-                Style = (Style)Application.Current.Resources["UnitoyKeyBadgeStyle"],
+                Style = (Style)Application.Current.Resources["AppKeycapStyle"],
                 Padding = new Thickness(12, 6, 12, 6),
-                CornerRadius = new CornerRadius(7),
+                CornerRadius = new CornerRadius(6),
                 Child = new TextBlock
                 {
                     Text = keys[i],
-                    FontSize = 14,
+                    FontFamily = monoFont,
+                    FontSize = 13,
                     FontWeight = FontWeights.SemiBold
                 }
             };

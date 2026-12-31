@@ -22,11 +22,18 @@ public sealed partial class ForceDeletePage : Page
             LoadState();
             App.Services.Localization.LanguageChanged -= OnLanguageChanged;
             App.Services.Localization.LanguageChanged += OnLanguageChanged;
+            App.Services.Settings.SettingsChanged -= OnSettingsChanged;
+            App.Services.Settings.SettingsChanged += OnSettingsChanged;
         };
-        Unloaded += (_, _) => App.Services.Localization.LanguageChanged -= OnLanguageChanged;
+        Unloaded += (_, _) =>
+        {
+            App.Services.Localization.LanguageChanged -= OnLanguageChanged;
+            App.Services.Settings.SettingsChanged -= OnSettingsChanged;
+        };
     }
 
     private void OnLanguageChanged(Unitoy.Core.Models.AppLanguage _) => DispatcherQueue.TryEnqueue(ApplyLabels);
+    private void OnSettingsChanged(Unitoy.Core.Models.AppSettings _) => DispatcherQueue.TryEnqueue(ApplyLabels);
 
     private void LoadState()
     {
@@ -41,7 +48,10 @@ public sealed partial class ForceDeletePage : Page
         var loc = App.Services.Localization;
         PageTitle.Text = loc["Nav.ForceDelete"];
         PageDesc.Text = loc["Tool.ForceDelete.Desc"];
-        EnabledToggle.Header = loc["Dashboard.Enabled"];
+        SettingsSectionTitle.Text = loc["ForceDelete.SettingsSection"];
+        QueueSectionTitle.Text = loc["ForceDelete.QueueSection"];
+        WarningHintText.Text = loc["ForceDelete.DialogMessage"];
+        AutomationProperties.SetName(EnabledToggle, loc["Nav.ForceDelete"]);
         HowToHeader.Text = loc["ForceDelete.HowToHeader"];
         HowTo1.Text = loc["ForceDelete.HowTo1"];
         HowTo2.Text = loc["ForceDelete.HowTo2"];

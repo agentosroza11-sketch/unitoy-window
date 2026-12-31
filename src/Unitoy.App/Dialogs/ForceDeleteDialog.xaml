@@ -3,63 +3,67 @@
     x:Class="Unitoy.App.Dialogs.ForceDeleteDialog"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    CornerRadius="16"
-    DefaultButton="Close">
+    CornerRadius="12"
+    DefaultButton="Close"
+    AutomationProperties.AutomationId="ForceDeleteDialog">
 
     <ContentDialog.Resources>
-        <x:Double x:Key="ContentDialogMaxWidth">620</x:Double>
+        <x:Double x:Key="ContentDialogMaxWidth">560</x:Double>
     </ContentDialog.Resources>
 
-    <ContentDialog.Title>
-        <Grid Width="500" ColumnSpacing="12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <TextBlock
-                x:Name="DialogTitleText"
-                FontSize="20"
-                FontWeight="SemiBold"
-                VerticalAlignment="Center" />
+    <Grid RowDefinitions="Auto,*" RowSpacing="12" MinWidth="460" MaxHeight="500">
+        <!-- Universal Destructive Modal Header -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" HorizontalAlignment="Stretch">
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <FontIcon
+                    Glyph="&#xE7BA;"
+                    FontSize="15"
+                    Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                    AutomationProperties.AccessibilityView="Raw" />
+                <TextBlock
+                    x:Name="DialogTitleText"
+                    Style="{StaticResource AppSectionTitleStyle}"
+                    FontSize="15"
+                    VerticalAlignment="Center" />
+            </StackPanel>
             <Button
                 x:Name="ModalCloseButton"
                 Grid.Column="1"
-                Width="32"
-                Height="32"
-                Padding="0"
-                CornerRadius="8"
                 HorizontalAlignment="Right"
-                VerticalAlignment="Top"
-                Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                VerticalAlignment="Center"
+                Background="Transparent"
                 BorderThickness="0"
-                Click="ModalCloseButton_Click">
-                <FontIcon Glyph="&#xE711;" FontSize="12" />
+                CornerRadius="6"
+                Padding="8,6"
+                Click="ModalCloseButton_Click"
+                AutomationProperties.AutomationId="ForceDeleteModalCloseButton"
+                AutomationProperties.Name="Close force delete dialog">
+                <FontIcon Glyph="&#xE8BB;" FontSize="12" />
             </Button>
         </Grid>
-    </ContentDialog.Title>
 
-    <ScrollViewer Width="500" MaxHeight="460">
-        <StackPanel Spacing="12">
-            <InfoBar x:Name="WarningBar" IsOpen="True" IsClosable="False" Severity="Warning" />
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+            <StackPanel Spacing="12">
+                <InfoBar x:Name="WarningBar" IsOpen="True" IsClosable="False" Severity="Warning" />
 
-            <TextBlock x:Name="ItemsHeader" FontWeight="SemiBold" />
-            <Border
-                CornerRadius="10"
-                Padding="10"
-                Background="{ThemeResource LayerFillColorDefaultBrush}"
-                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                BorderThickness="1">
-                <StackPanel x:Name="ItemsPanel" Spacing="4" />
-            </Border>
+                <StackPanel Spacing="6">
+                    <TextBlock x:Name="ItemsHeader" Style="{StaticResource AppFieldLabelStyle}" FontWeight="SemiBold" />
+                    <Border Style="{StaticResource AppSurfaceStyle}" Padding="12">
+                        <StackPanel x:Name="ItemsPanel" Spacing="4" />
+                    </Border>
+                </StackPanel>
 
-            <TextBlock x:Name="LockersHeader" FontWeight="SemiBold" />
-            <StackPanel Orientation="Horizontal" Spacing="10">
-                <ProgressRing x:Name="ScanRing" IsActive="True" Width="18" Height="18" />
-                <TextBlock x:Name="ScanText" Opacity="0.75" VerticalAlignment="Center" />
+                <StackPanel Spacing="6">
+                    <TextBlock x:Name="LockersHeader" Style="{StaticResource AppFieldLabelStyle}" FontWeight="SemiBold" />
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <ProgressRing x:Name="ScanRing" IsActive="True" Width="16" Height="16" />
+                        <TextBlock x:Name="ScanText" Style="{StaticResource AppCaptionStyle}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+                    </StackPanel>
+                    <StackPanel x:Name="LockersPanel" Spacing="4" />
+                </StackPanel>
+
+                <CheckBox x:Name="KillCheck" IsChecked="True" Visibility="Collapsed" />
             </StackPanel>
-            <StackPanel x:Name="LockersPanel" Spacing="4" />
-
-            <CheckBox x:Name="KillCheck" IsChecked="True" Visibility="Collapsed" />
-        </StackPanel>
-    </ScrollViewer>
+        </ScrollViewer>
+    </Grid>
 </ContentDialog>

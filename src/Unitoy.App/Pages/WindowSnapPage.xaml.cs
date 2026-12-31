@@ -17,11 +17,18 @@ public sealed partial class WindowSnapPage : Page
             LoadFromSettings();
             App.Services.Localization.LanguageChanged -= OnLanguageChanged;
             App.Services.Localization.LanguageChanged += OnLanguageChanged;
+            App.Services.Settings.SettingsChanged -= OnSettingsChanged;
+            App.Services.Settings.SettingsChanged += OnSettingsChanged;
         };
-        Unloaded += (_, _) => App.Services.Localization.LanguageChanged -= OnLanguageChanged;
+        Unloaded += (_, _) =>
+        {
+            App.Services.Localization.LanguageChanged -= OnLanguageChanged;
+            App.Services.Settings.SettingsChanged -= OnSettingsChanged;
+        };
     }
 
     private void OnLanguageChanged(Unitoy.Core.Models.AppLanguage _) => DispatcherQueue.TryEnqueue(ApplyLabels);
+    private void OnSettingsChanged(Unitoy.Core.Models.AppSettings _) => DispatcherQueue.TryEnqueue(ApplyLabels);
 
     private void LoadFromSettings()
     {
@@ -54,8 +61,7 @@ public sealed partial class WindowSnapPage : Page
         PageDesc.Text = loc["Tool.WindowSnap.Desc"];
         OpenPickerBtn.Content = loc["WindowSnap.OpenPicker"];
 
-        EnabledToggle.OnContent = loc["Dashboard.Enabled"];
-        EnabledToggle.OffContent = loc["Dashboard.Disabled"];
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(EnabledToggle, loc["Nav.WindowSnap"]);
 
         GeometryHeader.Text = loc["WindowSnap.GeometryHeader"];
         GapSlider.Header = loc["WindowSnap.GapPx"];

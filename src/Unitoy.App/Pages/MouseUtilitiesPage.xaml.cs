@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Unitoy.Core.Services;
@@ -17,17 +18,21 @@ public sealed partial class MouseUtilitiesPage : Page
             LoadFromSettings();
             App.Services.Localization.LanguageChanged -= OnLanguageChanged;
             App.Services.Localization.LanguageChanged += OnLanguageChanged;
+            App.Services.Settings.SettingsChanged -= OnSettingsChanged;
+            App.Services.Settings.SettingsChanged += OnSettingsChanged;
             App.Services.MouseUtilitiesStateChanged -= OnMouseUtilitiesStateChanged;
             App.Services.MouseUtilitiesStateChanged += OnMouseUtilitiesStateChanged;
         };
         Unloaded += (_, _) =>
         {
             App.Services.Localization.LanguageChanged -= OnLanguageChanged;
+            App.Services.Settings.SettingsChanged -= OnSettingsChanged;
             App.Services.MouseUtilitiesStateChanged -= OnMouseUtilitiesStateChanged;
         };
     }
 
     private void OnLanguageChanged(Unitoy.Core.Models.AppLanguage _) => DispatcherQueue.TryEnqueue(ApplyLabels);
+    private void OnSettingsChanged(Unitoy.Core.Models.AppSettings _) => DispatcherQueue.TryEnqueue(ApplyLabels);
     private void OnMouseUtilitiesStateChanged() => DispatcherQueue.TryEnqueue(UpdateLiveButtons);
 
     private void LoadFromSettings()
@@ -38,23 +43,23 @@ public sealed partial class MouseUtilitiesPage : Page
         MasterEnabledToggle.IsOn = cfg.Enabled;
 
         FindEnabledToggle.IsOn = cfg.FindMyMouseEnabled;
-        SpotlightRadiusSlider.Value = cfg.SpotlightRadius;
-        SpotlightDimSlider.Value = cfg.SpotlightDimOpacity;
-        DoubleCtrlMsSlider.Value = cfg.DoubleCtrlIntervalMs;
+        FindCol0.Value = cfg.SpotlightRadius;
+        FindCol1.Value = cfg.SpotlightDimOpacity;
+        FindCol2.Value = cfg.DoubleCtrlIntervalMs;
 
         HighlightEnabledToggle.IsOn = cfg.HighlighterEnabled;
-        HighlightHotkeyPicker.Hotkey = cfg.HighlighterHotkey;
-        HighlightLeftColorBox.Text = cfg.HighlighterLeftColorHex;
-        HighlightRightColorBox.Text = cfg.HighlighterRightColorHex;
-        HighlightRadiusSlider.Value = cfg.HighlighterRadius;
-        HighlightFadeSlider.Value = cfg.HighlighterFadeMs;
+        HlCol0.Hotkey = cfg.HighlighterHotkey;
+        HlCol1.Text = cfg.HighlighterLeftColorHex;
+        HlCol2.Text = cfg.HighlighterRightColorHex;
+        HlSliderCol0.Value = cfg.HighlighterRadius;
+        HlSliderCol1.Value = cfg.HighlighterFadeMs;
 
         CrosshairsEnabledToggle.IsOn = cfg.CrosshairsEnabled;
-        CrosshairsHotkeyPicker.Hotkey = cfg.CrosshairsHotkey;
-        CrosshairsColorBox.Text = cfg.CrosshairsColorHex;
-        CrosshairsOpacitySlider.Value = cfg.CrosshairsOpacity;
-        CrosshairsThicknessSlider.Value = cfg.CrosshairsThickness;
-        CrosshairsGapSlider.Value = cfg.CrosshairsCenterRadius;
+        ChTopCol0.Hotkey = cfg.CrosshairsHotkey;
+        ChTopCol1.Text = cfg.CrosshairsColorHex;
+        ChCol0.Value = cfg.CrosshairsOpacity;
+        ChCol1.Value = cfg.CrosshairsThickness;
+        ChCol2.Value = cfg.CrosshairsCenterRadius;
 
         ApplyLabels();
         _loading = false;
@@ -66,9 +71,8 @@ public sealed partial class MouseUtilitiesPage : Page
         PageTitle.Text = loc["Nav.MouseUtilities"];
         PageDesc.Text = loc["Tool.MouseUtilities.Desc"];
 
-        MasterEnabledToggle.Header = loc["MouseUtils.MasterEnable"];
-        MasterEnabledToggle.OnContent = loc["Dashboard.Enabled"];
-        MasterEnabledToggle.OffContent = loc["Dashboard.Disabled"];
+        MasterEnabledTitle.Text = loc["MouseUtils.MasterEnable"];
+        AutomationProperties.SetName(MasterEnabledToggle, loc["MouseUtils.MasterEnable"]);
 
         FindTitle.Text = loc["MouseUtils.FindTitle"];
         FindDesc.Text = loc["MouseUtils.FindDesc"];
@@ -76,31 +80,31 @@ public sealed partial class MouseUtilitiesPage : Page
         FindEnabledToggle.Header = loc["MouseUtils.FindToggle"];
         FindEnabledToggle.OnContent = loc["Dashboard.Enabled"];
         FindEnabledToggle.OffContent = loc["Dashboard.Disabled"];
-        SpotlightRadiusSlider.Header = loc["MouseUtils.SpotlightRadius"];
-        SpotlightDimSlider.Header = loc["MouseUtils.SpotlightDim"];
-        DoubleCtrlMsSlider.Header = loc["MouseUtils.DoubleCtrlMs"];
+        FindCol0.Header = loc["MouseUtils.SpotlightRadius"];
+        FindCol1.Header = loc["MouseUtils.SpotlightDim"];
+        FindCol2.Header = loc["MouseUtils.DoubleCtrlMs"];
 
         HighlightTitle.Text = loc["MouseUtils.HighlightTitle"];
         HighlightDesc.Text = loc["MouseUtils.HighlightDesc"];
         HighlightEnabledToggle.Header = loc["MouseUtils.HighlightToggle"];
         HighlightEnabledToggle.OnContent = loc["Dashboard.Enabled"];
         HighlightEnabledToggle.OffContent = loc["Dashboard.Disabled"];
-        HighlightHotkeyPicker.Header = loc["Common.GlobalHotkey"];
-        HighlightLeftColorBox.Header = loc["MouseUtils.LeftColor"];
-        HighlightRightColorBox.Header = loc["MouseUtils.RightColor"];
-        HighlightRadiusSlider.Header = loc["MouseUtils.HighlightRadius"];
-        HighlightFadeSlider.Header = loc["MouseUtils.HighlightFade"];
+        HlCol0.Header = loc["Common.GlobalHotkey"];
+        HlCol1.Header = loc["MouseUtils.LeftColor"];
+        HlCol2.Header = loc["MouseUtils.RightColor"];
+        HlSliderCol0.Header = loc["MouseUtils.HighlightRadius"];
+        HlSliderCol1.Header = loc["MouseUtils.HighlightFade"];
 
         CrosshairsTitle.Text = loc["MouseUtils.CrosshairsTitle"];
         CrosshairsDesc.Text = loc["MouseUtils.CrosshairsDesc"];
         CrosshairsEnabledToggle.Header = loc["MouseUtils.CrosshairsToggle"];
         CrosshairsEnabledToggle.OnContent = loc["Dashboard.Enabled"];
         CrosshairsEnabledToggle.OffContent = loc["Dashboard.Disabled"];
-        CrosshairsHotkeyPicker.Header = loc["Common.GlobalHotkey"];
-        CrosshairsColorBox.Header = loc["MouseUtils.CrosshairsColor"];
-        CrosshairsOpacitySlider.Header = loc["MouseUtils.CrosshairsOpacity"];
-        CrosshairsThicknessSlider.Header = loc["MouseUtils.CrosshairsThickness"];
-        CrosshairsGapSlider.Header = loc["MouseUtils.CrosshairsGap"];
+        ChTopCol0.Header = loc["Common.GlobalHotkey"];
+        ChTopCol1.Header = loc["MouseUtils.CrosshairsColor"];
+        ChCol0.Header = loc["MouseUtils.CrosshairsOpacity"];
+        ChCol1.Header = loc["MouseUtils.CrosshairsThickness"];
+        ChCol2.Header = loc["MouseUtils.CrosshairsGap"];
 
         UpdateLiveButtons();
     }
@@ -148,20 +152,20 @@ public sealed partial class MouseUtilitiesPage : Page
         if (_loading) return;
         var cfg = App.Services.Settings.Current.MouseUtilities;
 
-        if (ColorConverterService.TryParseHex(HighlightLeftColorBox.Text.Trim(), out _, out _, out _))
-            cfg.HighlighterLeftColorHex = HighlightLeftColorBox.Text.Trim().ToUpperInvariant();
+        if (ColorConverterService.TryParseHex(HlCol1.Text.Trim(), out _, out _, out _))
+            cfg.HighlighterLeftColorHex = HlCol1.Text.Trim().ToUpperInvariant();
         else
-            HighlightLeftColorBox.Text = cfg.HighlighterLeftColorHex;
+            HlCol1.Text = cfg.HighlighterLeftColorHex;
 
-        if (ColorConverterService.TryParseHex(HighlightRightColorBox.Text.Trim(), out _, out _, out _))
-            cfg.HighlighterRightColorHex = HighlightRightColorBox.Text.Trim().ToUpperInvariant();
+        if (ColorConverterService.TryParseHex(HlCol2.Text.Trim(), out _, out _, out _))
+            cfg.HighlighterRightColorHex = HlCol2.Text.Trim().ToUpperInvariant();
         else
-            HighlightRightColorBox.Text = cfg.HighlighterRightColorHex;
+            HlCol2.Text = cfg.HighlighterRightColorHex;
 
-        if (ColorConverterService.TryParseHex(CrosshairsColorBox.Text.Trim(), out _, out _, out _))
-            cfg.CrosshairsColorHex = CrosshairsColorBox.Text.Trim().ToUpperInvariant();
+        if (ColorConverterService.TryParseHex(ChTopCol1.Text.Trim(), out _, out _, out _))
+            cfg.CrosshairsColorHex = ChTopCol1.Text.Trim().ToUpperInvariant();
         else
-            CrosshairsColorBox.Text = cfg.CrosshairsColorHex;
+            ChTopCol1.Text = cfg.CrosshairsColorHex;
 
         App.Services.Settings.Save();
     }
@@ -171,18 +175,18 @@ public sealed partial class MouseUtilitiesPage : Page
         var cfg = App.Services.Settings.Current.MouseUtilities;
         cfg.Enabled = MasterEnabledToggle.IsOn;
         cfg.FindMyMouseEnabled = FindEnabledToggle.IsOn;
-        cfg.SpotlightRadius = (int)SpotlightRadiusSlider.Value;
-        cfg.SpotlightDimOpacity = (int)SpotlightDimSlider.Value;
-        cfg.DoubleCtrlIntervalMs = (int)DoubleCtrlMsSlider.Value;
+        cfg.SpotlightRadius = (int)FindCol0.Value;
+        cfg.SpotlightDimOpacity = (int)FindCol1.Value;
+        cfg.DoubleCtrlIntervalMs = (int)FindCol2.Value;
 
         cfg.HighlighterEnabled = HighlightEnabledToggle.IsOn;
-        cfg.HighlighterRadius = (int)HighlightRadiusSlider.Value;
-        cfg.HighlighterFadeMs = (int)HighlightFadeSlider.Value;
+        cfg.HighlighterRadius = (int)HlSliderCol0.Value;
+        cfg.HighlighterFadeMs = (int)HlSliderCol1.Value;
 
         cfg.CrosshairsEnabled = CrosshairsEnabledToggle.IsOn;
-        cfg.CrosshairsOpacity = (int)CrosshairsOpacitySlider.Value;
-        cfg.CrosshairsThickness = (int)CrosshairsThicknessSlider.Value;
-        cfg.CrosshairsCenterRadius = (int)CrosshairsGapSlider.Value;
+        cfg.CrosshairsOpacity = (int)ChCol0.Value;
+        cfg.CrosshairsThickness = (int)ChCol1.Value;
+        cfg.CrosshairsCenterRadius = (int)ChCol2.Value;
 
         App.Services.Settings.Save();
     }

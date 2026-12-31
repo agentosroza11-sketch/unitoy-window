@@ -5,15 +5,11 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <StackPanel Spacing="4">
-        <TextBlock x:Name="HeaderText" Visibility="Collapsed" FontSize="12" />
-        <Grid ColumnSpacing="6">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-
+        <TextBlock x:Name="HeaderText" Visibility="Collapsed" Style="{StaticResource AppFieldLabelStyle}" />
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
             <Button
                 x:Name="DisplayButton"
+                Grid.Column="0"
                 HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Left"
                 Padding="10,6"
@@ -21,7 +17,7 @@
                 Click="AssignButton_Click">
                 <TextBlock
                     x:Name="HotkeyText"
-                    FontSize="12"
+                    Style="{StaticResource AppMonoStyle}"
                     FontWeight="SemiBold"
                     TextTrimming="CharacterEllipsis" />
             </Button>
@@ -33,7 +29,7 @@
                 CornerRadius="6"
                 Click="AssignButton_Click">
                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                    <FontIcon Glyph="&#xE765;" FontSize="13" />
+                    <FontIcon Glyph="&#xE765;" FontSize="12" AutomationProperties.AccessibilityView="Raw" />
                     <TextBlock x:Name="AssignButtonText" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>

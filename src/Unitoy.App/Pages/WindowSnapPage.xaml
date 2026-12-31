@@ -5,66 +5,158 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Unitoy.App.Controls">
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Spacing="14" MaxWidth="860" HorizontalAlignment="Left" Padding="0,0,0,16">
-            <StackPanel Spacing="3">
-                <TextBlock x:Name="PageTitle" Style="{StaticResource UnitoyPageTitleStyle}" />
-                <TextBlock x:Name="PageDesc" Style="{StaticResource UnitoyCaptionTextStyle}" />
+    <Grid>
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <VisualState x:Name="WideState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="840" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="PageScrollViewer.Padding" Value="24,16,24,24" />
+                        <Setter Target="GapSlider.(Grid.ColumnSpan)" Value="1" />
+                        <Setter Target="CenterWidthSlider.(Grid.Row)" Value="0" />
+                        <Setter Target="CenterWidthSlider.(Grid.Column)" Value="1" />
+                        <Setter Target="CenterWidthSlider.(Grid.ColumnSpan)" Value="1" />
+                        <Setter Target="CenterHeightSlider.(Grid.Row)" Value="0" />
+                        <Setter Target="CenterHeightSlider.(Grid.Column)" Value="2" />
+                        <Setter Target="CenterHeightSlider.(Grid.ColumnSpan)" Value="1" />
+                        <Setter Target="PickerHotkeyBox.(Grid.Row)" Value="0" />
+                        <Setter Target="PickerHotkeyBox.(Grid.Column)" Value="0" />
+                        <Setter Target="PickerHotkeyBox.(Grid.ColumnSpan)" Value="1" />
+                        <Setter Target="LeftHalfBox.(Grid.Row)" Value="0" />
+                        <Setter Target="LeftHalfBox.(Grid.Column)" Value="1" />
+                        <Setter Target="LeftHalfBox.(Grid.ColumnSpan)" Value="1" />
+                        <Setter Target="RightHalfBox.(Grid.Row)" Value="0" />
+                        <Setter Target="RightHalfBox.(Grid.Column)" Value="2" />
+                        <Setter Target="RightHalfBox.(Grid.ColumnSpan)" Value="1" />
+                        <Setter Target="TopHalfBox.(Grid.Row)" Value="1" />
+                        <Setter Target="TopHalfBox.(Grid.Column)" Value="0" />
+                        <Setter Target="TopHalfBox.(Grid.ColumnSpan)" Value="1" />
+                        <Setter Target="BottomHalfBox.(Grid.Row)" Value="1" />
+                        <Setter Target="BottomHalfBox.(Grid.Column)" Value="1" />
+                        <Setter Target="BottomHalfBox.(Grid.ColumnSpan)" Value="1" />
+                        <Setter Target="CenterHotkeyBox.(Grid.Row)" Value="1" />
+                        <Setter Target="CenterHotkeyBox.(Grid.Column)" Value="2" />
+                        <Setter Target="CenterHotkeyBox.(Grid.ColumnSpan)" Value="1" />
+                        <Setter Target="LeftThirdBox.(Grid.Row)" Value="2" />
+                        <Setter Target="LeftThirdBox.(Grid.Column)" Value="0" />
+                        <Setter Target="LeftThirdBox.(Grid.ColumnSpan)" Value="1" />
+                        <Setter Target="CenterThirdBox.(Grid.Row)" Value="2" />
+                        <Setter Target="CenterThirdBox.(Grid.Column)" Value="1" />
+                        <Setter Target="CenterThirdBox.(Grid.ColumnSpan)" Value="1" />
+                        <Setter Target="RightThirdBox.(Grid.Row)" Value="2" />
+                        <Setter Target="RightThirdBox.(Grid.Column)" Value="2" />
+                        <Setter Target="RightThirdBox.(Grid.ColumnSpan)" Value="1" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="CompactState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="PageScrollViewer.Padding" Value="12,12,12,16" />
+                        <Setter Target="GapSlider.(Grid.ColumnSpan)" Value="3" />
+                        <Setter Target="CenterWidthSlider.(Grid.Row)" Value="1" />
+                        <Setter Target="CenterWidthSlider.(Grid.Column)" Value="0" />
+                        <Setter Target="CenterWidthSlider.(Grid.ColumnSpan)" Value="3" />
+                        <Setter Target="CenterHeightSlider.(Grid.Row)" Value="2" />
+                        <Setter Target="CenterHeightSlider.(Grid.Column)" Value="0" />
+                        <Setter Target="CenterHeightSlider.(Grid.ColumnSpan)" Value="3" />
+                        <Setter Target="PickerHotkeyBox.(Grid.Row)" Value="0" />
+                        <Setter Target="PickerHotkeyBox.(Grid.Column)" Value="0" />
+                        <Setter Target="PickerHotkeyBox.(Grid.ColumnSpan)" Value="3" />
+                        <Setter Target="LeftHalfBox.(Grid.Row)" Value="1" />
+                        <Setter Target="LeftHalfBox.(Grid.Column)" Value="0" />
+                        <Setter Target="LeftHalfBox.(Grid.ColumnSpan)" Value="3" />
+                        <Setter Target="RightHalfBox.(Grid.Row)" Value="2" />
+                        <Setter Target="RightHalfBox.(Grid.Column)" Value="0" />
+                        <Setter Target="RightHalfBox.(Grid.ColumnSpan)" Value="3" />
+                        <Setter Target="TopHalfBox.(Grid.Row)" Value="3" />
+                        <Setter Target="TopHalfBox.(Grid.Column)" Value="0" />
+                        <Setter Target="TopHalfBox.(Grid.ColumnSpan)" Value="3" />
+                        <Setter Target="BottomHalfBox.(Grid.Row)" Value="4" />
+                        <Setter Target="BottomHalfBox.(Grid.Column)" Value="0" />
+                        <Setter Target="BottomHalfBox.(Grid.ColumnSpan)" Value="3" />
+                        <Setter Target="CenterHotkeyBox.(Grid.Row)" Value="5" />
+                        <Setter Target="CenterHotkeyBox.(Grid.Column)" Value="0" />
+                        <Setter Target="CenterHotkeyBox.(Grid.ColumnSpan)" Value="3" />
+                        <Setter Target="LeftThirdBox.(Grid.Row)" Value="6" />
+                        <Setter Target="LeftThirdBox.(Grid.Column)" Value="0" />
+                        <Setter Target="LeftThirdBox.(Grid.ColumnSpan)" Value="3" />
+                        <Setter Target="CenterThirdBox.(Grid.Row)" Value="7" />
+                        <Setter Target="CenterThirdBox.(Grid.Column)" Value="0" />
+                        <Setter Target="CenterThirdBox.(Grid.ColumnSpan)" Value="3" />
+                        <Setter Target="RightThirdBox.(Grid.Row)" Value="8" />
+                        <Setter Target="RightThirdBox.(Grid.Column)" Value="0" />
+                        <Setter Target="RightThirdBox.(Grid.ColumnSpan)" Value="3" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <ScrollViewer x:Name="PageScrollViewer" Padding="24,16,24,24" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="16" MaxWidth="980" HorizontalAlignment="Stretch">
+                <!-- Page Header -->
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Spacing="4">
+                        <TextBlock
+                            x:Name="PageTitle"
+                            Style="{StaticResource AppPageTitleStyle}"
+                            AutomationProperties.AutomationId="WindowSnapHeaderTitle" />
+                        <TextBlock x:Name="PageDesc" Style="{StaticResource AppSubtitleStyle}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <ToggleSwitch x:Name="EnabledToggle" OnContent="" OffContent="" MinWidth="0" Toggled="Settings_Changed" VerticalAlignment="Center" />
+                        <Button x:Name="OpenPickerBtn" Style="{StaticResource AccentButtonStyle}" Click="OpenPickerBtn_Click" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- Layout Geometry Surface -->
+                <Border Style="{StaticResource AppSurfaceStyle}">
+                    <StackPanel Spacing="12">
+                        <TextBlock x:Name="GeometryHeader" Style="{StaticResource AppSectionTitleStyle}" />
+                        <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="10">
+                            <Slider x:Name="GapSlider" Grid.Row="0" Grid.Column="0" Minimum="0" Maximum="24" StepFrequency="2" ValueChanged="Slider_Changed" />
+                            <Slider x:Name="CenterWidthSlider" Grid.Row="0" Grid.Column="1" Minimum="40" Maximum="100" StepFrequency="5" ValueChanged="Slider_Changed" />
+                            <Slider x:Name="CenterHeightSlider" Grid.Row="0" Grid.Column="2" Minimum="40" Maximum="100" StepFrequency="2" ValueChanged="Slider_Changed" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Hotkeys Surface -->
+                <Border Style="{StaticResource AppSurfaceStyle}">
+                    <StackPanel Spacing="12">
+                        <TextBlock x:Name="HotkeysHeader" Style="{StaticResource AppSectionTitleStyle}" />
+
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12" RowSpacing="10">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <controls:HotkeyPickerBox x:Name="PickerHotkeyBox" Grid.Row="0" Grid.Column="0" DefaultHotkey="Win+Ctrl+Alt+S" ShowAssignText="False" HotkeyChanged="PickerHotkey_Changed" />
+                            <controls:HotkeyPickerBox x:Name="LeftHalfBox" Grid.Row="0" Grid.Column="1" DefaultHotkey="Win+Ctrl+Alt+Left" ShowAssignText="False" HotkeyChanged="LeftHalfHotkey_Changed" />
+                            <controls:HotkeyPickerBox x:Name="RightHalfBox" Grid.Row="0" Grid.Column="2" DefaultHotkey="Win+Ctrl+Alt+Right" ShowAssignText="False" HotkeyChanged="RightHalfHotkey_Changed" />
+
+                            <controls:HotkeyPickerBox x:Name="TopHalfBox" Grid.Row="1" Grid.Column="0" DefaultHotkey="Win+Ctrl+Alt+Up" ShowAssignText="False" HotkeyChanged="TopHalfHotkey_Changed" />
+                            <controls:HotkeyPickerBox x:Name="BottomHalfBox" Grid.Row="1" Grid.Column="1" DefaultHotkey="Win+Ctrl+Alt+Down" ShowAssignText="False" HotkeyChanged="BottomHalfHotkey_Changed" />
+                            <controls:HotkeyPickerBox x:Name="CenterHotkeyBox" Grid.Row="1" Grid.Column="2" DefaultHotkey="Win+Ctrl+Alt+C" ShowAssignText="False" HotkeyChanged="CenterHotkey_Changed" />
+
+                            <controls:HotkeyPickerBox x:Name="LeftThirdBox" Grid.Row="2" Grid.Column="0" DefaultHotkey="Win+Ctrl+Alt+1" ShowAssignText="False" HotkeyChanged="LeftThirdHotkey_Changed" />
+                            <controls:HotkeyPickerBox x:Name="CenterThirdBox" Grid.Row="2" Grid.Column="1" DefaultHotkey="Win+Ctrl+Alt+2" ShowAssignText="False" HotkeyChanged="CenterThirdHotkey_Changed" />
+                            <controls:HotkeyPickerBox x:Name="RightThirdBox" Grid.Row="2" Grid.Column="2" DefaultHotkey="Win+Ctrl+Alt+3" ShowAssignText="False" HotkeyChanged="RightThirdHotkey_Changed" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
             </StackPanel>
-
-            <StackPanel Orientation="Horizontal" Spacing="10">
-                <Button x:Name="OpenPickerBtn" Style="{ThemeResource AccentButtonStyle}" Click="OpenPickerBtn_Click" />
-                <ToggleSwitch x:Name="EnabledToggle" Toggled="Settings_Changed" VerticalAlignment="Center" />
-            </StackPanel>
-
-            <!-- Layout Geometry Options -->
-            <Border Style="{StaticResource UnitoyCardBorderStyle}">
-                <StackPanel Spacing="12">
-                    <TextBlock x:Name="GeometryHeader" Style="{StaticResource UnitoySectionTitleStyle}" />
-                    <Grid ColumnSpacing="14">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Slider x:Name="GapSlider" Minimum="0" Maximum="24" StepFrequency="2" ValueChanged="Slider_Changed" />
-                        <Slider x:Name="CenterWidthSlider" Grid.Column="1" Minimum="40" Maximum="100" StepFrequency="5" ValueChanged="Slider_Changed" />
-                        <Slider x:Name="CenterHeightSlider" Grid.Column="2" Minimum="40" Maximum="100" StepFrequency="2" ValueChanged="Slider_Changed" />
-                    </Grid>
-                </StackPanel>
-            </Border>
-
-            <!-- Hotkeys Card -->
-            <Border Style="{StaticResource UnitoyCardBorderStyle}">
-                <StackPanel Spacing="12">
-                    <TextBlock x:Name="HotkeysHeader" Style="{StaticResource UnitoySectionTitleStyle}" />
-
-                    <Grid ColumnSpacing="12" RowSpacing="10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-
-                        <controls:HotkeyPickerBox x:Name="PickerHotkeyBox" Grid.Row="0" Grid.Column="0" DefaultHotkey="Win+Ctrl+Alt+S" ShowAssignText="False" HotkeyChanged="PickerHotkey_Changed" />
-                        <controls:HotkeyPickerBox x:Name="LeftHalfBox" Grid.Row="0" Grid.Column="1" DefaultHotkey="Win+Ctrl+Alt+Left" ShowAssignText="False" HotkeyChanged="LeftHalfHotkey_Changed" />
-                        <controls:HotkeyPickerBox x:Name="RightHalfBox" Grid.Row="0" Grid.Column="2" DefaultHotkey="Win+Ctrl+Alt+Right" ShowAssignText="False" HotkeyChanged="RightHalfHotkey_Changed" />
-
-                        <controls:HotkeyPickerBox x:Name="TopHalfBox" Grid.Row="1" Grid.Column="0" DefaultHotkey="Win+Ctrl+Alt+Up" ShowAssignText="False" HotkeyChanged="TopHalfHotkey_Changed" />
-                        <controls:HotkeyPickerBox x:Name="BottomHalfBox" Grid.Row="1" Grid.Column="1" DefaultHotkey="Win+Ctrl+Alt+Down" ShowAssignText="False" HotkeyChanged="BottomHalfHotkey_Changed" />
-                        <controls:HotkeyPickerBox x:Name="CenterHotkeyBox" Grid.Row="1" Grid.Column="2" DefaultHotkey="Win+Ctrl+Alt+C" ShowAssignText="False" HotkeyChanged="CenterHotkey_Changed" />
-
-                        <controls:HotkeyPickerBox x:Name="LeftThirdBox" Grid.Row="2" Grid.Column="0" DefaultHotkey="Win+Ctrl+Alt+1" ShowAssignText="False" HotkeyChanged="LeftThirdHotkey_Changed" />
-                        <controls:HotkeyPickerBox x:Name="CenterThirdBox" Grid.Row="2" Grid.Column="1" DefaultHotkey="Win+Ctrl+Alt+2" ShowAssignText="False" HotkeyChanged="CenterThirdHotkey_Changed" />
-                        <controls:HotkeyPickerBox x:Name="RightThirdBox" Grid.Row="2" Grid.Column="2" DefaultHotkey="Win+Ctrl+Alt+3" ShowAssignText="False" HotkeyChanged="RightThirdHotkey_Changed" />
-                    </Grid>
-                </StackPanel>
-            </Border>
-        </StackPanel>
-    </ScrollViewer>
+        </ScrollViewer>
+    </Grid>
 </Page>

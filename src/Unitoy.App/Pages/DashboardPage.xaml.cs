@@ -1,5 +1,6 @@
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 
@@ -77,11 +78,18 @@ public sealed partial class DashboardPage : Page
             Render();
             App.Services.Localization.LanguageChanged -= OnLanguageChanged;
             App.Services.Localization.LanguageChanged += OnLanguageChanged;
+            App.Services.Settings.SettingsChanged -= OnSettingsChanged;
+            App.Services.Settings.SettingsChanged += OnSettingsChanged;
         };
-        Unloaded += (_, _) => App.Services.Localization.LanguageChanged -= OnLanguageChanged;
+        Unloaded += (_, _) =>
+        {
+            App.Services.Localization.LanguageChanged -= OnLanguageChanged;
+            App.Services.Settings.SettingsChanged -= OnSettingsChanged;
+        };
     }
 
     private void OnLanguageChanged(Unitoy.Core.Models.AppLanguage _) => DispatcherQueue.TryEnqueue(Render);
+    private void OnSettingsChanged(Unitoy.Core.Models.AppSettings _) => DispatcherQueue.TryEnqueue(Render);
 
     private void Render()
     {
@@ -89,12 +97,21 @@ public sealed partial class DashboardPage : Page
         WelcomeTitle.Text = loc["Dashboard.Welcome"];
         WelcomeSubtitle.Text = loc["Dashboard.Subtitle"];
         SearchBox.PlaceholderText = loc["Dashboard.SearchPlaceholder"];
+        ToolsSectionTitle.Text = loc["Dashboard.ToolsSection"];
 
         int active = _tools.Count(t => t.IsEnabled());
         ActiveCountBadge.Text = $"{loc["Dashboard.ActiveTools"]}: {active} / {_tools.Count}";
 
         var filter = SearchBox.Text?.Trim() ?? string.Empty;
         CardsContainer.Children.Clear();
+
+        var monoFont = Application.Current.Resources.TryGetValue("AppMonoFontFamily", out var mf) && mf is FontFamily ff
+            ? ff
+            : new FontFamily("Consolas, AgentosUI");
+
+        var subtleBrush = Application.Current.Resources.TryGetValue("SubtleFillColorSecondaryBrush", out var sb) && sb is Brush b
+            ? b
+            : null;
 
         foreach (var tool in _tools)
         {
@@ -110,48 +127,77 @@ public sealed partial class DashboardPage : Page
                 continue;
             }
 
-            var card = new Border
+            var rowBorder = new Border
             {
-                Style = (Style)Application.Current.Resources["UnitoyCardBorderStyle"]
+                Style = (Style)Application.Current.Resources["AppSettingsRowStyle"],
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(12, 10, 12, 10)
             };
 
-            var grid = new Grid { ColumnSpacing = 14 };
+            var grid = new Grid { ColumnSpacing = 12 };
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            var iconBox = new Border
+            // Borderless subtle icon container (zero card-in-card)
+            var iconHolder = new Grid
             {
-                Style = (Style)Application.Current.Resources["UnitoyIconBoxStyle"],
-                Child = new FontIcon { Glyph = tool.Glyph, FontSize = 18 }
+                Width = 34,
+                Height = 34,
+                CornerRadius = new CornerRadius(6),
+                Background = subtleBrush,
+                VerticalAlignment = VerticalAlignment.Center
             };
+            var icon = new FontIcon { Glyph = tool.Glyph, FontSize = 15, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            AutomationProperties.SetAccessibilityView(icon, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
+            iconHolder.Children.Add(icon);
 
             var info = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center };
             var titleRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-            titleRow.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, FontSize = 13 });
+            titleRow.Children.Add(new TextBlock
+            {
+                Text = title,
+                Style = (Style)Application.Current.Resources["AppSectionTitleStyle"],
+                VerticalAlignment = VerticalAlignment.Center
+            });
             titleRow.Children.Add(new Border
             {
-                Style = (Style)Application.Current.Resources["UnitoyKeyBadgeStyle"],
-                Child = new TextBlock { Text = hk, FontSize = 10.5, Opacity = 0.85 }
+                Style = (Style)Application.Current.Resources["AppKeycapStyle"],
+                Padding = new Thickness(6, 2, 6, 2),
+                Child = new TextBlock
+                {
+                    Text = hk,
+                    FontFamily = monoFont,
+                    Style = (Style)Application.Current.Resources["AppCaptionStyle"],
+                    FontWeight = FontWeights.SemiBold
+                }
             });
             info.Children.Add(titleRow);
-            info.Children.Add(new TextBlock { Text = desc, FontSize = 11, LineHeight = 14, Opacity = 0.78, TextWrapping = TextWrapping.Wrap });
+            info.Children.Add(new TextBlock
+            {
+                Text = desc,
+                Style = (Style)Application.Current.Resources["AppSubtitleStyle"]
+            });
             Grid.SetColumn(info, 1);
 
-            var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
+            var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
             var launchBtn = new Button { Content = loc["Dashboard.QuickLaunch"], CornerRadius = new CornerRadius(6) };
+            AutomationProperties.SetName(launchBtn, $"{loc["Dashboard.QuickLaunch"]} {title}");
             launchBtn.Click += (_, _) => tool.LaunchAction();
 
             var cfgBtn = new Button { Content = loc["Dashboard.Configure"], CornerRadius = new CornerRadius(6) };
+            AutomationProperties.SetName(cfgBtn, $"{loc["Dashboard.Configure"]} {title}");
             cfgBtn.Click += (_, _) => App.MainWindowInstance?.NavigateToTag(tool.Tag);
 
             var toggle = new ToggleSwitch
             {
                 IsOn = tool.IsEnabled(),
-                OnContent = loc["Dashboard.Enabled"],
-                OffContent = loc["Dashboard.Disabled"],
-                MinWidth = 0
+                OnContent = string.Empty,
+                OffContent = string.Empty,
+                MinWidth = 0,
+                VerticalAlignment = VerticalAlignment.Center
             };
+            AutomationProperties.SetName(toggle, title);
             toggle.Toggled += (_, _) =>
             {
                 tool.SetEnabled(toggle.IsOn);
@@ -164,11 +210,11 @@ public sealed partial class DashboardPage : Page
             actions.Children.Add(toggle);
             Grid.SetColumn(actions, 2);
 
-            grid.Children.Add(iconBox);
+            grid.Children.Add(iconHolder);
             grid.Children.Add(info);
             grid.Children.Add(actions);
-            card.Child = grid;
-            CardsContainer.Children.Add(card);
+            rowBorder.Child = grid;
+            CardsContainer.Children.Add(rowBorder);
         }
     }
 

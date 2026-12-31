@@ -5,48 +5,115 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Unitoy.App.Controls">
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Spacing="14" MaxWidth="860" HorizontalAlignment="Left">
-            <StackPanel Spacing="3">
-                <TextBlock x:Name="PageTitle" Style="{StaticResource UnitoyPageTitleStyle}" />
-                <TextBlock x:Name="PageDesc" Style="{StaticResource UnitoyCaptionTextStyle}" />
-            </StackPanel>
+    <Grid>
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <VisualState x:Name="WideState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="840" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="PageScrollViewer.Padding" Value="24,16,24,24" />
+                        <Setter Target="ActionCol0.(Grid.ColumnSpan)" Value="1" />
+                        <Setter Target="ActionCol1.(Grid.Row)" Value="0" />
+                        <Setter Target="ActionCol1.(Grid.Column)" Value="1" />
+                        <Setter Target="ActionCol1.(Grid.ColumnSpan)" Value="1" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="CompactState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="PageScrollViewer.Padding" Value="12,12,12,16" />
+                        <Setter Target="ActionCol0.(Grid.ColumnSpan)" Value="2" />
+                        <Setter Target="ActionCol1.(Grid.Row)" Value="1" />
+                        <Setter Target="ActionCol1.(Grid.Column)" Value="0" />
+                        <Setter Target="ActionCol1.(Grid.ColumnSpan)" Value="2" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
 
-            <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Bottom">
-                <Button x:Name="PickNowBtn" Style="{ThemeResource AccentButtonStyle}" VerticalAlignment="Bottom" Click="PickNowBtn_Click" />
-                <controls:HotkeyPickerBox x:Name="HotkeyPicker" Width="280" DefaultHotkey="Win+Ctrl+Shift+P" HotkeyChanged="HotkeyPicker_Changed" />
-                <InfoBar x:Name="CopyInfoBar" IsOpen="False" Severity="Success" IsClosable="True" VerticalAlignment="Bottom" />
-            </StackPanel>
+        <ScrollViewer x:Name="PageScrollViewer" Padding="24,16,24,24" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="16" MaxWidth="980" HorizontalAlignment="Stretch">
+                <!-- Page Header -->
+                <StackPanel Spacing="4">
+                    <TextBlock
+                        x:Name="PageTitle"
+                        Style="{StaticResource AppPageTitleStyle}"
+                        AutomationProperties.AutomationId="ColorPickerHeaderTitle" />
+                    <TextBlock x:Name="PageDesc" Style="{StaticResource AppSubtitleStyle}" />
+                </StackPanel>
 
-            <!-- Active Color Editor Card -->
-            <Border Style="{StaticResource UnitoyCardBorderStyle}">
-                <Grid ColumnSpacing="14">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="104" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
+                <!-- Feedback InfoBar -->
+                <InfoBar x:Name="CopyInfoBar" IsOpen="False" Severity="Success" IsClosable="True" />
 
-                    <Border
-                        x:Name="ActiveSwatch"
-                        Width="96"
-                        Height="96"
-                        CornerRadius="12"
-                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                        BorderThickness="1" />
-
-                    <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
-                        <TextBlock x:Name="CurrentColorLabel" Style="{StaticResource UnitoySectionTitleStyle}" />
-                        <StackPanel x:Name="ShadesPanel" Orientation="Horizontal" Spacing="6" />
-                        <StackPanel x:Name="FormatsPanel" Spacing="5" Margin="0,4,0,0" />
+                <!-- Capture & Shortcut Surface -->
+                <Border Style="{StaticResource AppSurfaceStyle}">
+                    <StackPanel Spacing="12">
+                        <TextBlock x:Name="ActionsSectionTitle" Style="{StaticResource AppSectionTitleStyle}" />
+                        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="10">
+                            <StackPanel x:Name="ActionCol0" Grid.Row="0" Grid.Column="0" VerticalAlignment="Bottom">
+                                <Button
+                                    x:Name="PickNowBtn"
+                                    Style="{StaticResource AccentButtonStyle}"
+                                    Padding="16,7"
+                                    Click="PickNowBtn_Click"
+                                    AutomationProperties.AutomationId="ColorPickerPickNowBtn" />
+                            </StackPanel>
+                            <controls:HotkeyPickerBox
+                                x:Name="ActionCol1"
+                                Grid.Row="0"
+                                Grid.Column="1"
+                                DefaultHotkey="Win+Ctrl+Shift+P"
+                                HotkeyChanged="HotkeyPicker_Changed" />
+                        </Grid>
                     </StackPanel>
-                </Grid>
-            </Border>
+                </Border>
 
-            <!-- Recent Colors -->
-            <StackPanel Spacing="8">
-                <TextBlock x:Name="RecentColorsLabel" Style="{StaticResource UnitoySectionTitleStyle}" />
-                <StackPanel x:Name="RecentColorsPanel" Orientation="Horizontal" Spacing="8" />
+                <!-- Active Color Surface -->
+                <Border Style="{StaticResource AppSurfaceStyle}">
+                    <StackPanel Spacing="12">
+                        <TextBlock x:Name="CurrentColorLabel" Style="{StaticResource AppSectionTitleStyle}" />
+
+                        <!-- Borderless Subtle Swatch & Shades Strip -->
+                        <Grid
+                            ColumnDefinitions="Auto,*"
+                            ColumnSpacing="14"
+                            Padding="10,8"
+                            CornerRadius="6"
+                            Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                            <Border
+                                x:Name="ActiveSwatch"
+                                Grid.Column="0"
+                                Width="76"
+                                Height="76"
+                                CornerRadius="8"
+                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                BorderThickness="1" />
+                            <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
+                                <TextBlock x:Name="FormatsSectionTitle" Style="{StaticResource AppFieldLabelStyle}" />
+                                <ScrollViewer HorizontalScrollBarVisibility="Hidden" HorizontalScrollMode="Auto" VerticalScrollMode="Disabled">
+                                    <StackPanel x:Name="ShadesPanel" Orientation="Horizontal" Spacing="6" />
+                                </ScrollViewer>
+                            </StackPanel>
+                        </Grid>
+
+                        <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+                        <StackPanel x:Name="FormatsPanel" Spacing="6" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Recent Colors Flat Section -->
+                <StackPanel Spacing="8">
+                    <TextBlock x:Name="RecentColorsLabel" Style="{StaticResource AppSectionTitleStyle}" />
+                    <ScrollViewer HorizontalScrollBarVisibility="Hidden" HorizontalScrollMode="Auto" VerticalScrollMode="Disabled">
+                        <StackPanel x:Name="RecentColorsPanel" Orientation="Horizontal" Spacing="8" />
+                    </ScrollViewer>
+                </StackPanel>
             </StackPanel>
-        </StackPanel>
-    </ScrollViewer>
+        </ScrollViewer>
+    </Grid>
 </Page>

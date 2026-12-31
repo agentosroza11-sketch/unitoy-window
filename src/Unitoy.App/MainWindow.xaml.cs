@@ -1,18 +1,18 @@
-using Microsoft.UI;
 using Microsoft.UI.Input;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Unitoy.App.Dialogs;
 using Unitoy.App.Overlays;
 using Unitoy.App.Pages;
 using Unitoy.App.Services;
 using Unitoy.Core.Models;
-using Unitoy.Core.Native;
 using Unitoy.Core.Services;
 using Windows.ApplicationModel.DataTransfer;
+using Windows.Foundation;
 using Windows.Graphics;
 using Windows.System;
 using Windows.UI.Core;
@@ -36,6 +36,7 @@ public sealed partial class MainWindow : Window
     private bool _isDialogOpen;
 
     public MouseUtilitiesService MouseUtilities => _mouseUtilities;
+    public ElementTheme CurrentRequestedTheme => WindowRootGrid.RequestedTheme;
 
     public void SuspendGlobalHotkeys()
     {
@@ -55,7 +56,7 @@ public sealed partial class MainWindow : Window
 
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(TitleBarDragRegion);
-        AppWindow.Resize(new SizeInt32(1200, 760));
+        AppWindow.Resize(new SizeInt32(1280, 820));
 
         string iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "Unitoy.ico");
         if (File.Exists(iconPath))
@@ -93,11 +94,7 @@ public sealed partial class MainWindow : Window
         _messageHost.TrayMessageReceived += lParam => _trayIcon.HandleTrayMessage(lParam);
         _messageHost.RegisterAllHotkeys(App.Services.Settings.Current);
 
-        App.Services.AutoClicker.RunningStateChanged += running => DispatcherQueue.TryEnqueue(() =>
-        {
-            var loc = App.Services.Localization;
-            _trayIcon.UpdateTooltip(running ? loc["Tray.TooltipAutoClicker"] : loc["Tray.TooltipIdle"]);
-        });
+        App.Services.AutoClicker.RunningStateChanged += OnAutoClickerRunningChanged;
 
         AppWindow.Closing += (_, args) =>
         {
@@ -108,46 +105,47 @@ public sealed partial class MainWindow : Window
             }
         };
 
-        App.Services.Localization.LanguageChanged += _ => DispatcherQueue.TryEnqueue(() =>
-        {
-            ApplyLocalization();
-            _trayIcon.UpdateTooltip(App.Services.AutoClicker.IsPlayingMacro
-                ? App.Services.Localization["Tray.TooltipAutoClicker"]
-                : App.Services.Localization["Tray.TooltipIdle"]);
-        });
-        App.Services.Settings.SettingsChanged += _ => DispatcherQueue.TryEnqueue(() =>
-        {
-            ApplyThemeAndPalette();
-            ApplyLocalization();
-            _messageHost.RegisterAllHotkeys(App.Services.Settings.Current);
-            _mouseUtilities.ApplySettings();
-        });
-        App.Services.HotkeysChanged += () => _messageHost.RegisterAllHotkeys(App.Services.Settings.Current);
+        App.Services.Localization.LanguageChanged += OnLanguageChanged;
+        App.Services.Settings.SettingsChanged += OnSettingsChanged;
+        App.Services.HotkeysChanged += OnHotkeysChanged;
 
-        App.Services.RequestOpenColorPicker += () => DispatcherQueue.TryEnqueue(OpenColorPickerOverlay);
-        App.Services.RequestOpenClipboardPopup += () => DispatcherQueue.TryEnqueue(OpenClipboardPopup);
-        App.Services.RequestOpenFlowLauncher += () => DispatcherQueue.TryEnqueue(OpenFlowLauncher);
-        App.Services.RequestNavigateToImageResizer += () => DispatcherQueue.TryEnqueue(() => NavigateToTag("imageresizer"));
-        App.Services.RequestNavigateToAutoClicker += () => DispatcherQueue.TryEnqueue(() => NavigateToTag("autoclicker"));
-        App.Services.RequestNavigateToForceDelete += () => DispatcherQueue.TryEnqueue(() => NavigateToTag("forcedelete"));
-        App.Services.RequestNavigateToMouseUtilities += () => DispatcherQueue.TryEnqueue(() => NavigateToTag("mouseutils"));
-        App.Services.RequestNavigateToWindowSnap += () => DispatcherQueue.TryEnqueue(() => NavigateToTag("windowsnap"));
-        App.Services.RequestNavigateToHostsEditor += () => DispatcherQueue.TryEnqueue(() => NavigateToTag("hostseditor"));
-        App.Services.RequestFindMyMouse += () => DispatcherQueue.TryEnqueue(() => _mouseUtilities.TriggerFindMyMouse());
-        App.Services.RequestToggleMouseHighlighter += () => DispatcherQueue.TryEnqueue(() => _mouseUtilities.ToggleHighlighter());
-        App.Services.RequestToggleMouseCrosshairs += () => DispatcherQueue.TryEnqueue(() => _mouseUtilities.ToggleCrosshairs());
-        App.Services.RequestOpenWindowSnapPicker += () => DispatcherQueue.TryEnqueue(OpenWindowSnapOverlay);
+        App.Services.RequestOpenColorPicker += OnRequestOpenColorPicker;
+        App.Services.RequestOpenClipboardPopup += OnRequestOpenClipboardPopup;
+        App.Services.RequestOpenFlowLauncher += OnRequestOpenFlowLauncher;
+        App.Services.RequestNavigateToImageResizer += OnRequestNavigateToImageResizer;
+        App.Services.RequestNavigateToAutoClicker += OnRequestNavigateToAutoClicker;
+        App.Services.RequestNavigateToForceDelete += OnRequestNavigateToForceDelete;
+        App.Services.RequestNavigateToMouseUtilities += OnRequestNavigateToMouseUtilities;
+        App.Services.RequestNavigateToWindowSnap += OnRequestNavigateToWindowSnap;
+        App.Services.RequestNavigateToHostsEditor += OnRequestNavigateToHostsEditor;
+        App.Services.RequestFindMyMouse += OnRequestFindMyMouse;
+        App.Services.RequestToggleMouseHighlighter += OnRequestToggleMouseHighlighter;
+        App.Services.RequestToggleMouseCrosshairs += OnRequestToggleMouseCrosshairs;
+        App.Services.RequestOpenWindowSnapPicker += OnRequestOpenWindowSnapPicker;
 
-        _uiSettings.ColorValuesChanged += (_, _) =>
-        {
-            if (App.Services.Settings.Current.ThemeMode == AppThemeMode.System)
-            {
-                DispatcherQueue.TryEnqueue(ApplyThemeAndPalette);
-            }
-        };
+        _uiSettings.ColorValuesChanged += OnSystemColorValuesChanged;
 
         Closed += (_, _) =>
         {
+            App.Services.AutoClicker.RunningStateChanged -= OnAutoClickerRunningChanged;
+            App.Services.Localization.LanguageChanged -= OnLanguageChanged;
+            App.Services.Settings.SettingsChanged -= OnSettingsChanged;
+            App.Services.HotkeysChanged -= OnHotkeysChanged;
+            App.Services.RequestOpenColorPicker -= OnRequestOpenColorPicker;
+            App.Services.RequestOpenClipboardPopup -= OnRequestOpenClipboardPopup;
+            App.Services.RequestOpenFlowLauncher -= OnRequestOpenFlowLauncher;
+            App.Services.RequestNavigateToImageResizer -= OnRequestNavigateToImageResizer;
+            App.Services.RequestNavigateToAutoClicker -= OnRequestNavigateToAutoClicker;
+            App.Services.RequestNavigateToForceDelete -= OnRequestNavigateToForceDelete;
+            App.Services.RequestNavigateToMouseUtilities -= OnRequestNavigateToMouseUtilities;
+            App.Services.RequestNavigateToWindowSnap -= OnRequestNavigateToWindowSnap;
+            App.Services.RequestNavigateToHostsEditor -= OnRequestNavigateToHostsEditor;
+            App.Services.RequestFindMyMouse -= OnRequestFindMyMouse;
+            App.Services.RequestToggleMouseHighlighter -= OnRequestToggleMouseHighlighter;
+            App.Services.RequestToggleMouseCrosshairs -= OnRequestToggleMouseCrosshairs;
+            App.Services.RequestOpenWindowSnapPicker -= OnRequestOpenWindowSnapPicker;
+            _uiSettings.ColorValuesChanged -= OnSystemColorValuesChanged;
+
             _forceDeleteHook.Dispose();
             _mouseUtilities.Dispose();
             _trayIcon.Dispose();
@@ -159,12 +157,56 @@ public sealed partial class MainWindow : Window
             _windowSnapOverlay?.Close();
         };
 
-        ApplyThemeAndPalette();
-        ApplyLocalization();
-        NavView.SelectedItem = NavDashboard;
+        ApplyThemeAndLocalization();
+        MainNavView.SelectedItem = NavDashboardItem;
 
         // Capture initial clipboard text so Clipboard Manager isn't empty on first open
         DispatcherQueue.TryEnqueue(OnClipboardUpdated);
+    }
+
+    private void OnAutoClickerRunningChanged(bool running) => DispatcherQueue.TryEnqueue(() =>
+    {
+        var loc = App.Services.Localization;
+        _trayIcon.UpdateTooltip(running ? loc["Tray.TooltipAutoClicker"] : loc["Tray.TooltipIdle"]);
+    });
+
+    private void OnLanguageChanged(AppLanguage _) => DispatcherQueue.TryEnqueue(() =>
+    {
+        ApplyThemeAndLocalization();
+        _trayIcon.UpdateTooltip(App.Services.AutoClicker.IsPlayingMacro
+            ? App.Services.Localization["Tray.TooltipAutoClicker"]
+            : App.Services.Localization["Tray.TooltipIdle"]);
+    });
+
+    private void OnSettingsChanged(AppSettings cfg) => DispatcherQueue.TryEnqueue(() =>
+    {
+        App.ApplyTypographyResources(cfg);
+        ApplyThemeAndLocalization();
+        _messageHost.RegisterAllHotkeys(cfg);
+        _mouseUtilities.ApplySettings();
+    });
+
+    private void OnHotkeysChanged() => _messageHost.RegisterAllHotkeys(App.Services.Settings.Current);
+    private void OnRequestOpenColorPicker() => DispatcherQueue.TryEnqueue(OpenColorPickerOverlay);
+    private void OnRequestOpenClipboardPopup() => DispatcherQueue.TryEnqueue(OpenClipboardPopup);
+    private void OnRequestOpenFlowLauncher() => DispatcherQueue.TryEnqueue(OpenFlowLauncher);
+    private void OnRequestNavigateToImageResizer() => DispatcherQueue.TryEnqueue(() => NavigateToTag("imageresizer"));
+    private void OnRequestNavigateToAutoClicker() => DispatcherQueue.TryEnqueue(() => NavigateToTag("autoclicker"));
+    private void OnRequestNavigateToForceDelete() => DispatcherQueue.TryEnqueue(() => NavigateToTag("forcedelete"));
+    private void OnRequestNavigateToMouseUtilities() => DispatcherQueue.TryEnqueue(() => NavigateToTag("mouseutils"));
+    private void OnRequestNavigateToWindowSnap() => DispatcherQueue.TryEnqueue(() => NavigateToTag("windowsnap"));
+    private void OnRequestNavigateToHostsEditor() => DispatcherQueue.TryEnqueue(() => NavigateToTag("hostseditor"));
+    private void OnRequestFindMyMouse() => DispatcherQueue.TryEnqueue(() => _mouseUtilities.TriggerFindMyMouse());
+    private void OnRequestToggleMouseHighlighter() => DispatcherQueue.TryEnqueue(() => _mouseUtilities.ToggleHighlighter());
+    private void OnRequestToggleMouseCrosshairs() => DispatcherQueue.TryEnqueue(() => _mouseUtilities.ToggleCrosshairs());
+    private void OnRequestOpenWindowSnapPicker() => DispatcherQueue.TryEnqueue(OpenWindowSnapOverlay);
+
+    private void OnSystemColorValuesChanged(UISettings sender, object args)
+    {
+        if (App.Services.Settings.Current.ThemeMode == AppThemeMode.System)
+        {
+            DispatcherQueue.TryEnqueue(ApplyThemeAndLocalization);
+        }
     }
 
     public void RestoreFromTray()
@@ -180,11 +222,11 @@ public sealed partial class MainWindow : Window
 
     public void NavigateToTag(string tag)
     {
-        foreach (var item in NavView.MenuItems.OfType<NavigationViewItem>())
+        foreach (var item in MainNavView.MenuItems.OfType<NavigationViewItem>())
         {
             if (string.Equals(item.Tag?.ToString(), tag, StringComparison.OrdinalIgnoreCase))
             {
-                NavView.SelectedItem = item;
+                MainNavView.SelectedItem = item;
                 return;
             }
         }
@@ -236,60 +278,79 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void ApplyThemeAndPalette()
+    private void ApplyThemeAndLocalization()
     {
         var cfg = App.Services.Settings.Current;
+        cfg.NormalizeTypography();
         var theme = ThemeHelper.ResolveElementTheme(cfg.ThemeMode);
 
         WindowRootGrid.RequestedTheme = theme;
         ShortcutHintsBar.RequestedTheme = theme;
         ShortcutHintsBar.Visibility = cfg.ShowShortcutHintsBar ? Visibility.Visible : Visibility.Collapsed;
 
+        // Mirror runtime typography onto NavigationView so nav items reflect live changes
+        MainNavView.FontFamily = new FontFamily(cfg.BuildFontFamilyString());
+        MainNavView.FontSize = cfg.BaseFontSize;
+
+        ThemeToggleIcon.Glyph = cfg.ThemeMode switch
+        {
+            AppThemeMode.Dark => "\uE708",
+            AppThemeMode.Light => "\uE706",
+            _ => "\uE793"
+        };
+
         ThemeHelper.ApplyTitleBarColors(AppWindow, cfg.ThemeMode);
-    }
 
-    private void ApplyLocalization()
-    {
         var loc = App.Services.Localization;
-        TitleTaglineText.Text = loc["App.Tagline"];
-        LanguageToggleButton.Content = loc["Lang.Short"];
+        TitleSubtitleText.Text = loc["App.Tagline"];
 
-        AutomationProperties.SetName(LanguageToggleButton, loc["TopBar.LanguageTooltip"]);
+        RefreshTopButton.Label = loc["TopBar.Refresh"];
+        LangToggleButton.Label = loc["Lang.Short"];
+        ThemeToggleButton.Label = loc["TopBar.Theme"];
+        ShortcutsButton.Label = loc["Shortcuts.Title"];
+        SettingsButton.Label = loc["Nav.Settings"];
+
+        AutomationProperties.SetName(RefreshTopButton, loc["TopBar.RefreshTooltip"]);
+        AutomationProperties.SetName(LangToggleButton, loc["TopBar.LanguageTooltip"]);
         AutomationProperties.SetName(ThemeToggleButton, loc["TopBar.ThemeTooltip"]);
         AutomationProperties.SetName(ShortcutsButton, loc["TopBar.ShortcutsTooltip"]);
         AutomationProperties.SetName(SettingsButton, loc["TopBar.SettingsTooltip"]);
         AutomationProperties.SetName(HideHintsBarButton, loc["Hints.HideTooltip"]);
 
-        ToolTipService.SetToolTip(LanguageToggleButton, loc["TopBar.LanguageTooltip"]);
+        ToolTipService.SetToolTip(RefreshTopButton, loc["TopBar.RefreshTooltip"]);
+        ToolTipService.SetToolTip(LangToggleButton, loc["TopBar.LanguageTooltip"]);
         ToolTipService.SetToolTip(ThemeToggleButton, loc["TopBar.ThemeTooltip"]);
         ToolTipService.SetToolTip(ShortcutsButton, loc["TopBar.ShortcutsTooltip"]);
         ToolTipService.SetToolTip(SettingsButton, loc["TopBar.SettingsTooltip"]);
         ToolTipService.SetToolTip(HideHintsBarButton, loc["Hints.HideTooltip"]);
 
-        NavDashboard.Content = loc["Nav.Dashboard"];
-        NavColorPicker.Content = loc["Nav.ColorPicker"];
-        NavImageResizer.Content = loc["Nav.ImageResizer"];
-        NavClipboard.Content = loc["Nav.ClipboardManager"];
-        NavFlowLauncher.Content = loc["Nav.FlowLauncher"];
-        NavAutoClicker.Content = loc["Nav.AutoClicker"];
-        NavForceDelete.Content = loc["Nav.ForceDelete"];
-        NavMouseUtilities.Content = loc["Nav.MouseUtilities"];
-        NavWindowSnap.Content = loc["Nav.WindowSnap"];
-        NavHostsEditor.Content = loc["Nav.HostsEditor"];
+        NavDashboardItem.Content = loc["Nav.Dashboard"];
+        NavColorPickerItem.Content = loc["Nav.ColorPicker"];
+        NavImageResizerItem.Content = loc["Nav.ImageResizer"];
+        NavClipboardItem.Content = loc["Nav.ClipboardManager"];
+        NavFlowLauncherItem.Content = loc["Nav.FlowLauncher"];
+        NavAutoClickerItem.Content = loc["Nav.AutoClicker"];
+        NavForceDeleteItem.Content = loc["Nav.ForceDelete"];
+        NavMouseUtilitiesItem.Content = loc["Nav.MouseUtilities"];
+        NavWindowSnapItem.Content = loc["Nav.WindowSnap"];
+        NavHostsEditorItem.Content = loc["Nav.HostsEditor"];
+        NavShortcutsItem.Content = loc["Shortcuts.Title"];
+        NavSettingsItem.Content = loc["Nav.Settings"];
 
-        var cfg = App.Services.Settings.Current;
-        HintLauncherText.Text = $"{cfg.FlowLauncher.Hotkey} {loc["Nav.FlowLauncher"]}";
-        HintColorPickerText.Text = $"{cfg.ColorPicker.Hotkey} {loc["Nav.ColorPicker"]}";
-        HintClipboardText.Text = $"{cfg.ClipboardManager.Hotkey} {loc["Nav.ClipboardManager"]}";
-        HintWindowSnapText.Text = $"{cfg.WindowSnap.PickerHotkey} {loc["Nav.WindowSnap"]}";
-        HintAutoClickerText.Text = $"{cfg.AutoClicker.RecordHotkey}/{cfg.AutoClicker.PlayMacroHotkey} {loc["Nav.AutoClicker"]}";
-        HintSettingsText.Text = loc["Hints.Settings"];
+        HintRefreshText.Text = loc["Hints.Refresh"];
+        HintTabsText.Text = loc["Hints.SwitchViews"];
+        HintLauncherKeyText.Text = cfg.FlowLauncher.Hotkey;
+        HintLauncherText.Text = loc["Nav.FlowLauncher"];
+        HintSettingsText.Text = loc["Hints.SettingsLabel"];
+        HintShortcutsText.Text = loc["Hints.Shortcuts"];
+        HintHideText.Text = loc["Hints.HideBar"];
     }
 
-    private void NavView_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
+    private void MainNavView_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
         if (args.SelectedItemContainer is not NavigationViewItem item) return;
         string tag = item.Tag?.ToString() ?? "dashboard";
+        if (tag is "settings" or "shortcuts") return;
 
         Type target = tag switch
         {
@@ -308,6 +369,29 @@ public sealed partial class MainWindow : Window
         if (ContentFrame.CurrentSourcePageType != target)
         {
             ContentFrame.Navigate(target);
+        }
+    }
+
+    private async void MainNavView_ItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
+    {
+        if (args.InvokedItemContainer is not NavigationViewItem item) return;
+        string? tag = item.Tag?.ToString();
+        if (tag == "settings")
+        {
+            await OpenSettingsDialogAsync();
+        }
+        else if (tag == "shortcuts")
+        {
+            await OpenShortcutsDialogAsync();
+        }
+    }
+
+    private void RefreshActiveView()
+    {
+        OnClipboardUpdated();
+        if (ContentFrame.CurrentSourcePageType is Type pageType)
+        {
+            ContentFrame.Navigate(pageType);
         }
     }
 
@@ -487,7 +571,10 @@ public sealed partial class MainWindow : Window
         _colorPickerOverlay.StartPicking();
     }
 
-    private void LanguageToggleButton_Click(object sender, RoutedEventArgs e)
+    private void RefreshTopButton_Click(object sender, RoutedEventArgs e)
+        => RefreshActiveView();
+
+    private void LangToggleButton_Click(object sender, RoutedEventArgs e)
         => App.Services.ToggleLanguage();
 
     private void ThemeToggleButton_Click(object sender, RoutedEventArgs e)
@@ -527,9 +614,9 @@ public sealed partial class MainWindow : Window
             };
             await dialog.ShowAsync();
         }
-        catch
+        catch (Exception ex)
         {
-            // Prevent modal errors from closing MainWindow
+            App.LogCrash("OpenSettingsDialog", ex);
         }
         finally
         {
@@ -550,9 +637,9 @@ public sealed partial class MainWindow : Window
             };
             await dialog.ShowAsync();
         }
-        catch
+        catch (Exception ex)
         {
-            // Prevent modal errors from closing MainWindow
+            App.LogCrash("OpenSettingsDialog", ex);
         }
         finally
         {
@@ -565,10 +652,42 @@ public sealed partial class MainWindow : Window
         bool ctrl = InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control).HasFlag(CoreVirtualKeyStates.Down);
         bool shift = InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Shift).HasFlag(CoreVirtualKeyStates.Down);
 
-        if (ctrl && !shift && e.Key == (VirtualKey)188) // Ctrl+,
+        if (!ctrl && !shift && e.Key == VirtualKey.F5)
         {
             e.Handled = true;
-            await OpenSettingsDialogAsync();
+            RefreshActiveView();
+            return;
+        }
+
+        if (ctrl && !shift)
+        {
+            string? navTag = e.Key switch
+            {
+                VirtualKey.Number1 => "dashboard",
+                VirtualKey.Number2 => "colorpicker",
+                VirtualKey.Number3 => "imageresizer",
+                VirtualKey.Number4 => "clipboard",
+                VirtualKey.Number5 => "launcher",
+                VirtualKey.Number6 => "autoclicker",
+                VirtualKey.Number7 => "forcedelete",
+                VirtualKey.Number8 => "mouseutils",
+                VirtualKey.Number9 => "windowsnap",
+                VirtualKey.Number0 => "hostseditor",
+                _ => null
+            };
+            if (navTag is not null)
+            {
+                e.Handled = true;
+                NavigateToTag(navTag);
+                return;
+            }
+
+            if (e.Key == (VirtualKey)188) // Ctrl+,
+            {
+                e.Handled = true;
+                await OpenSettingsDialogAsync();
+                return;
+            }
         }
         else if (ctrl && shift && e.Key == VirtualKey.H) // Ctrl+Shift+H
         {

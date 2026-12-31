@@ -88,7 +88,7 @@ public sealed partial class HotkeyPickerBox : UserControl
             var dialog = new HotkeyPickerDialog(_header, _hotkey, _defaultHotkey)
             {
                 XamlRoot = XamlRoot,
-                RequestedTheme = ThemeHelper.ResolveElementTheme(App.Services.Settings.Current.ThemeMode)
+                RequestedTheme = App.MainWindowInstance?.CurrentRequestedTheme ?? ThemeHelper.ResolveElementTheme(App.Services.Settings.Current.ThemeMode)
             };
 
             var result = await dialog.ShowAsync();

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -18,36 +19,36 @@ public sealed partial class SettingsDialog : ContentDialog
         InitializeComponent();
 
         var cfg = App.Services.Settings.Current;
+        cfg.NormalizeTypography();
         _pendingLanguage = cfg.Language;
         _pendingTheme = cfg.ThemeMode;
 
-        LanguageCombo.SelectedIndex = _pendingLanguage == AppLanguage.Khmer ? 0 : 1;
-        AppThemeCombo.SelectedIndex = _pendingTheme switch
+        SettingsLanguageCombo.SelectedIndex = _pendingLanguage == AppLanguage.Khmer ? 0 : 1;
+        SettingsThemeCombo.SelectedIndex = _pendingTheme switch
         {
             AppThemeMode.Dark => 1,
             AppThemeMode.Light => 2,
             _ => 0
         };
 
-        PrimaryFontBox.Text = cfg.PrimaryFontFamily;
-        KhmerFontBox.Text = cfg.KhmerFallbackFont;
+        PrimaryFontCombo.Text = cfg.PrimaryFontFamily;
+        KhmerFontCombo.Text = cfg.KhmerFallbackFont;
         FontSizeBox.Value = cfg.BaseFontSize;
         KhmerLineHeightBox.Value = cfg.KhmerLineHeight;
 
         RunAtStartupToggle.IsOn = cfg.RunAtStartup || Core.Services.StartupService.IsRunAtStartupEnabled();
         StartMinimizedToggle.IsOn = cfg.StartMinimized;
-        ShowHintsBarToggle.IsOn = cfg.ShowShortcutHintsBar;
+        SettingsHintsBarToggle.IsOn = cfg.ShowShortcutHintsBar;
         MinimizeToTrayToggle.IsOn = cfg.MinimizeToTray;
 
         PrimaryButtonClick += SettingsDialog_PrimaryButtonClick;
         _initializing = false;
-        SidebarList.SelectedIndex = 0;
 
-        RefreshLocalizedText();
+        ApplyLocalizedText();
         UpdateFontPreview();
     }
 
-    private void RefreshLocalizedText()
+    private void ApplyLocalizedText()
     {
         var map = _pendingLanguage == AppLanguage.Khmer
             ? Core.Services.LocalizationService.KhmerStrings
@@ -57,54 +58,142 @@ public sealed partial class SettingsDialog : ContentDialog
 
         DialogTitleText.Text = T("Settings.Title");
         PrimaryButtonText = T("Settings.Apply");
-        CloseButtonText = T("Settings.Close");
-        AutomationProperties.SetName(ModalCloseButton, T("Settings.Close"));
+        CloseButtonText = T("Common.Cancel");
+        AutomationProperties.SetName(SettingsModalCloseButton, T("Settings.Close"));
 
-        NavAppearanceItem.Content = T("Settings.Tab.Appearance");
-        NavFontsItem.Content = T("Settings.Tab.FontsKhmer");
-        NavBehaviorItem.Content = T("Settings.Tab.Behavior");
-        NavAboutItem.Content = T("Settings.Tab.About");
-        SidebarLangButton.Content = T("Lang.SwitchButton");
+        TabAppearance.Text = T("Settings.Tab.Appearance");
+        TabBehavior.Text = T("Settings.SystemSection");
+        TabAbout.Text = T("Settings.Tab.About");
 
         LangLabel.Text = T("Settings.Language");
+        LangDesc.Text = T("Settings.LanguageDesc");
         ThemeLabel.Text = T("Settings.AppTheme");
+        ThemeDesc.Text = T("Settings.AppThemeDesc");
         ThemeSystemItem.Content = T("Settings.Theme.System");
         ThemeDarkItem.Content = T("Settings.Theme.Dark");
         ThemeLightItem.Content = T("Settings.Theme.Light");
 
-        PrimaryFontBox.Header = T("Settings.PrimaryFont");
-        KhmerFontBox.Header = T("Settings.KhmerFont");
-        FontSizeBox.Header = T("Settings.FontSize");
-        KhmerLineHeightBox.Header = T("Settings.KhmerLineHeight");
-        GlyphInfoBar.Title = T("Settings.GlyphCheckTitle");
-        GlyphInfoBar.Message = T("Settings.GlyphCheckMsg");
+        ShowHintsBarTitle.Text = T("Settings.ShowHintsBarTitle");
+        ShowHintsBarDesc.Text = T("Settings.ShowHintsBarDesc");
 
-        RunAtStartupToggle.Header = T("Settings.RunAtStartup");
-        StartMinimizedToggle.Header = T("Settings.StartMinimized");
-        ShowHintsBarToggle.Header = T("Settings.ShowHintsBar");
-        MinimizeToTrayToggle.Header = T("Settings.MinimizeToTray");
+        TypographyHeaderText.Text = T("Settings.TypographyHeader");
+        PrimaryFontLabel.Text = T("Settings.PrimaryFont");
+        KhmerFontLabel.Text = T("Settings.KhmerFont");
+        FontSizeLabel.Text = T("Settings.FontSize");
+        LineHeightLabel.Text = T("Settings.KhmerLineHeight");
+        TypographyPreviewText.Text = T("Settings.TypographyPreview");
+        ResetTypographyButton.Content = T("Settings.TypographyReset");
+
+        RunAtStartupTitle.Text = T("Settings.RunAtStartup");
+        RunAtStartupDesc.Text = T("Settings.RunAtStartupDesc");
+        StartMinimizedTitle.Text = T("Settings.StartMinimized");
+        StartMinimizedDesc.Text = T("Settings.StartMinimizedDesc");
+        MinimizeToTrayTitle.Text = T("Settings.MinimizeToTray");
+        MinimizeToTrayDesc.Text = T("Settings.MinimizeToTrayDesc");
         ShellExtHeaderText.Text = T("Settings.ShellExtHeader");
+        ShellExtDescText.Text = T("Settings.ShellExtDesc");
         RegisterShellExtBtn.Content = T("Settings.ShellExtBtn");
 
         AboutVersionText.Text = string.Format(T("Settings.VersionFormat"), Core.AppInfo.Version);
         CopyrightLine1.Text = T("Settings.Copyright1");
         CopyrightLine2.Text = T("Settings.Copyright2");
+
+        AutomationProperties.SetName(SettingsLanguageCombo, T("Settings.Language"));
+        AutomationProperties.SetName(SettingsThemeCombo, T("Settings.AppTheme"));
+        AutomationProperties.SetName(SettingsHintsBarToggle, T("Settings.ShowHintsBarTitle"));
+        AutomationProperties.SetName(PrimaryFontCombo, T("Settings.PrimaryFont"));
+        AutomationProperties.SetName(KhmerFontCombo, T("Settings.KhmerFont"));
+        AutomationProperties.SetName(FontSizeBox, T("Settings.FontSize"));
+        AutomationProperties.SetName(KhmerLineHeightBox, T("Settings.KhmerLineHeight"));
+        AutomationProperties.SetName(RunAtStartupToggle, T("Settings.RunAtStartup"));
+        AutomationProperties.SetName(StartMinimizedToggle, T("Settings.StartMinimized"));
+        AutomationProperties.SetName(MinimizeToTrayToggle, T("Settings.MinimizeToTray"));
+    }
+
+    private string ReadComboFont(ComboBox combo, string fallback)
+    {
+        if (!string.IsNullOrWhiteSpace(combo.Text))
+            return combo.Text.Trim();
+        if (combo.SelectedItem is ComboBoxItem item && item.Content is string s && !string.IsNullOrWhiteSpace(s))
+            return s.Trim();
+        return fallback;
     }
 
     private void UpdateFontPreview()
     {
-        if (KhmerSamplePreview is null) return;
-        string primary = string.IsNullOrWhiteSpace(PrimaryFontBox.Text) ? "Segoe UI" : PrimaryFontBox.Text.Trim();
-        string khmer = string.IsNullOrWhiteSpace(KhmerFontBox.Text) ? "AgentosUI" : KhmerFontBox.Text.Trim();
-        double size = double.IsNaN(FontSizeBox.Value) ? 11.0 : Math.Clamp(FontSizeBox.Value, 9.0, 20.0);
-        double lh = double.IsNaN(KhmerLineHeightBox.Value) ? 1.25 : Math.Clamp(KhmerLineHeightBox.Value, 1.0, 2.0);
+        if (TypographyPreviewText is null || TypographySummaryText is null) return;
 
-        KhmerSamplePreview.FontFamily = new FontFamily($"{primary}, {khmer}");
-        KhmerSamplePreview.FontSize = size;
-        KhmerSamplePreview.LineHeight = Math.Round(size * lh, 1);
+        string primary = ReadComboFont(PrimaryFontCombo, AppSettings.DefaultPrimaryFont);
+        string khmer = ReadComboFont(KhmerFontCombo, AppSettings.DefaultKhmerFont);
+        double size = double.IsNaN(FontSizeBox.Value)
+            ? AppSettings.DefaultFontSize
+            : Math.Clamp(FontSizeBox.Value, 8.0, 24.0);
+        double mult = double.IsNaN(KhmerLineHeightBox.Value)
+            ? AppSettings.DefaultLineHeightMultiplier
+            : Math.Clamp(KhmerLineHeightBox.Value, 1.0, 2.2);
+        double lineHeight = Math.Round(size * mult, 2);
+
+        string composite = string.Equals(primary, khmer, StringComparison.OrdinalIgnoreCase)
+            ? primary
+            : $"{primary}, {khmer}";
+
+        TypographyPreviewText.FontFamily = new FontFamily(composite);
+        TypographyPreviewText.FontSize = size;
+        TypographyPreviewText.LineHeight = lineHeight;
+
+        TypographySummaryText.Text = string.Format(
+            CultureInfo.InvariantCulture,
+            "Primary: {0} • Khmer: {1} • Size: {2:0.#} • Line Height: {3:0.##} ({4:0.##}px)",
+            primary, khmer, size, mult, lineHeight);
     }
 
-    private void FontPreview_Changed(object sender, TextChangedEventArgs e)
+    private void SettingsSelectorBar_SelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
+    {
+        if (AppearanceSection is null || BehaviorSection is null || AboutSection is null) return;
+        string tag = sender.SelectedItem?.Tag?.ToString() ?? "appearance";
+
+        AppearanceSection.Visibility = tag == "appearance" ? Visibility.Visible : Visibility.Collapsed;
+        BehaviorSection.Visibility = tag == "behavior" ? Visibility.Visible : Visibility.Collapsed;
+        AboutSection.Visibility = tag == "about" ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void LanguageCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_initializing) return;
+        _pendingLanguage = SettingsLanguageCombo.SelectedIndex == 0 ? AppLanguage.Khmer : AppLanguage.English;
+        ApplyLocalizedText();
+    }
+
+    private void AppThemeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_initializing) return;
+        _pendingTheme = SettingsThemeCombo.SelectedIndex switch
+        {
+            1 => AppThemeMode.Dark,
+            2 => AppThemeMode.Light,
+            _ => AppThemeMode.System
+        };
+        RequestedTheme = ThemeHelper.ResolveElementTheme(_pendingTheme);
+    }
+
+    private void TypographyCombo_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_initializing)
+        {
+            if (sender is ComboBox combo && combo.SelectedItem is ComboBoxItem item && item.Content is string text)
+            {
+                combo.Text = text;
+            }
+            UpdateFontPreview();
+        }
+    }
+
+    private void TypographyCombo_TextSubmitted(ComboBox sender, ComboBoxTextSubmittedEventArgs args)
+    {
+        if (!_initializing) UpdateFontPreview();
+    }
+
+    private void TypographyControl_LostFocus(object sender, RoutedEventArgs e)
     {
         if (!_initializing) UpdateFontPreview();
     }
@@ -114,45 +203,15 @@ public sealed partial class SettingsDialog : ContentDialog
         if (!_initializing) UpdateFontPreview();
     }
 
-    private void SidebarList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void ResetTypographyButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_initializing || AppearanceSection is null || FontsSection is null || BehaviorSection is null || AboutSection is null)
-            return;
-        if (SidebarList.SelectedItem is not ListViewItem item) return;
-        string tag = item.Tag?.ToString() ?? "appearance";
-
-        AppearanceSection.Visibility = tag == "appearance" ? Visibility.Visible : Visibility.Collapsed;
-        FontsSection.Visibility = tag == "fonts" ? Visibility.Visible : Visibility.Collapsed;
-        BehaviorSection.Visibility = tag == "behavior" ? Visibility.Visible : Visibility.Collapsed;
-        AboutSection.Visibility = tag == "about" ? Visibility.Visible : Visibility.Collapsed;
-    }
-
-    private void SidebarLangButton_Click(object sender, RoutedEventArgs e)
-    {
-        _pendingLanguage = _pendingLanguage == AppLanguage.Khmer ? AppLanguage.English : AppLanguage.Khmer;
         _initializing = true;
-        LanguageCombo.SelectedIndex = _pendingLanguage == AppLanguage.Khmer ? 0 : 1;
+        PrimaryFontCombo.Text = AppSettings.DefaultPrimaryFont;
+        KhmerFontCombo.Text = AppSettings.DefaultKhmerFont;
+        FontSizeBox.Value = AppSettings.DefaultFontSize;
+        KhmerLineHeightBox.Value = AppSettings.DefaultLineHeightMultiplier;
         _initializing = false;
-        RefreshLocalizedText();
-    }
-
-    private void LanguageCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (_initializing) return;
-        _pendingLanguage = LanguageCombo.SelectedIndex == 0 ? AppLanguage.Khmer : AppLanguage.English;
-        RefreshLocalizedText();
-    }
-
-    private void AppThemeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (_initializing) return;
-        _pendingTheme = AppThemeCombo.SelectedIndex switch
-        {
-            1 => AppThemeMode.Dark,
-            2 => AppThemeMode.Light,
-            _ => AppThemeMode.System
-        };
-        RequestedTheme = ThemeHelper.ResolveElementTheme(_pendingTheme);
+        UpdateFontPreview();
     }
 
     private void SettingsDialog_PrimaryButtonClick(ContentDialog sender, ContentDialogButtonClickEventArgs args)
@@ -160,18 +219,20 @@ public sealed partial class SettingsDialog : ContentDialog
         var cfg = App.Services.Settings.Current;
         cfg.Language = _pendingLanguage;
         cfg.ThemeMode = _pendingTheme;
-        cfg.PrimaryFontFamily = string.IsNullOrWhiteSpace(PrimaryFontBox.Text) ? "Segoe UI" : PrimaryFontBox.Text.Trim();
-        cfg.KhmerFallbackFont = string.IsNullOrWhiteSpace(KhmerFontBox.Text) ? "AgentosUI" : KhmerFontBox.Text.Trim();
-        cfg.BaseFontSize = double.IsNaN(FontSizeBox.Value) ? 11.0 : FontSizeBox.Value;
-        cfg.KhmerLineHeight = double.IsNaN(KhmerLineHeightBox.Value) ? 1.25 : KhmerLineHeightBox.Value;
-        cfg.ShowShortcutHintsBar = ShowHintsBarToggle.IsOn;
+        cfg.PrimaryFontFamily = ReadComboFont(PrimaryFontCombo, AppSettings.DefaultPrimaryFont);
+        cfg.KhmerFallbackFont = ReadComboFont(KhmerFontCombo, AppSettings.DefaultKhmerFont);
+        cfg.BaseFontSize = double.IsNaN(FontSizeBox.Value) ? AppSettings.DefaultFontSize : FontSizeBox.Value;
+        cfg.KhmerLineHeight = double.IsNaN(KhmerLineHeightBox.Value) ? AppSettings.DefaultLineHeightMultiplier : KhmerLineHeightBox.Value;
+        cfg.NormalizeTypography();
+        cfg.ShowShortcutHintsBar = SettingsHintsBarToggle.IsOn;
         cfg.MinimizeToTray = MinimizeToTrayToggle.IsOn;
         cfg.RunAtStartup = RunAtStartupToggle.IsOn;
         cfg.StartMinimized = StartMinimizedToggle.IsOn;
 
-        var exePath = Environment.ProcessPath ?? System.IO.Path.Combine(AppContext.BaseDirectory, "Unitoy.App.exe");
+        var exePath = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "Unitoy.App.exe");
         Core.Services.StartupService.SetRunAtStartup(cfg.RunAtStartup, exePath, cfg.StartMinimized);
 
+        App.ApplyTypographyResources(cfg);
         App.Services.Localization.CurrentLanguage = cfg.Language;
         App.Services.Settings.Save();
     }

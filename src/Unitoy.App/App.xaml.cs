@@ -1,6 +1,8 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.Windows.AppLifecycle;
 using Unitoy.App.Services;
+using Unitoy.Core.Models;
 using Unitoy.Core.Services;
 
 namespace Unitoy.App;
@@ -26,7 +28,29 @@ public partial class App : Application
         Services.Localization.LanguageChanged += _ => ShellIntegration.Apply();
     }
 
-    private static void LogCrash(string source, Exception? ex)
+    public static void ApplyTypographyResources(AppSettings settings)
+    {
+        settings.NormalizeTypography();
+        var fontFamily = new FontFamily(settings.BuildFontFamilyString());
+        var monoFamily = new FontFamily(settings.BuildMonoFontFamilyString());
+        var res = Current.Resources;
+
+        res["ContentControlThemeFontFamily"] = fontFamily;
+        res["AppDefaultFontFamily"] = fontFamily;
+        res["UnitoyFontFamily"] = fontFamily;
+        res["AppMonoFontFamily"] = monoFamily;
+        res["ControlContentThemeFontSize"] = settings.BaseFontSize;
+        res["AppBodyFontSize"] = settings.BaseFontSize;
+        res["AppBodyLineHeight"] = settings.GetComputedLineHeight();
+        res["AppCaptionFontSize"] = Math.Max(9.0, settings.BaseFontSize - 1.0);
+        res["AppCaptionLineHeight"] = settings.GetComputedLineHeight(Math.Max(9.0, settings.BaseFontSize - 1.0));
+        res["AppSectionTitleFontSize"] = settings.BaseFontSize + 2.0;
+        res["AppSectionTitleLineHeight"] = settings.GetComputedLineHeight(settings.BaseFontSize + 2.0);
+        res["AppPageTitleFontSize"] = settings.BaseFontSize + 7.0;
+        res["AppPageTitleLineHeight"] = settings.GetComputedLineHeight(settings.BaseFontSize + 7.0);
+    }
+
+    internal static void LogCrash(string source, Exception? ex)
     {
         try
         {
@@ -94,6 +118,7 @@ public partial class App : Application
         }
 
         ShellIntegration.Apply();
+        ApplyTypographyResources(Services.Settings.Current);
 
         MainWindowInstance = new MainWindow();
         bool forceDeleteOnly = startup.ForceDeleteFiles.Count > 0 && startup.ResizeFiles.Count == 0;

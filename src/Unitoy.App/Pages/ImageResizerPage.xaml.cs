@@ -29,11 +29,18 @@ public sealed partial class ImageResizerPage : Page
             LoadState();
             App.Services.Localization.LanguageChanged -= OnLanguageChanged;
             App.Services.Localization.LanguageChanged += OnLanguageChanged;
+            App.Services.Settings.SettingsChanged -= OnSettingsChanged;
+            App.Services.Settings.SettingsChanged += OnSettingsChanged;
         };
-        Unloaded += (_, _) => App.Services.Localization.LanguageChanged -= OnLanguageChanged;
+        Unloaded += (_, _) =>
+        {
+            App.Services.Localization.LanguageChanged -= OnLanguageChanged;
+            App.Services.Settings.SettingsChanged -= OnSettingsChanged;
+        };
     }
 
     private void OnLanguageChanged(AppLanguage _) => DispatcherQueue.TryEnqueue(ApplyLabels);
+    private void OnSettingsChanged(AppSettings _) => DispatcherQueue.TryEnqueue(ApplyLabels);
 
     public void AddFiles(IEnumerable<string> paths)
     {
@@ -117,19 +124,22 @@ public sealed partial class ImageResizerPage : Page
         var loc = App.Services.Localization;
         PageTitle.Text = loc["Nav.ImageResizer"];
         PageDesc.Text = loc["Tool.ImageResizer.Desc"];
-        PresetCombo.Header = loc["ImageResizer.Preset"];
-        ModeCombo.Header = loc["ImageResizer.Mode"];
-        FormatCombo.Header = loc["ImageResizer.Format"];
+        OptionsSectionTitle.Text = loc["ImageResizer.OptionsSection"];
+        QueueSectionTitle.Text = loc["ImageResizer.QueueSection"];
+        DropHintText.Text = loc["ImageResizer.DropHint"];
+        PresetLabel.Text = loc["ImageResizer.Preset"];
+        ModeLabel.Text = loc["ImageResizer.Mode"];
+        FormatLabel.Text = loc["ImageResizer.Format"];
         ModeFitItem.Content = loc["ImageResizer.Mode.Fit"];
         ModeFillItem.Content = loc["ImageResizer.Mode.Fill"];
         ModeStretchItem.Content = loc["ImageResizer.Mode.Stretch"];
         FormatSameItem.Content = loc["ImageResizer.Format.Same"];
-        WidthBox.Header = loc["ImageResizer.Width"];
-        HeightBox.Header = loc["ImageResizer.Height"];
-        QualitySlider.Header = loc["ImageResizer.Quality"];
+        WidthLabel.Text = loc["ImageResizer.Width"];
+        HeightLabel.Text = loc["ImageResizer.Height"];
+        QualityLabel.Text = loc["ImageResizer.Quality"];
         IgnoreOrientationCheck.Content = loc["ImageResizer.IgnoreOrientation"];
         ShrinkOnlyCheck.Content = loc["ImageResizer.ShrinkOnly"];
-        MultiSizesHeader.Text = loc["ImageResizer.MultiSizesHeader"];
+        MultiSizesExpander.Header = loc["ImageResizer.MultiSizesHeader"];
         SelectIconsBtn.Content = loc["ImageResizer.SelectIcons"];
         ClearSizesBtn.Content = loc["ImageResizer.ClearSizes"];
         AddFilesBtn.Content = loc["ImageResizer.AddFiles"];

@@ -65,6 +65,11 @@ public enum ImageOutputFormat
 
 public sealed class AppSettings
 {
+    public const string DefaultPrimaryFont = "Segoe UI";
+    public const string DefaultKhmerFont = "AgentosUI";
+    public const double DefaultFontSize = 11.0;
+    public const double DefaultLineHeightMultiplier = 1.25;
+
     public AppLanguage Language { get; set; } = AppLanguage.Khmer;
     public AppThemeMode ThemeMode { get; set; } = AppThemeMode.System;
     public string ColorPaletteId { get; set; } = "angkor-night";
@@ -73,10 +78,41 @@ public sealed class AppSettings
     public bool RunAtStartup { get; set; } = false;
     public bool StartMinimized { get; set; } = false;
 
-    public string PrimaryFontFamily { get; set; } = "Segoe UI";
-    public string KhmerFallbackFont { get; set; } = "AgentosUI";
-    public double BaseFontSize { get; set; } = 11.0;
-    public double KhmerLineHeight { get; set; } = 1.25;
+    public string PrimaryFontFamily { get; set; } = DefaultPrimaryFont;
+    public string KhmerFallbackFont { get; set; } = DefaultKhmerFont;
+    public double BaseFontSize { get; set; } = DefaultFontSize;
+    public double KhmerLineHeight { get; set; } = DefaultLineHeightMultiplier;
+
+    public string BuildFontFamilyString()
+    {
+        string primary = string.IsNullOrWhiteSpace(PrimaryFontFamily) ? DefaultPrimaryFont : PrimaryFontFamily.Trim();
+        string khmer = string.IsNullOrWhiteSpace(KhmerFallbackFont) ? DefaultKhmerFont : KhmerFallbackFont.Trim();
+        return string.Equals(primary, khmer, StringComparison.OrdinalIgnoreCase)
+            ? primary
+            : $"{primary}, {khmer}";
+    }
+
+    public string BuildMonoFontFamilyString()
+    {
+        string khmer = string.IsNullOrWhiteSpace(KhmerFallbackFont) ? DefaultKhmerFont : KhmerFallbackFont.Trim();
+        return $"Consolas, {khmer}";
+    }
+
+    public double GetComputedLineHeight(double? sizeOverride = null)
+    {
+        double size = sizeOverride ?? (BaseFontSize > 0 ? BaseFontSize : DefaultFontSize);
+        double mult = KhmerLineHeight > 0 ? KhmerLineHeight : DefaultLineHeightMultiplier;
+        return Math.Round(size * mult, 2);
+    }
+
+    public void NormalizeTypography()
+    {
+        if (string.IsNullOrWhiteSpace(PrimaryFontFamily)) PrimaryFontFamily = DefaultPrimaryFont;
+        if (string.IsNullOrWhiteSpace(KhmerFallbackFont)) KhmerFallbackFont = DefaultKhmerFont;
+        if (BaseFontSize < 8 || BaseFontSize > 24 || double.IsNaN(BaseFontSize)) BaseFontSize = DefaultFontSize;
+        if (KhmerLineHeight < 1.0 || KhmerLineHeight > 2.2 || double.IsNaN(KhmerLineHeight))
+            KhmerLineHeight = DefaultLineHeightMultiplier;
+    }
 
     public ColorPickerSettings ColorPicker { get; set; } = new();
     public ImageResizerSettings ImageResizer { get; set; } = new();

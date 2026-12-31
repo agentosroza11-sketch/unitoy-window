@@ -5,92 +5,121 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Unitoy.App.Controls">
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Spacing="16" MaxWidth="900" HorizontalAlignment="Left">
-            <Grid ColumnSpacing="12">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <StackPanel Spacing="3">
-                    <TextBlock x:Name="PageTitle" Style="{StaticResource UnitoyPageTitleStyle}" />
-                    <TextBlock x:Name="PageDesc" Style="{StaticResource UnitoyCaptionTextStyle}" />
-                </StackPanel>
-                <Border
-                    Grid.Column="1"
-                    VerticalAlignment="Center"
-                    CornerRadius="8"
-                    Padding="12,6"
-                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <TextBlock x:Name="StatusText" FontWeight="SemiBold" />
-                        <TextBlock x:Name="ClickCountText" Opacity="0.75" />
+    <Grid>
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <VisualState x:Name="WideState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="840" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="PageScrollViewer.Padding" Value="24,16,24,24" />
+                        <Setter Target="HeaderStatusBadge.(Grid.Row)" Value="0" />
+                        <Setter Target="HeaderStatusBadge.(Grid.Column)" Value="1" />
+                        <Setter Target="HeaderStatusBadge.HorizontalAlignment" Value="Right" />
+                        <Setter Target="RecordHotkeyPicker.(Grid.ColumnSpan)" Value="1" />
+                        <Setter Target="PlayHotkeyPicker.(Grid.Row)" Value="0" />
+                        <Setter Target="PlayHotkeyPicker.(Grid.Column)" Value="1" />
+                        <Setter Target="PlayHotkeyPicker.(Grid.ColumnSpan)" Value="1" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="CompactState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="PageScrollViewer.Padding" Value="12,12,12,16" />
+                        <Setter Target="HeaderStatusBadge.(Grid.Row)" Value="1" />
+                        <Setter Target="HeaderStatusBadge.(Grid.Column)" Value="0" />
+                        <Setter Target="HeaderStatusBadge.HorizontalAlignment" Value="Left" />
+                        <Setter Target="RecordHotkeyPicker.(Grid.ColumnSpan)" Value="2" />
+                        <Setter Target="PlayHotkeyPicker.(Grid.Row)" Value="1" />
+                        <Setter Target="PlayHotkeyPicker.(Grid.Column)" Value="0" />
+                        <Setter Target="PlayHotkeyPicker.(Grid.ColumnSpan)" Value="2" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <ScrollViewer x:Name="PageScrollViewer" Padding="24,16,24,24" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="16" MaxWidth="980" HorizontalAlignment="Stretch">
+                <!-- Page Header + Live Status Badge -->
+                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="8">
+                    <StackPanel Grid.Row="0" Grid.Column="0" Spacing="4">
+                        <TextBlock
+                            x:Name="PageTitle"
+                            Style="{StaticResource AppPageTitleStyle}"
+                            AutomationProperties.AutomationId="AutoClickerHeaderTitle" />
+                        <TextBlock x:Name="PageDesc" Style="{StaticResource AppSubtitleStyle}" />
+                    </StackPanel>
+
+                    <Border
+                        x:Name="HeaderStatusBadge"
+                        Grid.Row="0"
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource AppBadgeStyle}"
+                        Padding="10,5">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <TextBlock x:Name="StatusText" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite" />
+                            <TextBlock x:Name="ClickCountText" Style="{StaticResource AppCaptionStyle}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Macro Recording & Playback Controls Card -->
+                <Border Style="{StaticResource AppSurfaceStyle}">
+                    <StackPanel Spacing="12">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                            <TextBlock x:Name="MacroHeader" Style="{StaticResource AppSectionTitleStyle}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="MacroStepsBadge" Grid.Column="1" Style="{StaticResource AppCaptionStyle}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button x:Name="StartRecordBtn" Style="{StaticResource AccentButtonStyle}" MinWidth="136" Click="StartRecordBtn_Click" />
+                            <Button x:Name="StopRecordBtn" CornerRadius="6" MinWidth="136" IsEnabled="False" Click="StopRecordBtn_Click" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button x:Name="PlayMacroBtn" Style="{StaticResource AccentButtonStyle}" MinWidth="136" Click="PlayMacroBtn_Click" />
+                            <Button x:Name="StopMacroBtn" CornerRadius="6" MinWidth="136" IsEnabled="False" Click="StopMacroBtn_Click" />
+                            <Button x:Name="ClearMacroBtn" CornerRadius="6" Click="ClearMacroBtn_Click" />
+                        </StackPanel>
+
+                        <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+                        <!-- Repeat Options & Hotkeys -->
+                        <TextBlock x:Name="HotkeysSectionTitle" Style="{StaticResource AppFieldLabelStyle}" FontWeight="SemiBold" />
+
+                        <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+                            <CheckBox x:Name="MacroLoopCheck" Checked="ConfigChanged" Unchecked="ConfigChanged" />
+                            <NumberBox x:Name="MacroRepeatBox" Width="130" Minimum="1" Maximum="10000" SpinButtonPlacementMode="Compact" ValueChanged="ConfigChanged" />
+                        </StackPanel>
+
+                        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="10">
+                            <controls:HotkeyPickerBox x:Name="RecordHotkeyPicker" Grid.Row="0" Grid.Column="0" DefaultHotkey="F7" HotkeyChanged="RecordHotkey_Changed" />
+                            <controls:HotkeyPickerBox x:Name="PlayHotkeyPicker" Grid.Row="0" Grid.Column="1" DefaultHotkey="F8" HotkeyChanged="PlayHotkey_Changed" />
+                        </Grid>
                     </StackPanel>
                 </Border>
-            </Grid>
 
-            <!-- Record & Play Click Macro Card (Only Mode) -->
-            <Border
-                CornerRadius="12"
-                Padding="18"
-                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                BorderThickness="1">
-                <StackPanel Spacing="14">
-                    <Grid ColumnSpacing="10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock x:Name="MacroHeader" FontWeight="SemiBold" FontSize="16" VerticalAlignment="Center" />
-                        <TextBlock x:Name="MacroStepsBadge" Grid.Column="1" Opacity="0.78" VerticalAlignment="Center" />
-                    </Grid>
-
-                    <!-- Explicit Record / Stop Record & Play Macro / Stop Macro Buttons -->
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <Button x:Name="StartRecordBtn" Style="{ThemeResource AccentButtonStyle}" MinWidth="145" Height="38" Click="StartRecordBtn_Click" />
-                        <Button x:Name="StopRecordBtn" MinWidth="145" Height="38" IsEnabled="False" Click="StopRecordBtn_Click" />
+                <!-- Recorded Steps Inspector Card (Flat, borderless inner scroll area) -->
+                <Border Style="{StaticResource AppSurfaceStyle}">
+                    <StackPanel Spacing="10">
+                        <TextBlock x:Name="RecordedStepsSectionTitle" Style="{StaticResource AppSectionTitleStyle}" />
+                        <Grid
+                            MinHeight="180"
+                            MaxHeight="320"
+                            Padding="10,8"
+                            CornerRadius="6"
+                            Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel x:Name="MacroStepsPanel" Spacing="4" />
+                            </ScrollViewer>
+                        </Grid>
                     </StackPanel>
-
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <Button x:Name="PlayMacroBtn" Style="{ThemeResource AccentButtonStyle}" MinWidth="145" Height="38" Click="PlayMacroBtn_Click" />
-                        <Button x:Name="StopMacroBtn" MinWidth="145" Height="38" IsEnabled="False" Click="StopMacroBtn_Click" />
-                        <Button x:Name="ClearMacroBtn" Height="38" Click="ClearMacroBtn_Click" />
-                    </StackPanel>
-
-                    <!-- Repeat Options -->
-                    <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
-                        <CheckBox x:Name="MacroLoopCheck" Checked="ConfigChanged" Unchecked="ConfigChanged" />
-                        <NumberBox x:Name="MacroRepeatBox" Width="130" Minimum="1" Maximum="10000" SpinButtonPlacementMode="Compact" ValueChanged="ConfigChanged" />
-                    </StackPanel>
-
-                    <!-- Global Hotkeys -->
-                    <Grid ColumnSpacing="14">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="280" />
-                            <ColumnDefinition Width="280" />
-                        </Grid.ColumnDefinitions>
-                        <controls:HotkeyPickerBox x:Name="RecordHotkeyPicker" DefaultHotkey="F7" HotkeyChanged="RecordHotkey_Changed" />
-                        <controls:HotkeyPickerBox x:Name="PlayHotkeyPicker" Grid.Column="1" DefaultHotkey="F8" HotkeyChanged="PlayHotkey_Changed" />
-                    </Grid>
-
-                    <!-- Recorded Steps List -->
-                    <Border
-                        CornerRadius="10"
-                        Padding="12"
-                        MinHeight="200"
-                        MaxHeight="320"
-                        Background="{ThemeResource LayerFillColorDefaultBrush}"
-                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                        BorderThickness="1">
-                        <ScrollViewer VerticalScrollBarVisibility="Auto">
-                            <StackPanel x:Name="MacroStepsPanel" Spacing="6" />
-                        </ScrollViewer>
-                    </Border>
-                </StackPanel>
-            </Border>
-        </StackPanel>
-    </ScrollViewer>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
 </Page>

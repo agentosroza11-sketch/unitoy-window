@@ -26,11 +26,23 @@ public sealed partial class HostsEditorPage : Page
             InitializePage();
             App.Services.Localization.LanguageChanged -= OnLanguageChanged;
             App.Services.Localization.LanguageChanged += OnLanguageChanged;
+            App.Services.Settings.SettingsChanged -= OnSettingsChanged;
+            App.Services.Settings.SettingsChanged += OnSettingsChanged;
         };
-        Unloaded += (_, _) => App.Services.Localization.LanguageChanged -= OnLanguageChanged;
+        Unloaded += (_, _) =>
+        {
+            App.Services.Localization.LanguageChanged -= OnLanguageChanged;
+            App.Services.Settings.SettingsChanged -= OnSettingsChanged;
+        };
     }
 
     private void OnLanguageChanged(AppLanguage _) => DispatcherQueue.TryEnqueue(() =>
+    {
+        ApplyLabels();
+        RenderEntries();
+    });
+
+    private void OnSettingsChanged(AppSettings _) => DispatcherQueue.TryEnqueue(() =>
     {
         ApplyLabels();
         RenderEntries();
@@ -50,13 +62,15 @@ public sealed partial class HostsEditorPage : Page
         var loc = App.Services.Localization;
         PageTitle.Text = loc["Nav.HostsEditor"];
         PageDesc.Text = loc["Tool.HostsEditor.Desc"];
+        AddEditSectionTitle.Text = loc["Hosts.AddEditSection"];
+        EntriesSectionTitle.Text = loc["Hosts.EntriesSection"];
         BackupsBtn.Content = loc["Hosts.Backups"];
         ReloadBtn.Content = loc["Hosts.Reload"];
         UpdateSaveButtonLabel();
 
-        AddressBox.Header = loc["Hosts.Address"];
-        HostsBox.Header = loc["Hosts.Hostnames"];
-        CommentBox.Header = loc["Hosts.Comment"];
+        AddressLabel.Text = loc["Hosts.Address"];
+        HostsLabel.Text = loc["Hosts.Hostnames"];
+        CommentLabel.Text = loc["Hosts.Comment"];
         CommentBox.PlaceholderText = loc["Hosts.CommentPlaceholder"];
         AddOrUpdateBtn.Content = _editingId.HasValue ? loc["Hosts.Update"] : loc["Hosts.Add"];
         CancelEditBtn.Content = loc["Common.Cancel"];
@@ -132,13 +146,18 @@ public sealed partial class HostsEditorPage : Page
             return;
         }
 
+        var monoFont = Application.Current.Resources.TryGetValue("AppMonoFontFamily", out var mf) && mf is FontFamily ff
+            ? ff
+            : new FontFamily("Consolas, AgentosUI");
+
         foreach (var entry in visible)
         {
             bool hasDuplicate = entry.Enabled && entry.GetHostNames().Any(h => duplicates.Contains(h));
 
             var card = new Border
             {
-                Style = (Style)Application.Current.Resources["UnitoyCardBorderStyle"],
+                Style = (Style)Application.Current.Resources["AppSettingsRowStyle"],
+                CornerRadius = new CornerRadius(8),
                 Padding = new Thickness(12, 8, 12, 8),
                 Opacity = entry.Enabled ? 1.0 : 0.65
             };
@@ -166,13 +185,12 @@ public sealed partial class HostsEditorPage : Page
 
             var ipBadge = new Border
             {
-                Style = (Style)Application.Current.Resources["UnitoyKeyBadgeStyle"],
+                Style = (Style)Application.Current.Resources["AppKeycapStyle"],
                 HorizontalAlignment = HorizontalAlignment.Left,
                 Child = new TextBlock
                 {
                     Text = entry.Address,
-                    FontFamily = new FontFamily("Consolas, Segoe UI"),
-                    FontSize = 11.5,
+                    FontFamily = monoFont,
                     FontWeight = FontWeights.SemiBold
                 }
             };
@@ -184,7 +202,6 @@ public sealed partial class HostsEditorPage : Page
             {
                 Text = entry.Hosts,
                 FontWeight = FontWeights.SemiBold,
-                FontSize = 12.5,
                 TextWrapping = TextWrapping.Wrap
             });
             if (hasDuplicate)
@@ -192,7 +209,7 @@ public sealed partial class HostsEditorPage : Page
                 var dupText = new TextBlock
                 {
                     Text = loc["Hosts.DuplicateBadge"],
-                    FontSize = 10
+                    Style = (Style)Application.Current.Resources["AppCaptionStyle"]
                 };
                 if (Application.Current.Resources.TryGetValue("SystemFillColorCautionBrush", out var cautionObj) && cautionObj is Brush cautionBrush)
                 {
@@ -200,7 +217,7 @@ public sealed partial class HostsEditorPage : Page
                 }
                 hostRow.Children.Add(new Border
                 {
-                    Style = (Style)Application.Current.Resources["UnitoyKeyBadgeStyle"],
+                    Style = (Style)Application.Current.Resources["AppBadgeStyle"],
                     Child = dupText
                 });
             }
@@ -211,7 +228,7 @@ public sealed partial class HostsEditorPage : Page
                 infoStack.Children.Add(new TextBlock
                 {
                     Text = $"# {entry.Comment}",
-                    Style = (Style)Application.Current.Resources["UnitoyCaptionTextStyle"]
+                    Style = (Style)Application.Current.Resources["AppCaptionStyle"]
                 });
             }
             Grid.SetColumn(infoStack, 2);
