@@ -5,6 +5,11 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <Grid>
+        <Grid.Resources>
+            <Style x:Key="DuplicateBadgeTextStyle" TargetType="TextBlock" BasedOn="{StaticResource AppCaptionStyle}">
+                <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCautionBrush}" />
+            </Style>
+        </Grid.Resources>
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup>
                 <VisualState x:Name="WideState">
@@ -85,9 +90,9 @@
                         Orientation="Horizontal"
                         Spacing="6"
                         VerticalAlignment="Center">
-                        <Button x:Name="BackupsBtn" CornerRadius="6" Click="BackupsBtn_Click" />
-                        <Button x:Name="ReloadBtn" CornerRadius="6" Click="ReloadBtn_Click" />
-                        <Button x:Name="SaveBtn" Style="{StaticResource AccentButtonStyle}" Click="SaveBtn_Click" />
+                        <Button x:Name="BackupsBtn" CornerRadius="6" Click="BackupsBtn_Click" AutomationProperties.AutomationId="HostsBackupsBtn" />
+                        <Button x:Name="ReloadBtn" CornerRadius="6" Click="ReloadBtn_Click" AutomationProperties.AutomationId="HostsReloadBtn" />
+                        <Button x:Name="SaveBtn" Style="{StaticResource AccentButtonStyle}" Click="SaveBtn_Click" AutomationProperties.AutomationId="HostsSaveBtn" />
                     </StackPanel>
                 </Grid>
 
@@ -102,19 +107,19 @@
                         <Grid ColumnDefinitions="150,*,180,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="10">
                             <StackPanel x:Name="AddCol0" Grid.Row="0" Grid.Column="0" Spacing="4">
                                 <TextBlock x:Name="AddressLabel" Style="{StaticResource AppFieldLabelStyle}" />
-                                <TextBox x:Name="AddressBox" PlaceholderText="127.0.0.1" />
+                                <TextBox x:Name="AddressBox" PlaceholderText="127.0.0.1" AutomationProperties.AutomationId="HostsAddressBox" />
                             </StackPanel>
                             <StackPanel x:Name="AddCol1" Grid.Row="0" Grid.Column="1" Spacing="4">
                                 <TextBlock x:Name="HostsLabel" Style="{StaticResource AppFieldLabelStyle}" />
-                                <TextBox x:Name="HostsBox" PlaceholderText="myapp.local api.myapp.local" />
+                                <TextBox x:Name="HostsBox" PlaceholderText="myapp.local api.myapp.local" AutomationProperties.AutomationId="HostsHostnamesBox" />
                             </StackPanel>
                             <StackPanel x:Name="AddCol2" Grid.Row="0" Grid.Column="2" Spacing="4">
                                 <TextBlock x:Name="CommentLabel" Style="{StaticResource AppFieldLabelStyle}" />
-                                <TextBox x:Name="CommentBox" />
+                                <TextBox x:Name="CommentBox" AutomationProperties.AutomationId="HostsCommentBox" />
                             </StackPanel>
                             <StackPanel x:Name="AddCol3" Grid.Row="0" Grid.Column="3" Orientation="Horizontal" Spacing="6" VerticalAlignment="Bottom">
-                                <Button x:Name="AddOrUpdateBtn" Style="{StaticResource AccentButtonStyle}" Click="AddOrUpdateBtn_Click" />
-                                <Button x:Name="CancelEditBtn" CornerRadius="6" Visibility="Collapsed" Click="CancelEditBtn_Click" />
+                                <Button x:Name="AddOrUpdateBtn" Style="{StaticResource AccentButtonStyle}" Click="AddOrUpdateBtn_Click" AutomationProperties.AutomationId="HostsAddOrUpdateBtn" />
+                                <Button x:Name="CancelEditBtn" CornerRadius="6" Visibility="Collapsed" Click="CancelEditBtn_Click" AutomationProperties.AutomationId="HostsCancelEditBtn" />
                             </StackPanel>
                         </Grid>
                     </StackPanel>
@@ -125,14 +130,14 @@
                     <TextBlock x:Name="EntriesSectionTitle" Style="{StaticResource AppSectionTitleStyle}" />
 
                     <Grid ColumnDefinitions="*,160,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="8">
-                        <AutoSuggestBox x:Name="SearchBox" Grid.Row="0" Grid.Column="0" QueryIcon="Find" TextChanged="SearchBox_TextChanged" />
-                        <ComboBox x:Name="FilterCombo" Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch" SelectedIndex="0" SelectionChanged="FilterCombo_SelectionChanged">
+                        <AutoSuggestBox x:Name="SearchBox" Grid.Row="0" Grid.Column="0" QueryIcon="Find" TextChanged="SearchBox_TextChanged" AutomationProperties.AutomationId="HostsSearchBox" />
+                        <ComboBox x:Name="FilterCombo" Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch" SelectedIndex="0" SelectionChanged="FilterCombo_SelectionChanged" AutomationProperties.AutomationId="HostsFilterCombo">
                             <ComboBoxItem x:Name="FilterAllItem" Tag="all" />
                             <ComboBoxItem x:Name="FilterActiveItem" Tag="active" />
                             <ComboBoxItem x:Name="FilterDisabledItem" Tag="disabled" />
                             <ComboBoxItem x:Name="FilterDuplicatesItem" Tag="duplicates" />
                         </ComboBox>
-                        <ToggleSwitch x:Name="BackupToggle" Grid.Row="0" Grid.Column="2" MinWidth="0" VerticalAlignment="Center" Toggled="BackupToggle_Toggled" />
+                        <ToggleSwitch x:Name="BackupToggle" Grid.Row="0" Grid.Column="2" MinWidth="0" VerticalAlignment="Center" Toggled="BackupToggle_Toggled" AutomationProperties.AutomationId="HostsBackupToggle" />
                     </Grid>
 
                     <StackPanel x:Name="EntriesPanel" Spacing="6" />

@@ -31,6 +31,35 @@ public static class ForceDeleteService
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern bool MoveFileExW(string lpExistingFileName, string? lpNewFileName, uint dwFlags);
 
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern uint GetLongPathNameW(string lpszShortPath, System.Text.StringBuilder lpszLongPath, uint cchBuffer);
+
+    private static string NormalizeProtectionPath(string rawPath)
+    {
+        string p = rawPath.Trim().Trim('"');
+        if (p.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase))
+            p = @"\\" + p[8..];
+        else if (p.StartsWith(@"\\?\", StringComparison.OrdinalIgnoreCase))
+            p = p[4..];
+
+        string full = System.IO.Path.GetFullPath(p);
+        try
+        {
+            var sb = new System.Text.StringBuilder(1024);
+            uint len = GetLongPathNameW(full, sb, (uint)sb.Capacity);
+            if (len > 0 && len < sb.Capacity)
+            {
+                full = sb.ToString();
+            }
+        }
+        catch
+        {
+            // Keep GetFullPath result if path doesn't exist yet
+        }
+
+        return full;
+    }
+
     private static readonly HashSet<string> ProtectedProcessNames = new(StringComparer.OrdinalIgnoreCase)
     {
         "system", "idle", "registry", "smss", "csrss", "wininit", "winlogon", "services", "lsass",
@@ -60,7 +89,7 @@ public static class ForceDeleteService
         string full;
         try
         {
-            full = System.IO.Path.GetFullPath(path);
+            full = NormalizeProtectionPath(path);
         }
         catch
         {
@@ -104,14 +133,12 @@ public static class ForceDeleteService
             }
         }
 
-        // Special top-level volume folders
-        string? parent = System.IO.Path.GetDirectoryName(trimmed);
-        if (parent is not null && TrimSeparators(parent).Length <= root.Length)
+        // Special volume folders and everything inside them
+        if (!string.IsNullOrEmpty(root))
         {
-            string leaf = System.IO.Path.GetFileName(trimmed);
-            if (leaf.Equals("$Recycle.Bin", StringComparison.OrdinalIgnoreCase) ||
-                leaf.Equals("System Volume Information", StringComparison.OrdinalIgnoreCase) ||
-                leaf.Equals("Recovery", StringComparison.OrdinalIgnoreCase))
+            if (IsUnder(trimmed, System.IO.Path.Combine(root + System.IO.Path.DirectorySeparatorChar, "$Recycle.Bin")) ||
+                IsUnder(trimmed, System.IO.Path.Combine(root + System.IO.Path.DirectorySeparatorChar, "System Volume Information")) ||
+                IsUnder(trimmed, System.IO.Path.Combine(root + System.IO.Path.DirectorySeparatorChar, "Recovery")))
             {
                 return true;
             }
@@ -253,7 +280,7 @@ public static class ForceDeleteService
             }
             else
             {
-                File.SetAttributes(path, FileAttributes.Normal);
+                try { File.SetAttributes(path, FileAttributes.Normal); } catch { /* best effort */ }
                 File.Delete(path);
             }
 
@@ -293,9 +320,25 @@ public static class ForceDeleteService
         try
         {
             using var process = Process.GetProcessById(locker.Pid);
+            // Verify process start time to prevent killing an unrelated process if PID was reused
+            if (locker.StartTimeFileTimeUtc > 0)
+            {
+                try
+                {
+                    long actualStart = process.StartTime.ToFileTimeUtc();
+                    if (Math.Abs(actualStart - locker.StartTimeFileTimeUtc) > TimeSpan.TicksPerSecond)
+                    {
+                        return false;
+                    }
+                }
+                catch
+                {
+                    // StartTime may be unreadable on some processes; fall back to name check
+                }
+            }
+
             process.Kill(entireProcessTree: false);
-            process.WaitForExit(3000);
-            return true;
+            return process.WaitForExit(3000);
         }
         catch
         {

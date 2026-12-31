@@ -65,10 +65,14 @@ public enum ImageOutputFormat
 
 public sealed class AppSettings
 {
+    public const int CurrentSettingsVersion = 1;
     public const string DefaultPrimaryFont = "Segoe UI";
     public const string DefaultKhmerFont = "AgentosUI";
     public const double DefaultFontSize = 11.0;
     public const double DefaultLineHeightMultiplier = 1.25;
+
+    // 0 indicates a legacy settings.json created before versioned migrations.
+    public int SettingsVersion { get; set; } = 0;
 
     public AppLanguage Language { get; set; } = AppLanguage.Khmer;
     public AppThemeMode ThemeMode { get; set; } = AppThemeMode.System;

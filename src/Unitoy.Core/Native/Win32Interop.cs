@@ -210,27 +210,43 @@ public static class Win32Interop
     /// </summary>
     public static byte[] CaptureScreenRegionBgra(int left, int top, int width, int height)
     {
+        if (width <= 0 || height <= 0) return Array.Empty<byte>();
         var buffer = new byte[width * height * 4];
         nint screenDc = GetDC(0);
         if (screenDc == 0) return buffer;
 
         nint memDc = CreateCompatibleDC(screenDc);
+        if (memDc == 0)
+        {
+            ReleaseDC(0, screenDc);
+            return buffer;
+        }
+
         nint bmp = CreateCompatibleBitmap(screenDc, width, height);
+        if (bmp == 0)
+        {
+            DeleteDC(memDc);
+            ReleaseDC(0, screenDc);
+            return buffer;
+        }
+
         nint oldBmp = SelectObject(memDc, bmp);
 
         try
         {
-            BitBlt(memDc, 0, 0, width, height, screenDc, left, top, SRCCOPY);
-            var bmi = new BITMAPINFOHEADER
+            if (BitBlt(memDc, 0, 0, width, height, screenDc, left, top, SRCCOPY))
             {
-                biSize = (uint)Marshal.SizeOf<BITMAPINFOHEADER>(),
-                biWidth = width,
-                biHeight = -height, // top-down
-                biPlanes = 1,
-                biBitCount = 32,
-                biCompression = 0 // BI_RGB
-            };
-            GetDIBits(memDc, bmp, 0, (uint)height, buffer, ref bmi, 0);
+                var bmi = new BITMAPINFOHEADER
+                {
+                    biSize = (uint)Marshal.SizeOf<BITMAPINFOHEADER>(),
+                    biWidth = width,
+                    biHeight = -height, // top-down
+                    biPlanes = 1,
+                    biBitCount = 32,
+                    biCompression = 0 // BI_RGB
+                };
+                GetDIBits(memDc, bmp, 0, (uint)height, buffer, ref bmi, 0);
+            }
         }
         finally
         {
@@ -340,13 +356,23 @@ public static class Win32Interop
 
     public static void SendCtrlV()
     {
-        var inputs = new INPUT[]
-        {
-            new() { Type = INPUT_KEYBOARD, U = new InputUnion { ki = new KEYBDINPUT { wVk = VK_CONTROL } } },
-            new() { Type = INPUT_KEYBOARD, U = new InputUnion { ki = new KEYBDINPUT { wVk = VK_V } } },
-            new() { Type = INPUT_KEYBOARD, U = new InputUnion { ki = new KEYBDINPUT { wVk = VK_V, dwFlags = KEYEVENTF_KEYUP } } },
-            new() { Type = INPUT_KEYBOARD, U = new InputUnion { ki = new KEYBDINPUT { wVk = VK_CONTROL, dwFlags = KEYEVENTF_KEYUP } } }
-        };
+        // Release any held Shift/Alt/Win modifiers (e.g., right after Win+Ctrl+Shift+V) so paste is plain Ctrl+V
+        var list = new List<INPUT>(8);
+        if (IsKeyDown(VK_SHIFT))
+            list.Add(new INPUT { Type = INPUT_KEYBOARD, U = new InputUnion { ki = new KEYBDINPUT { wVk = VK_SHIFT, dwFlags = KEYEVENTF_KEYUP } } });
+        if (IsKeyDown(VK_MENU))
+            list.Add(new INPUT { Type = INPUT_KEYBOARD, U = new InputUnion { ki = new KEYBDINPUT { wVk = VK_MENU, dwFlags = KEYEVENTF_KEYUP } } });
+        if (IsKeyDown(VK_LWIN))
+            list.Add(new INPUT { Type = INPUT_KEYBOARD, U = new InputUnion { ki = new KEYBDINPUT { wVk = VK_LWIN, dwFlags = KEYEVENTF_KEYUP } } });
+        if (IsKeyDown(VK_RWIN))
+            list.Add(new INPUT { Type = INPUT_KEYBOARD, U = new InputUnion { ki = new KEYBDINPUT { wVk = VK_RWIN, dwFlags = KEYEVENTF_KEYUP } } });
+
+        list.Add(new INPUT { Type = INPUT_KEYBOARD, U = new InputUnion { ki = new KEYBDINPUT { wVk = VK_CONTROL } } });
+        list.Add(new INPUT { Type = INPUT_KEYBOARD, U = new InputUnion { ki = new KEYBDINPUT { wVk = VK_V } } });
+        list.Add(new INPUT { Type = INPUT_KEYBOARD, U = new InputUnion { ki = new KEYBDINPUT { wVk = VK_V, dwFlags = KEYEVENTF_KEYUP } } });
+        list.Add(new INPUT { Type = INPUT_KEYBOARD, U = new InputUnion { ki = new KEYBDINPUT { wVk = VK_CONTROL, dwFlags = KEYEVENTF_KEYUP } } });
+
+        var inputs = list.ToArray();
         SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<INPUT>());
     }
 

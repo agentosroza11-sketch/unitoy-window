@@ -15,7 +15,6 @@ public sealed partial class HotkeyPickerBox : UserControl
     private string _header = string.Empty;
     private string _hotkey = string.Empty;
     private string _defaultHotkey = string.Empty;
-    private bool _dialogOpen;
 
     public event Action<string>? HotkeyChanged;
 
@@ -29,6 +28,7 @@ public sealed partial class HotkeyPickerBox : UserControl
             {
                 HeaderText.Text = _header;
                 HeaderText.Visibility = string.IsNullOrWhiteSpace(_header) ? Visibility.Collapsed : Visibility.Visible;
+                UpdateAutomationNames();
             }
         }
     }
@@ -42,6 +42,7 @@ public sealed partial class HotkeyPickerBox : UserControl
             if (HotkeyText is not null)
             {
                 HotkeyText.Text = string.IsNullOrWhiteSpace(_hotkey) ? "—" : _hotkey;
+                UpdateAutomationNames();
             }
         }
     }
@@ -76,19 +77,31 @@ public sealed partial class HotkeyPickerBox : UserControl
         AssignButtonText.Visibility = ShowAssignText ? Visibility.Visible : Visibility.Collapsed;
         ToolTipService.SetToolTip(AssignButton, loc["HotkeyPicker.AssignTooltip"]);
         ToolTipService.SetToolTip(DisplayButton, loc["HotkeyPicker.AssignTooltip"]);
-        AutomationProperties.SetName(AssignButton, string.IsNullOrWhiteSpace(_header) ? assignLabel : $"{assignLabel} {_header}");
+        UpdateAutomationNames();
+    }
+
+    private void UpdateAutomationNames()
+    {
+        if (AssignButton is null || DisplayButton is null) return;
+        string assignLabel = App.Services.Localization["HotkeyPicker.AssignBtn"];
+        string fullAssign = string.IsNullOrWhiteSpace(_header) ? assignLabel : $"{assignLabel} {_header}";
+        AutomationProperties.SetName(AssignButton, fullAssign);
+        AutomationProperties.SetName(DisplayButton, string.IsNullOrWhiteSpace(_header)
+            ? (string.IsNullOrWhiteSpace(_hotkey) ? assignLabel : _hotkey)
+            : $"{_header}: {(string.IsNullOrWhiteSpace(_hotkey) ? "—" : _hotkey)}");
     }
 
     private async void AssignButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_dialogOpen || XamlRoot is null) return;
-        _dialogOpen = true;
+        if (XamlRoot is null) return;
+        var mainWin = App.MainWindowInstance;
+        if (mainWin is not null && !mainWin.TryEnterDialog()) return;
         try
         {
             var dialog = new HotkeyPickerDialog(_header, _hotkey, _defaultHotkey)
             {
                 XamlRoot = XamlRoot,
-                RequestedTheme = App.MainWindowInstance?.CurrentRequestedTheme ?? ThemeHelper.ResolveElementTheme(App.Services.Settings.Current.ThemeMode)
+                RequestedTheme = mainWin?.CurrentRequestedTheme ?? ThemeHelper.ResolveElementTheme(App.Services.Settings.Current.ThemeMode)
             };
 
             var result = await dialog.ShowAsync();
@@ -104,7 +117,7 @@ public sealed partial class HotkeyPickerBox : UserControl
         }
         finally
         {
-            _dialogOpen = false;
+            mainWin?.ExitDialog();
         }
     }
 }

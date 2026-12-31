@@ -70,7 +70,8 @@
                             Grid.Row="0"
                             Grid.Column="0"
                             QueryIcon="Find"
-                            TextChanged="FilterBox_TextChanged" />
+                            TextChanged="FilterBox_TextChanged"
+                            AutomationProperties.AutomationId="ClipboardFilterBox" />
                         <StackPanel
                             x:Name="ToolbarButtons"
                             Grid.Row="0"
@@ -86,7 +87,8 @@
                             <Button
                                 x:Name="ClearUnpinnedBtn"
                                 CornerRadius="6"
-                                Click="ClearUnpinnedBtn_Click" />
+                                Click="ClearUnpinnedBtn_Click"
+                                AutomationProperties.AutomationId="ClipboardClearUnpinnedBtn" />
                         </StackPanel>
                     </Grid>
                 </Border>

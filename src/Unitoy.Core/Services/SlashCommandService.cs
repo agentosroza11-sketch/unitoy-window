@@ -11,6 +11,9 @@ public static partial class SlashCommandService
     [GeneratedRegex(@"^(?:localhost(?::\d{1,5})?|(?:[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,15}(?::\d{1,5})?|(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?)(?:/[^\s]*)?$", RegexOptions.Compiled | RegexOptions.IgnoreCase)]
     private static partial Regex BareDomainRegex();
 
+    [GeneratedRegex(@"^(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?(?:/[^\s]*)?$", RegexOptions.Compiled)]
+    private static partial Regex BareIpv4Regex();
+
     public static IReadOnlyList<SlashCommandDefinition> BuiltInCommands { get; } = new List<SlashCommandDefinition>
     {
         // Search
@@ -104,7 +107,10 @@ public static partial class SlashCommandService
                     if (score > 0)
                     {
                         var target = ResolveTarget(cmd, string.Empty);
-                        results.Add(new SlashCommandMatch(cmd, string.Empty, target, IsCompleteCommand: false, Score: score));
+                        // Exact terminal commands (/cmd, /ps) can launch immediately on Enter even without trailing args
+                        bool exactTerminal = cmd.Kind != SlashCommandKind.WebUrl &&
+                            cmd.Trigger.Equals(prefix, StringComparison.OrdinalIgnoreCase);
+                        results.Add(new SlashCommandMatch(cmd, string.Empty, target, IsCompleteCommand: exactTerminal, Score: score));
                     }
                 }
                 return results.OrderByDescending(r => r.Score).ThenBy(r => r.Command.Trigger, StringComparer.OrdinalIgnoreCase).ToList();
@@ -159,9 +165,14 @@ public static partial class SlashCommandService
         if (string.IsNullOrWhiteSpace(queryText))
         {
             // Strip query placeholders when opening the home page directly
-            if (Uri.TryCreate(cmd.UrlTemplate.Replace("{q}", "").Replace("{0}", ""), UriKind.Absolute, out var uri))
+            string stripped = cmd.UrlTemplate
+                .Replace("{q}", "", StringComparison.OrdinalIgnoreCase)
+                .Replace("{0}", "", StringComparison.Ordinal);
+            if (Uri.TryCreate(stripped, UriKind.Absolute, out var uri))
             {
-                return $"{uri.Scheme}://{uri.Authority}{(uri.AbsolutePath == "/search" || uri.AbsolutePath == "/results" ? "/" : uri.AbsolutePath)}";
+                string path = uri.AbsolutePath.TrimEnd('/');
+                string cleanPath = path is "/search" or "/results" ? "/" : uri.AbsolutePath;
+                return $"{uri.Scheme}://{uri.Authority}{cleanPath}";
             }
             return cmd.UrlTemplate;
         }
@@ -197,7 +208,7 @@ public static partial class SlashCommandService
         if (BareDomainRegex().IsMatch(q))
         {
             string scheme = q.StartsWith("localhost", StringComparison.OrdinalIgnoreCase) ||
-                            char.IsDigit(q[0])
+                            BareIpv4Regex().IsMatch(q)
                 ? "http://"
                 : "https://";
 

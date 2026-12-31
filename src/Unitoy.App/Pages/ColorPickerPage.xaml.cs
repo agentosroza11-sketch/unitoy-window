@@ -51,13 +51,15 @@ public sealed partial class ColorPickerPage : Page
     private void Render()
     {
         var loc = App.Services.Localization;
+        var activeHotkey = App.Services.Settings.Current.ColorPicker.Hotkey;
         PageTitle.Text = loc["Nav.ColorPicker"];
         PageDesc.Text = loc["Tool.ColorPicker.Desc"];
         ActionsSectionTitle.Text = loc["ColorPicker.ActionsSection"];
+        ShadesSectionTitle.Text = loc["ColorPicker.ShadesSection"];
         FormatsSectionTitle.Text = loc["ColorPicker.FormatsSection"];
-        PickNowBtn.Content = loc["ColorPicker.PickNow"];
+        PickNowBtn.Content = ReplaceParentheticalHotkey(loc["ColorPicker.PickNow"], activeHotkey);
         ActionCol1.Header = loc["Common.GlobalHotkey"];
-        ActionCol1.Hotkey = App.Services.Settings.Current.ColorPicker.Hotkey;
+        ActionCol1.Hotkey = activeHotkey;
         CurrentColorLabel.Text = $"{loc["ColorPicker.CurrentColor"]}: {_current.Hex}";
         RecentColorsLabel.Text = loc["ColorPicker.RecentColors"];
 
@@ -68,11 +70,18 @@ public sealed partial class ColorPickerPage : Page
         {
             var btn = new Button
             {
-                Width = 34,
-                Height = 28,
-                Padding = new Thickness(0),
+                Width = 36,
+                Height = 30,
+                Padding = new Thickness(2),
                 CornerRadius = new CornerRadius(6),
-                Background = ThemeHelper.BrushFromHex(shade, Colors.Gray)
+                Background = new SolidColorBrush(Colors.Transparent),
+                Content = new Border
+                {
+                    CornerRadius = new CornerRadius(4),
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    VerticalAlignment = VerticalAlignment.Stretch,
+                    Background = ThemeHelper.BrushFromHex(shade, Colors.Gray)
+                }
             };
             ToolTipService.SetToolTip(btn, shade);
             AutomationProperties.SetName(btn, shade);
@@ -100,11 +109,18 @@ public sealed partial class ColorPickerPage : Page
         {
             var swatchBtn = new Button
             {
-                Width = 36,
-                Height = 36,
-                Padding = new Thickness(0),
+                Width = 38,
+                Height = 38,
+                Padding = new Thickness(2),
                 CornerRadius = new CornerRadius(8),
-                Background = ThemeHelper.BrushFromHex(hex, Colors.Gray)
+                Background = new SolidColorBrush(Colors.Transparent),
+                Content = new Border
+                {
+                    CornerRadius = new CornerRadius(6),
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    VerticalAlignment = VerticalAlignment.Stretch,
+                    Background = ThemeHelper.BrushFromHex(hex, Colors.Gray)
+                }
             };
             ToolTipService.SetToolTip(swatchBtn, hex);
             AutomationProperties.SetName(swatchBtn, hex);
@@ -166,6 +182,7 @@ public sealed partial class ColorPickerPage : Page
             var pkg = new DataPackage();
             pkg.SetText(text);
             Clipboard.SetContent(pkg);
+            Clipboard.Flush();
             CopyInfoBar.Title = $"{App.Services.Localization["ColorPicker.Copied"]} ({text})";
             CopyInfoBar.IsOpen = true;
         }
@@ -173,6 +190,14 @@ public sealed partial class ColorPickerPage : Page
         {
             // Ignore transient clipboard lock
         }
+    }
+
+    private static string ReplaceParentheticalHotkey(string text, string hotkey)
+    {
+        if (string.IsNullOrWhiteSpace(hotkey)) return text;
+        int open = text.LastIndexOf('(');
+        int close = text.LastIndexOf(')');
+        return open >= 0 && close > open ? $"{text[..open]}({hotkey}){text[(close + 1)..]}" : text;
     }
 
     private void PickNowBtn_Click(object sender, RoutedEventArgs e)

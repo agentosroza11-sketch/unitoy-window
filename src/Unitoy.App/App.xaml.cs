@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.Windows.AppLifecycle;
 using Unitoy.App.Services;
@@ -28,6 +29,8 @@ public partial class App : Application
         Services.Localization.LanguageChanged += _ => ShellIntegration.Apply();
     }
 
+    private static readonly Dictionary<object, Style> BaseTextStyles = new();
+
     public static void ApplyTypographyResources(AppSettings settings)
     {
         settings.NormalizeTypography();
@@ -35,19 +38,60 @@ public partial class App : Application
         var monoFamily = new FontFamily(settings.BuildMonoFontFamilyString());
         var res = Current.Resources;
 
+        double bodySize = settings.BaseFontSize;
+        double bodyLh = settings.GetComputedLineHeight(bodySize);
+        double captionSize = Math.Max(9.0, bodySize - 1.0);
+        double captionLh = settings.GetComputedLineHeight(captionSize);
+        double sectionSize = bodySize + 2.0;
+        double sectionLh = settings.GetComputedLineHeight(sectionSize);
+        double pageSize = bodySize + 7.0;
+        double pageLh = settings.GetComputedLineHeight(pageSize);
+
         res["ContentControlThemeFontFamily"] = fontFamily;
         res["AppDefaultFontFamily"] = fontFamily;
         res["UnitoyFontFamily"] = fontFamily;
         res["AppMonoFontFamily"] = monoFamily;
-        res["ControlContentThemeFontSize"] = settings.BaseFontSize;
-        res["AppBodyFontSize"] = settings.BaseFontSize;
-        res["AppBodyLineHeight"] = settings.GetComputedLineHeight();
-        res["AppCaptionFontSize"] = Math.Max(9.0, settings.BaseFontSize - 1.0);
-        res["AppCaptionLineHeight"] = settings.GetComputedLineHeight(Math.Max(9.0, settings.BaseFontSize - 1.0));
-        res["AppSectionTitleFontSize"] = settings.BaseFontSize + 2.0;
-        res["AppSectionTitleLineHeight"] = settings.GetComputedLineHeight(settings.BaseFontSize + 2.0);
-        res["AppPageTitleFontSize"] = settings.BaseFontSize + 7.0;
-        res["AppPageTitleLineHeight"] = settings.GetComputedLineHeight(settings.BaseFontSize + 7.0);
+        res["ControlContentThemeFontSize"] = bodySize;
+        res["AppBodyFontSize"] = bodySize;
+        res["AppBodyLineHeight"] = bodyLh;
+        res["AppCaptionFontSize"] = captionSize;
+        res["AppCaptionLineHeight"] = captionLh;
+        res["AppSectionTitleFontSize"] = sectionSize;
+        res["AppSectionTitleLineHeight"] = sectionLh;
+        res["AppPageTitleFontSize"] = pageSize;
+        res["AppPageTitleLineHeight"] = pageLh;
+
+        UpdateTextStyle(res, typeof(TextBlock), fontFamily, bodySize, bodyLh);
+        UpdateTextStyle(res, "AppPageTitleStyle", fontFamily, pageSize, pageLh);
+        UpdateTextStyle(res, "AppSubtitleStyle", fontFamily, bodySize, bodyLh);
+        UpdateTextStyle(res, "AppSectionTitleStyle", fontFamily, sectionSize, sectionLh);
+        UpdateTextStyle(res, "AppFieldLabelStyle", fontFamily, bodySize, bodyLh);
+        UpdateTextStyle(res, "AppCaptionStyle", fontFamily, captionSize, captionLh);
+        UpdateTextStyle(res, "UnitoyCaptionTextStyle", fontFamily, captionSize, captionLh);
+        UpdateTextStyle(res, "AppMonoStyle", monoFamily, bodySize, bodyLh);
+    }
+
+    private static void UpdateTextStyle(ResourceDictionary res, object key, FontFamily font, double size, double lineHeight)
+    {
+        if (!BaseTextStyles.TryGetValue(key, out var baseStyle))
+        {
+            if (res.TryGetValue(key, out var existing) && existing is Style s)
+            {
+                BaseTextStyles[key] = s;
+                baseStyle = s;
+            }
+            else
+            {
+                return;
+            }
+        }
+
+        var updated = new Style(typeof(TextBlock)) { BasedOn = baseStyle };
+        updated.Setters.Add(new Setter(Microsoft.UI.Xaml.Controls.TextBlock.FontFamilyProperty, font));
+        updated.Setters.Add(new Setter(Microsoft.UI.Xaml.Controls.TextBlock.FontSizeProperty, size));
+        updated.Setters.Add(new Setter(Microsoft.UI.Xaml.Controls.TextBlock.LineHeightProperty, lineHeight));
+        updated.Setters.Add(new Setter(Microsoft.UI.Xaml.Controls.TextBlock.LineStackingStrategyProperty, LineStackingStrategy.MaxHeight));
+        res[key] = updated;
     }
 
     internal static void LogCrash(string source, Exception? ex)
@@ -77,7 +121,7 @@ public partial class App : Application
             {
                 bool ok = HostsFileService.WriteFromStagedFile(
                     startup.WriteHostsFile,
-                    createBackup: Services.Settings.Current.HostsEditor.AutoBackupOnSave);
+                    createBackup: !startup.SkipHostsBackup && Services.Settings.Current.HostsEditor.AutoBackupOnSave);
                 code = ok ? 0 : 1;
             }
             catch

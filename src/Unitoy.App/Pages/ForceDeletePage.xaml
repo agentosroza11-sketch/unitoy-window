@@ -13,6 +13,9 @@
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
                         <Setter Target="PageScrollViewer.Padding" Value="24,16,24,24" />
+                        <Setter Target="QueueActionButtons.(Grid.Row)" Value="0" />
+                        <Setter Target="QueueActionButtons.(Grid.Column)" Value="1" />
+                        <Setter Target="QueueActionButtons.HorizontalAlignment" Value="Right" />
                     </VisualState.Setters>
                 </VisualState>
                 <VisualState x:Name="CompactState">
@@ -21,6 +24,9 @@
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
                         <Setter Target="PageScrollViewer.Padding" Value="12,12,12,16" />
+                        <Setter Target="QueueActionButtons.(Grid.Row)" Value="1" />
+                        <Setter Target="QueueActionButtons.(Grid.Column)" Value="0" />
+                        <Setter Target="QueueActionButtons.HorizontalAlignment" Value="Left" />
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
@@ -49,7 +55,8 @@
                                 OffContent=""
                                 MinWidth="0"
                                 VerticalAlignment="Center"
-                                Toggled="EnabledToggle_Toggled" />
+                                Toggled="EnabledToggle_Toggled"
+                                AutomationProperties.AutomationId="ForceDeleteEnabledToggle" />
                         </Grid>
 
                         <!-- Borderless Subtle How-To Strip inside card -->
@@ -68,12 +75,12 @@
                 <!-- Queue & Action Footer Card -->
                 <Border Style="{StaticResource AppSurfaceStyle}">
                     <StackPanel Spacing="12">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                            <TextBlock x:Name="QueueSectionTitle" Style="{StaticResource AppSectionTitleStyle}" VerticalAlignment="Center" />
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <Button x:Name="AddFilesBtn" CornerRadius="6" Click="AddFilesBtn_Click" />
-                                <Button x:Name="AddFolderBtn" CornerRadius="6" Click="AddFolderBtn_Click" />
-                                <Button x:Name="ClearBtn" CornerRadius="6" Click="ClearBtn_Click" />
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="8">
+                            <TextBlock x:Name="QueueSectionTitle" Grid.Row="0" Grid.Column="0" Style="{StaticResource AppSectionTitleStyle}" VerticalAlignment="Center" />
+                            <StackPanel x:Name="QueueActionButtons" Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <Button x:Name="AddFilesBtn" CornerRadius="6" Click="AddFilesBtn_Click" AutomationProperties.AutomationId="ForceDeleteAddFilesBtn" />
+                                <Button x:Name="AddFolderBtn" CornerRadius="6" Click="AddFolderBtn_Click" AutomationProperties.AutomationId="ForceDeleteAddFolderBtn" />
+                                <Button x:Name="ClearBtn" CornerRadius="6" Click="ClearBtn_Click" AutomationProperties.AutomationId="ForceDeleteClearBtn" />
                             </StackPanel>
                         </Grid>
 

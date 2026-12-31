@@ -8,11 +8,23 @@ namespace Unitoy.App.Pages;
 
 public sealed partial class ClipboardManagerPage : Page
 {
+    private bool _isCompactWidth;
+
     public ClipboardManagerPage()
     {
         InitializeComponent();
+        SizeChanged += (_, e) =>
+        {
+            bool compact = e.NewSize.Width < 600;
+            if (compact != _isCompactWidth)
+            {
+                _isCompactWidth = compact;
+                Refresh();
+            }
+        };
         Loaded += (_, _) =>
         {
+            _isCompactWidth = ActualWidth > 0 && ActualWidth < 600;
             Refresh();
             App.Services.ClipboardStore.HistoryChanged -= OnHistoryChanged;
             App.Services.ClipboardStore.HistoryChanged += OnHistoryChanged;
@@ -36,13 +48,16 @@ public sealed partial class ClipboardManagerPage : Page
     private void Refresh()
     {
         var loc = App.Services.Localization;
+        var activeHotkey = App.Services.Settings.Current.ClipboardManager.Hotkey;
         PageTitle.Text = loc["Nav.ClipboardManager"];
         PageDesc.Text = loc["Tool.ClipboardManager.Desc"];
         HotkeyPicker.Header = loc["Common.GlobalHotkey"];
-        HotkeyPicker.Hotkey = App.Services.Settings.Current.ClipboardManager.Hotkey;
+        HotkeyPicker.Hotkey = activeHotkey;
         FilterBox.PlaceholderText = loc["Clipboard.SearchPlaceholder"];
-        OpenPopupBtn.Content = loc["Clipboard.OpenPopup"];
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(FilterBox, loc["Clipboard.SearchPlaceholder"]);
+        OpenPopupBtn.Content = ReplaceParentheticalHotkey(loc["Clipboard.OpenPopup"], activeHotkey);
         ClearUnpinnedBtn.Content = loc["Clipboard.ClearUnpinned"];
+        ToolbarButtons.Orientation = _isCompactWidth ? Orientation.Vertical : Orientation.Horizontal;
 
         var items = App.Services.ClipboardStore.GetItems(FilterBox.Text);
         HistoryListPanel.Children.Clear();
@@ -67,9 +82,17 @@ public sealed partial class ClipboardManagerPage : Page
                 Padding = new Thickness(12, 10, 12, 10)
             };
 
-            var grid = new Grid { ColumnSpacing = 12 };
+            var grid = new Grid { ColumnSpacing = 12, RowSpacing = 8 };
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            if (!_isCompactWidth)
+            {
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            }
+            else
+            {
+                grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            }
 
             var textStack = new StackPanel { Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
             textStack.Children.Add(new TextBlock
@@ -94,6 +117,7 @@ public sealed partial class ClipboardManagerPage : Page
                     var pkg = new DataPackage();
                     pkg.SetText(PlainTextNormalizer.Normalize(item.Content, App.Services.Settings.Current.ClipboardManager.NormalizeKhmerWhitespace));
                     Clipboard.SetContent(pkg);
+                    Clipboard.Flush();
                 }
                 catch
                 {
@@ -105,13 +129,21 @@ public sealed partial class ClipboardManagerPage : Page
             pinBtn.Click += (_, _) => App.Services.ClipboardStore.TogglePin(item.Id);
 
             var delBtn = new Button { Content = "✕", Width = 32, CornerRadius = new CornerRadius(6) };
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(delBtn, loc["Settings.Close"]);
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(delBtn, loc["Common.Delete"]);
             delBtn.Click += (_, _) => App.Services.ClipboardStore.Remove(item.Id);
 
             btns.Children.Add(copyBtn);
             btns.Children.Add(pinBtn);
             btns.Children.Add(delBtn);
-            Grid.SetColumn(btns, 1);
+            if (_isCompactWidth)
+            {
+                Grid.SetRow(btns, 1);
+                Grid.SetColumn(btns, 0);
+            }
+            else
+            {
+                Grid.SetColumn(btns, 1);
+            }
 
             grid.Children.Add(textStack);
             grid.Children.Add(btns);
@@ -129,5 +161,13 @@ public sealed partial class ClipboardManagerPage : Page
         App.Services.Settings.Current.ClipboardManager.Hotkey = hotkey;
         App.Services.Settings.Save();
         App.Services.NotifyHotkeysChanged();
+    }
+
+    private static string ReplaceParentheticalHotkey(string text, string hotkey)
+    {
+        if (string.IsNullOrWhiteSpace(hotkey)) return text;
+        int open = text.LastIndexOf('(');
+        int close = text.LastIndexOf(')');
+        return open >= 0 && close > open ? $"{text[..open]}({hotkey}){text[(close + 1)..]}" : text;
     }
 }

@@ -20,6 +20,9 @@
                         <Setter Target="TitleSubtitleText.Visibility" Value="Visible" />
                         <Setter Target="SecondaryHintsPanel.Visibility" Value="Visible" />
                         <Setter Target="ShellCommandBar.DefaultLabelPosition" Value="Right" />
+                        <Setter Target="RefreshTopButton.LabelPosition" Value="Default" />
+                        <Setter Target="LangToggleButton.LabelPosition" Value="Default" />
+                        <Setter Target="ThemeToggleButton.LabelPosition" Value="Default" />
                     </VisualState.Setters>
                 </VisualState>
                 <VisualState x:Name="MediumState">
@@ -30,6 +33,9 @@
                         <Setter Target="TitleSubtitleText.Visibility" Value="Collapsed" />
                         <Setter Target="SecondaryHintsPanel.Visibility" Value="Visible" />
                         <Setter Target="ShellCommandBar.DefaultLabelPosition" Value="Collapsed" />
+                        <Setter Target="RefreshTopButton.LabelPosition" Value="Collapsed" />
+                        <Setter Target="LangToggleButton.LabelPosition" Value="Collapsed" />
+                        <Setter Target="ThemeToggleButton.LabelPosition" Value="Collapsed" />
                     </VisualState.Setters>
                 </VisualState>
                 <VisualState x:Name="CompactState">
@@ -40,6 +46,9 @@
                         <Setter Target="TitleSubtitleText.Visibility" Value="Collapsed" />
                         <Setter Target="SecondaryHintsPanel.Visibility" Value="Collapsed" />
                         <Setter Target="ShellCommandBar.DefaultLabelPosition" Value="Collapsed" />
+                        <Setter Target="RefreshTopButton.LabelPosition" Value="Collapsed" />
+                        <Setter Target="LangToggleButton.LabelPosition" Value="Collapsed" />
+                        <Setter Target="ThemeToggleButton.LabelPosition" Value="Collapsed" />
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
@@ -141,7 +150,7 @@
             x:Name="MainNavView"
             Grid.Row="1"
             PaneDisplayMode="Auto"
-            CompactModeThresholdWidth="640"
+            CompactModeThresholdWidth="0"
             ExpandedModeThresholdWidth="1008"
             IsBackButtonVisible="Collapsed"
             IsSettingsVisible="False"
@@ -301,7 +310,7 @@
 
                         <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
                             <Border Style="{StaticResource AppKeycapStyle}">
-                                <TextBlock Text="Ctrl+1..9" FontFamily="{StaticResource AppMonoFontFamily}" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
+                                <TextBlock Text="Ctrl+1..0" FontFamily="{StaticResource AppMonoFontFamily}" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
                             </Border>
                             <TextBlock x:Name="HintTabsText" Text="Switch Views" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
                         </StackPanel>

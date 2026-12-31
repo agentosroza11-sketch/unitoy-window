@@ -21,7 +21,8 @@ public sealed class FlowLauncherEngine
     {
         var cfg = App.Services.Settings.Current.FlowLauncher;
         var results = new List<LauncherItem>();
-        var q = rawQuery?.Trim() ?? string.Empty;
+        var rawStart = rawQuery?.TrimStart() ?? string.Empty;
+        var q = rawStart.TrimEnd();
 
         if (cfg.EnableCalculatorProvider && CalculatorService.TryEvaluate(q, out var calcRes, out var calcExp))
         {
@@ -37,6 +38,7 @@ public sealed class FlowLauncherEngine
                         var pkg = new DataPackage();
                         pkg.SetText(calcRes);
                         Clipboard.SetContent(pkg);
+                        Clipboard.Flush();
                     }
                     catch
                     {
@@ -48,7 +50,7 @@ public sealed class FlowLauncherEngine
 
         if (cfg.EnableWebSearchProvider && !string.IsNullOrEmpty(q))
         {
-            TryAddSlashCommandsAndUrls(q, cfg.CustomSlashCommands, results);
+            TryAddSlashCommandsAndUrls(rawStart, q, cfg.CustomSlashCommands, results);
         }
 
         // If user is actively typing a /slash command, focus the results purely on slash commands
@@ -101,12 +103,13 @@ public sealed class FlowLauncherEngine
     }
 
     private static void TryAddSlashCommandsAndUrls(
+        string rawStart,
         string q,
         IReadOnlyList<CustomSlashCommand> customCommands,
         List<LauncherItem> results)
     {
         var loc = App.Services.Localization;
-        var matches = SlashCommandService.Match(q, customCommands);
+        var matches = SlashCommandService.Match(rawStart, customCommands);
 
         foreach (var match in matches)
         {
@@ -182,7 +185,13 @@ public sealed class FlowLauncherEngine
 
         if (cmd.Kind == SlashCommandKind.PowerShell)
         {
-            LaunchTerminal("powershell.exe", string.IsNullOrWhiteSpace(match.QueryText) ? string.Empty : $"-NoExit -Command {match.QueryText}");
+            string psArgs = string.Empty;
+            if (!string.IsNullOrWhiteSpace(match.QueryText))
+            {
+                string encoded = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(match.QueryText));
+                psArgs = $"-NoExit -EncodedCommand {encoded}";
+            }
+            LaunchTerminal("powershell.exe", psArgs);
             return;
         }
 
@@ -279,6 +288,10 @@ public sealed class FlowLauncherEngine
 
     private static void TryAddFileOrFolder(string q, List<LauncherItem> results)
     {
+        // Avoid synchronous UNC network path probing on the UI thread (can block 10-30s on unreachable shares)
+        if (q.StartsWith(@"\\", StringComparison.Ordinal) || q.StartsWith("//", StringComparison.Ordinal))
+            return;
+
         var expanded = q.StartsWith('~')
             ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), q[1..].TrimStart('\\', '/'))
             : q;
@@ -373,11 +386,16 @@ public sealed class FlowLauncherEngine
 
         var list = new List<(string Name, string Path)>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var options = new EnumerationOptions
+        {
+            RecurseSubdirectories = true,
+            IgnoreInaccessible = true
+        };
         foreach (var root in dirs.Where(d => !string.IsNullOrEmpty(d) && Directory.Exists(d)))
         {
             try
             {
-                foreach (var file in Directory.EnumerateFiles(root, "*.lnk", SearchOption.AllDirectories))
+                foreach (var file in Directory.EnumerateFiles(root, "*.lnk", options))
                 {
                     var name = Path.GetFileNameWithoutExtension(file);
                     if (!string.IsNullOrWhiteSpace(name) && seen.Add(name))

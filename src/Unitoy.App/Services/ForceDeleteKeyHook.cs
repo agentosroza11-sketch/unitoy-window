@@ -11,7 +11,9 @@ public sealed class ForceDeleteKeyHook : IDisposable
 {
     private const int WH_KEYBOARD_LL = 13;
     private const int WM_KEYDOWN = 0x0100;
+    private const int WM_KEYUP = 0x0101;
     private const int WM_SYSKEYDOWN = 0x0104;
+    private const int WM_SYSKEYUP = 0x0105;
     private const int VK_DELETE = 0x2E;
     private const int VK_CONTROL = 0x11;
     private const int VK_SHIFT = 0x10;
@@ -43,6 +45,7 @@ public sealed class ForceDeleteKeyHook : IDisposable
     private readonly HookProc _proc;
     private readonly Func<bool> _isEnabled;
     private nint _hook;
+    private bool _deleteDown;
 
     /// <summary>Raised with the Explorer window handle when Ctrl+Shift+Delete is pressed.</summary>
     public event Action<nint>? Triggered;
@@ -56,18 +59,31 @@ public sealed class ForceDeleteKeyHook : IDisposable
 
     private nint Callback(int nCode, nint wParam, nint lParam)
     {
-        if (nCode >= 0 && (wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN))
+        if (nCode >= 0)
         {
             int vk = Marshal.ReadInt32(lParam);
-            if (vk == VK_DELETE &&
-                IsDown(VK_CONTROL) && IsDown(VK_SHIFT) && !IsDown(VK_MENU) &&
-                _isEnabled())
+            if (vk == VK_DELETE)
             {
-                nint fg = GetForegroundWindow();
-                if (IsExplorerWindow(fg))
+                if (wParam == WM_KEYUP || wParam == WM_SYSKEYUP)
                 {
-                    Triggered?.Invoke(fg);
-                    return 1; // swallow so Explorer does not also process the key
+                    _deleteDown = false;
+                }
+                else if (wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN)
+                {
+                    if (IsDown(VK_CONTROL) && IsDown(VK_SHIFT) && !IsDown(VK_MENU) && _isEnabled())
+                    {
+                        nint fg = GetForegroundWindow();
+                        if (IsExplorerWindow(fg))
+                        {
+                            // Ignore OS key-repeat while Ctrl+Shift+Delete is held down
+                            if (!_deleteDown)
+                            {
+                                _deleteDown = true;
+                                Triggered?.Invoke(fg);
+                            }
+                            return 1; // swallow so Explorer does not also process the key
+                        }
+                    }
                 }
             }
         }

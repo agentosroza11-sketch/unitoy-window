@@ -35,6 +35,10 @@ public sealed class MouseOverlayWindow : IDisposable
 
     private const int SW_HIDE = 0;
     private const int SW_SHOWNOACTIVATE = 4;
+    private static readonly nint HWND_TOPMOST = new(-1);
+    private const uint SWP_NOMOVE = 0x0002;
+    private const uint SWP_NOSIZE = 0x0001;
+    private const uint SWP_NOACTIVATE = 0x0010;
     private const uint ULW_ALPHA = 0x00000002;
     private const byte AC_SRC_OVER = 0x00;
     private const byte AC_SRC_ALPHA = 0x01;
@@ -119,6 +123,9 @@ public sealed class MouseOverlayWindow : IDisposable
     [DllImport("user32.dll")]
     private static extern bool ShowWindow(nint hWnd, int nCmdShow);
 
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool SetWindowPos(nint hWnd, nint hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
+
     [DllImport("user32.dll")]
     private static extern int GetSystemMetrics(int nIndex);
 
@@ -181,8 +188,10 @@ public sealed class MouseOverlayWindow : IDisposable
                 hInstance = hInstance,
                 lpszClassName = ClassName
             };
-            RegisterClassExW(ref wc);
-            _classRegistered = true;
+            if (RegisterClassExW(ref wc) != 0 || Marshal.GetLastWin32Error() == 1410 /* ERROR_CLASS_ALREADY_EXISTS */)
+            {
+                _classRegistered = true;
+            }
         }
 
         _hwnd = CreateWindowExW(
@@ -216,6 +225,11 @@ public sealed class MouseOverlayWindow : IDisposable
         try
         {
             _memDc = CreateCompatibleDC(screenDc);
+            if (_memDc == 0)
+            {
+                ReleaseSurface();
+                return false;
+            }
             var bmi = new BITMAPINFOHEADER
             {
                 biSize = (uint)Marshal.SizeOf<BITMAPINFOHEADER>(),
@@ -459,6 +473,7 @@ public sealed class MouseOverlayWindow : IDisposable
         if (!_visible)
         {
             ShowWindow(_hwnd, SW_SHOWNOACTIVATE);
+            SetWindowPos(_hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
             _visible = true;
         }
     }

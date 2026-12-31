@@ -4,7 +4,7 @@ namespace Unitoy.Core.Services;
 
 public sealed class LocalizationService
 {
-    private AppLanguage _language = AppLanguage.Khmer;
+    private volatile AppLanguage _language = AppLanguage.Khmer;
 
     public AppLanguage CurrentLanguage
     {
@@ -23,6 +23,7 @@ public sealed class LocalizationService
 
     public string Get(string key)
     {
+        if (string.IsNullOrEmpty(key)) return string.Empty;
         var map = _language == AppLanguage.Khmer ? KhmerStrings : EnglishStrings;
         if (map.TryGetValue(key, out var val))
         {
@@ -398,7 +399,22 @@ public sealed class LocalizationService
         ["ForceDelete.QueueSection"] = "បញ្ជីឯកសារ និងថត",
         ["ForceDelete.SettingsSection"] = "ការកំណត់ និងរបៀបប្រើ",
         ["Hosts.AddEditSection"] = "បន្ថែម ឬកែសម្រួលធាតុ Host",
-        ["Hosts.EntriesSection"] = "បញ្ជីឯកសារ Hosts"
+        ["Hosts.EntriesSection"] = "បញ្ជីឯកសារ Hosts",
+        ["Common.Delete"] = "លុប",
+        ["Common.Remove"] = "ដកចេញ",
+        ["ColorPicker.ShadesSection"] = "កម្រិតស្រាល និងងងឹត",
+        ["Settings.TypographySummary"] = "មេ៖ {0} • ខ្មែរ៖ {1} • ទំហំ៖ {2:0.#} • គម្លាតបន្ទាត់៖ {3:0.##} ({4:0.##}px)",
+        ["Settings.AboutToolsList"] = "ឧបករណ៍ជ្រើសពណ៌ · កែទំហំរូបភាព · គ្រប់គ្រង Clipboard · យូនីឡាញឈើ · អូតូខ្លីក · លុបដោយបង្ខំ · ឧបករណ៍កណ្តុរ · រៀបចំបង្អួចរហ័ស · កែសម្រួលឯកសារ Hosts",
+        ["Shortcuts.HideHintsBar"] = "បង្ហាញ ឬលាក់របារផ្លូវកាត់ខាងក្រោម",
+        ["Shortcuts.RecordMacro"] = "ថតការចុចម៉ាក្រូ (អូតូខ្លីក)",
+        ["Shortcuts.PlayMacro"] = "ចាក់ការចុចម៉ាក្រូ (អូតូខ្លីក)",
+        ["Shortcuts.AutoClickerToggle"] = "ចាប់ផ្តើម / បញ្ឈប់ អូតូខ្លីក",
+        ["Shortcuts.FindMyMouseKey"] = "ចុច Left Ctrl ២ដង",
+        ["Launcher.Cat.AI"] = "AI",
+        ["Launcher.Cat.Translate"] = "បកប្រែ",
+        ["Launcher.Cat.Dev"] = "អ្នកអភិវឌ្ឍន៍",
+        ["Launcher.Cat.Terminal"] = "ធើមីណាល់",
+        ["Mouse.InvalidHex"] = "កូដពណ៌ HEX មិនត្រឹមត្រូវ (ឧ. #FF4D4F)"
     };
 
     public static IReadOnlyDictionary<string, string> EnglishStrings { get; } = new Dictionary<string, string>
@@ -768,6 +784,21 @@ public sealed class LocalizationService
         ["ForceDelete.QueueSection"] = "Queued Files & Folders",
         ["ForceDelete.SettingsSection"] = "Settings & Usage",
         ["Hosts.AddEditSection"] = "Add or Edit Host Entry",
-        ["Hosts.EntriesSection"] = "Hosts Entries"
+        ["Hosts.EntriesSection"] = "Hosts Entries",
+        ["Common.Delete"] = "Delete",
+        ["Common.Remove"] = "Remove",
+        ["ColorPicker.ShadesSection"] = "Shades",
+        ["Settings.TypographySummary"] = "Primary: {0} • Khmer: {1} • Size: {2:0.#} • Line Height: {3:0.##} ({4:0.##}px)",
+        ["Settings.AboutToolsList"] = "Color Picker · Image Resizer · Clipboard Manager · UniLauncher · AutoClicker · Force Delete · Mouse Utilities · Quick Window Snap · Hosts File Editor",
+        ["Shortcuts.HideHintsBar"] = "Toggle Shortcut Hints Bar",
+        ["Shortcuts.RecordMacro"] = "Record Click Macro (AutoClicker)",
+        ["Shortcuts.PlayMacro"] = "Play Click Macro (AutoClicker)",
+        ["Shortcuts.AutoClickerToggle"] = "Start / Stop AutoClicker",
+        ["Shortcuts.FindMyMouseKey"] = "2× Left Ctrl",
+        ["Launcher.Cat.AI"] = "AI",
+        ["Launcher.Cat.Translate"] = "Translate",
+        ["Launcher.Cat.Dev"] = "Dev",
+        ["Launcher.Cat.Terminal"] = "Terminal",
+        ["Mouse.InvalidHex"] = "Invalid HEX color (e.g. #FF4D4F)"
     };
 }

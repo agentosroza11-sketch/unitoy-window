@@ -49,7 +49,13 @@ public sealed class ClipboardHistoryStore
                 if (loaded is not null)
                 {
                     _items.Clear();
-                    _items.AddRange(loaded);
+                    foreach (var item in loaded)
+                    {
+                        if (item is null || string.IsNullOrEmpty(item.Content)) continue;
+                        if (string.IsNullOrWhiteSpace(item.Id)) item.Id = Guid.NewGuid().ToString("N");
+                        item.SourceApp ??= string.Empty;
+                        _items.Add(item);
+                    }
                 }
             }
             catch
@@ -121,9 +127,10 @@ public sealed class ClipboardHistoryStore
 
     private void Trim(int maxItems)
     {
+        int limit = Math.Max(1, maxItems);
         var unpinned = _items.Where(i => !i.IsPinned).OrderByDescending(i => i.CapturedAt).ToList();
-        if (unpinned.Count <= maxItems) return;
-        foreach (var old in unpinned.Skip(maxItems))
+        if (unpinned.Count <= limit) return;
+        foreach (var old in unpinned.Skip(limit))
         {
             _items.Remove(old);
         }

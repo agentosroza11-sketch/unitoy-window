@@ -96,6 +96,9 @@
                     <TextBlock x:Name="PageDesc" Style="{StaticResource AppSubtitleStyle}" />
                 </StackPanel>
 
+                <!-- Feedback InfoBar -->
+                <InfoBar x:Name="ValidationInfoBar" IsOpen="False" Severity="Warning" IsClosable="True" />
+
                 <!-- Master Toggle Settings Row -->
                 <Border Style="{StaticResource AppSettingsRowStyle}">
                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
@@ -108,7 +111,8 @@
                             OffContent=""
                             MinWidth="0"
                             VerticalAlignment="Center"
-                            Toggled="Settings_Changed" />
+                            Toggled="Settings_Changed"
+                            AutomationProperties.AutomationId="MouseMasterEnabledToggle" />
                     </Grid>
                 </Border>
 
@@ -125,7 +129,8 @@
                                 Grid.Column="1"
                                 Style="{StaticResource AccentButtonStyle}"
                                 VerticalAlignment="Center"
-                                Click="TestSpotlightBtn_Click" />
+                                Click="TestSpotlightBtn_Click"
+                                AutomationProperties.AutomationId="MouseTestSpotlightBtn" />
                         </Grid>
                     </Expander.Header>
                     <StackPanel Spacing="12">
@@ -151,15 +156,16 @@
                                 Grid.Column="1"
                                 CornerRadius="6"
                                 VerticalAlignment="Center"
-                                Click="ToggleHighlightBtn_Click" />
+                                Click="ToggleHighlightBtn_Click"
+                                AutomationProperties.AutomationId="MouseToggleHighlightBtn" />
                         </Grid>
                     </Expander.Header>
                     <StackPanel Spacing="12">
-                        <ToggleSwitch x:Name="HighlightEnabledToggle" Toggled="Settings_Changed" />
+                        <ToggleSwitch x:Name="HighlightEnabledToggle" Toggled="Settings_Changed" AutomationProperties.AutomationId="MouseHighlightEnabledToggle" />
                         <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="10">
                             <controls:HotkeyPickerBox x:Name="HlCol0" Grid.Row="0" Grid.Column="0" DefaultHotkey="Win+Shift+H" HotkeyChanged="HighlightHotkey_Changed" />
-                            <TextBox x:Name="HlCol1" Grid.Row="0" Grid.Column="1" LostFocus="ColorBox_LostFocus" />
-                            <TextBox x:Name="HlCol2" Grid.Row="0" Grid.Column="2" LostFocus="ColorBox_LostFocus" />
+                            <TextBox x:Name="HlCol1" Grid.Row="0" Grid.Column="1" LostFocus="ColorBox_LostFocus" KeyDown="ColorBox_KeyDown" AutomationProperties.AutomationId="MouseLeftColorBox" />
+                            <TextBox x:Name="HlCol2" Grid.Row="0" Grid.Column="2" LostFocus="ColorBox_LostFocus" KeyDown="ColorBox_KeyDown" AutomationProperties.AutomationId="MouseRightColorBox" />
                         </Grid>
                         <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="10">
                             <Slider x:Name="HlSliderCol0" Grid.Row="0" Grid.Column="0" Minimum="12" Maximum="60" StepFrequency="2" ValueChanged="Slider_Changed" />
@@ -181,14 +187,15 @@
                                 Grid.Column="1"
                                 CornerRadius="6"
                                 VerticalAlignment="Center"
-                                Click="ToggleCrosshairsBtn_Click" />
+                                Click="ToggleCrosshairsBtn_Click"
+                                AutomationProperties.AutomationId="MouseToggleCrosshairsBtn" />
                         </Grid>
                     </Expander.Header>
                     <StackPanel Spacing="12">
-                        <ToggleSwitch x:Name="CrosshairsEnabledToggle" Toggled="Settings_Changed" />
+                        <ToggleSwitch x:Name="CrosshairsEnabledToggle" Toggled="Settings_Changed" AutomationProperties.AutomationId="MouseCrosshairsEnabledToggle" />
                         <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="10">
                             <controls:HotkeyPickerBox x:Name="ChTopCol0" Grid.Row="0" Grid.Column="0" DefaultHotkey="Win+Alt+P" HotkeyChanged="CrosshairsHotkey_Changed" />
-                            <TextBox x:Name="ChTopCol1" Grid.Row="0" Grid.Column="1" LostFocus="ColorBox_LostFocus" />
+                            <TextBox x:Name="ChTopCol1" Grid.Row="0" Grid.Column="1" LostFocus="ColorBox_LostFocus" KeyDown="ColorBox_KeyDown" AutomationProperties.AutomationId="MouseCrosshairsColorBox" />
                         </Grid>
                         <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="10">
                             <Slider x:Name="ChCol0" Grid.Row="0" Grid.Column="0" Minimum="20" Maximum="100" StepFrequency="5" ValueChanged="Slider_Changed" />

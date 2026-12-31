@@ -14,6 +14,11 @@
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
                         <Setter Target="PageScrollViewer.Padding" Value="24,16,24,24" />
+                        <Setter Target="OpenNowBtn.(Grid.Row)" Value="0" />
+                        <Setter Target="OpenNowBtn.(Grid.Column)" Value="1" />
+                        <Setter Target="OpenNowBtn.HorizontalAlignment" Value="Right" />
+                        <Setter Target="EnabledToggle.(Grid.Row)" Value="0" />
+                        <Setter Target="EnabledToggle.(Grid.Column)" Value="1" />
                         <Setter Target="CustomCol0.(Grid.ColumnSpan)" Value="1" />
                         <Setter Target="CustomCol1.(Grid.Row)" Value="0" />
                         <Setter Target="CustomCol1.(Grid.Column)" Value="1" />
@@ -32,6 +37,11 @@
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
                         <Setter Target="PageScrollViewer.Padding" Value="12,12,12,16" />
+                        <Setter Target="OpenNowBtn.(Grid.Row)" Value="1" />
+                        <Setter Target="OpenNowBtn.(Grid.Column)" Value="0" />
+                        <Setter Target="OpenNowBtn.HorizontalAlignment" Value="Left" />
+                        <Setter Target="EnabledToggle.(Grid.Row)" Value="1" />
+                        <Setter Target="EnabledToggle.(Grid.Column)" Value="0" />
                         <Setter Target="CustomCol0.(Grid.ColumnSpan)" Value="4" />
                         <Setter Target="CustomCol1.(Grid.Row)" Value="1" />
                         <Setter Target="CustomCol1.(Grid.Column)" Value="0" />
@@ -50,8 +60,8 @@
         <ScrollViewer x:Name="PageScrollViewer" Padding="24,16,24,24" VerticalScrollBarVisibility="Auto">
             <StackPanel Spacing="16" MaxWidth="980" HorizontalAlignment="Stretch">
                 <!-- Page Header -->
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                    <StackPanel Spacing="4">
+                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="8">
+                    <StackPanel Grid.Row="0" Grid.Column="0" Spacing="4">
                         <TextBlock
                             x:Name="PageTitle"
                             Style="{StaticResource AppPageTitleStyle}"
@@ -60,6 +70,7 @@
                     </StackPanel>
                     <Button
                         x:Name="OpenNowBtn"
+                        Grid.Row="0"
                         Grid.Column="1"
                         Style="{StaticResource AccentButtonStyle}"
                         VerticalAlignment="Center"
@@ -70,9 +81,10 @@
                 <!-- General & Providers Card -->
                 <Border Style="{StaticResource AppSurfaceStyle}">
                     <StackPanel Spacing="12">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="10">
                             <controls:HotkeyPickerBox
                                 x:Name="HotkeyPicker"
+                                Grid.Row="0"
                                 Grid.Column="0"
                                 MaxWidth="340"
                                 HorizontalAlignment="Left"
@@ -80,20 +92,25 @@
                                 HotkeyChanged="HotkeyPicker_Changed" />
                             <ToggleSwitch
                                 x:Name="EnabledToggle"
+                                Grid.Row="0"
                                 Grid.Column="1"
+                                OnContent=""
+                                OffContent=""
+                                MinWidth="0"
                                 VerticalAlignment="Bottom"
-                                Toggled="Settings_Changed" />
+                                Toggled="Settings_Changed"
+                                AutomationProperties.AutomationId="FlowLauncherEnabledToggle" />
                         </Grid>
 
                         <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
 
                         <TextBlock x:Name="ProvidersHeader" Style="{StaticResource AppSectionTitleStyle}" />
                         <StackPanel Spacing="4">
-                            <CheckBox x:Name="AppsCheck" Checked="Settings_Changed" Unchecked="Settings_Changed" />
-                            <CheckBox x:Name="CalcCheck" Checked="Settings_Changed" Unchecked="Settings_Changed" />
-                            <CheckBox x:Name="WebCheck" Checked="Settings_Changed" Unchecked="Settings_Changed" />
-                            <CheckBox x:Name="SystemCheck" Checked="Settings_Changed" Unchecked="Settings_Changed" />
-                            <CheckBox x:Name="UnitoyCheck" Checked="Settings_Changed" Unchecked="Settings_Changed" />
+                            <CheckBox x:Name="AppsCheck" Checked="Settings_Changed" Unchecked="Settings_Changed" AutomationProperties.AutomationId="FlowLauncherAppsCheck" />
+                            <CheckBox x:Name="CalcCheck" Checked="Settings_Changed" Unchecked="Settings_Changed" AutomationProperties.AutomationId="FlowLauncherCalcCheck" />
+                            <CheckBox x:Name="WebCheck" Checked="Settings_Changed" Unchecked="Settings_Changed" AutomationProperties.AutomationId="FlowLauncherWebCheck" />
+                            <CheckBox x:Name="SystemCheck" Checked="Settings_Changed" Unchecked="Settings_Changed" AutomationProperties.AutomationId="FlowLauncherSystemCheck" />
+                            <CheckBox x:Name="UnitoyCheck" Checked="Settings_Changed" Unchecked="Settings_Changed" AutomationProperties.AutomationId="FlowLauncherUnitoyCheck" />
                         </StackPanel>
                     </StackPanel>
                 </Border>
@@ -121,23 +138,23 @@
                         <Grid ColumnDefinitions="120,160,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="10">
                             <StackPanel x:Name="CustomCol0" Grid.Row="0" Grid.Column="0" Spacing="4">
                                 <TextBlock x:Name="CustomTriggerLabel" Style="{StaticResource AppFieldLabelStyle}" />
-                                <TextBox x:Name="CustomTriggerBox" PlaceholderText="/jira" />
+                                <TextBox x:Name="CustomTriggerBox" PlaceholderText="/jira" AutomationProperties.AutomationId="FlowLauncherCustomTriggerBox" />
                             </StackPanel>
                             <StackPanel x:Name="CustomCol1" Grid.Row="0" Grid.Column="1" Spacing="4">
                                 <TextBlock x:Name="CustomTitleLabel" Style="{StaticResource AppFieldLabelStyle}" />
-                                <TextBox x:Name="CustomTitleBox" PlaceholderText="Jira Search" />
+                                <TextBox x:Name="CustomTitleBox" PlaceholderText="Jira Search" AutomationProperties.AutomationId="FlowLauncherCustomTitleBox" />
                             </StackPanel>
                             <StackPanel x:Name="CustomCol2" Grid.Row="0" Grid.Column="2" Spacing="4">
                                 <TextBlock x:Name="CustomUrlLabel" Style="{StaticResource AppFieldLabelStyle}" />
-                                <TextBox x:Name="CustomUrlBox" PlaceholderText="https://example.com/search?q={q}" />
+                                <TextBox x:Name="CustomUrlBox" PlaceholderText="https://example.com/search?q={q}" AutomationProperties.AutomationId="FlowLauncherCustomUrlBox" />
                             </StackPanel>
                             <StackPanel x:Name="CustomCol3" Grid.Row="0" Grid.Column="3" Orientation="Horizontal" Spacing="6" VerticalAlignment="Bottom">
-                                <Button x:Name="CustomAddBtn" Style="{StaticResource AccentButtonStyle}" Click="CustomAddBtn_Click" />
-                                <Button x:Name="CustomCancelBtn" CornerRadius="6" Visibility="Collapsed" Click="CustomCancelBtn_Click" />
+                                <Button x:Name="CustomAddBtn" Style="{StaticResource AccentButtonStyle}" Click="CustomAddBtn_Click" AutomationProperties.AutomationId="FlowLauncherCustomAddBtn" />
+                                <Button x:Name="CustomCancelBtn" CornerRadius="6" Visibility="Collapsed" Click="CustomCancelBtn_Click" AutomationProperties.AutomationId="FlowLauncherCustomCancelBtn" />
                             </StackPanel>
                         </Grid>
 
-                        <CheckBox x:Name="CustomCopyPromptCheck" />
+                        <CheckBox x:Name="CustomCopyPromptCheck" AutomationProperties.AutomationId="FlowLauncherCustomCopyPromptCheck" />
 
                         <InfoBar x:Name="CustomStatusBar" IsOpen="False" IsClosable="True" />
                     </StackPanel>

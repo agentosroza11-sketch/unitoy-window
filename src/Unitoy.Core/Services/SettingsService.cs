@@ -12,8 +12,9 @@ public sealed class SettingsService
     };
 
     private readonly string _settingsPath;
+    private readonly object _saveLock = new();
 
-    public AppSettings Current { get; private set; } = new();
+    public AppSettings Current { get; private set; } = new() { SettingsVersion = AppSettings.CurrentSettingsVersion };
 
     public event Action<AppSettings>? SettingsChanged;
 
@@ -28,6 +29,7 @@ public sealed class SettingsService
 
     public AppSettings Load()
     {
+        bool migrated = false;
         try
         {
             if (File.Exists(_settingsPath))
@@ -50,31 +52,43 @@ public sealed class SettingsService
                     loaded.WindowSnap ??= new();
                     loaded.HostsEditor ??= new();
 
-                    // Migrate legacy default hotkeys and typography to v1.3+ defaults
-                    if (string.Equals(loaded.ColorPicker.Hotkey, "Win+Shift+C", StringComparison.OrdinalIgnoreCase) ||
-                        string.Equals(loaded.ColorPicker.Hotkey, "Ctrl+Shift+P", StringComparison.OrdinalIgnoreCase) ||
-                        string.Equals(loaded.ColorPicker.Hotkey, "Win+Shift+P", StringComparison.OrdinalIgnoreCase))
-                        loaded.ColorPicker.Hotkey = "Win+Ctrl+Shift+P";
-                    if (string.Equals(loaded.ClipboardManager.Hotkey, "Ctrl+Shift+V", StringComparison.OrdinalIgnoreCase) ||
-                        string.Equals(loaded.ClipboardManager.Hotkey, "Win+Shift+V", StringComparison.OrdinalIgnoreCase))
-                        loaded.ClipboardManager.Hotkey = "Win+Ctrl+Shift+V";
+                    // Run one-time migration only for unversioned legacy settings files
+                    if (loaded.SettingsVersion < AppSettings.CurrentSettingsVersion)
+                    {
+                        if (string.Equals(loaded.ColorPicker.Hotkey, "Win+Shift+C", StringComparison.OrdinalIgnoreCase) ||
+                            string.Equals(loaded.ColorPicker.Hotkey, "Ctrl+Shift+P", StringComparison.OrdinalIgnoreCase) ||
+                            string.Equals(loaded.ColorPicker.Hotkey, "Win+Shift+P", StringComparison.OrdinalIgnoreCase))
+                            loaded.ColorPicker.Hotkey = "Win+Ctrl+Shift+P";
+                        if (string.Equals(loaded.ClipboardManager.Hotkey, "Ctrl+Shift+V", StringComparison.OrdinalIgnoreCase) ||
+                            string.Equals(loaded.ClipboardManager.Hotkey, "Win+Shift+V", StringComparison.OrdinalIgnoreCase))
+                            loaded.ClipboardManager.Hotkey = "Win+Ctrl+Shift+V";
 
-                    if (string.Equals(loaded.PrimaryFontFamily, "Segoe UI Variable", StringComparison.OrdinalIgnoreCase))
-                        loaded.PrimaryFontFamily = "Segoe UI";
-                    if (string.Equals(loaded.KhmerFallbackFont, "Leelawadee UI", StringComparison.OrdinalIgnoreCase))
-                        loaded.KhmerFallbackFont = "AgentosUI";
-                    if (Math.Abs(loaded.BaseFontSize - 14.0) < 0.01)
-                        loaded.BaseFontSize = 11.0;
-                    if (Math.Abs(loaded.KhmerLineHeight - 1.45) < 0.01)
-                        loaded.KhmerLineHeight = 1.25;
+                        if (string.Equals(loaded.PrimaryFontFamily, "Segoe UI Variable", StringComparison.OrdinalIgnoreCase))
+                            loaded.PrimaryFontFamily = "Segoe UI";
+                        if (string.Equals(loaded.KhmerFallbackFont, "Leelawadee UI", StringComparison.OrdinalIgnoreCase))
+                            loaded.KhmerFallbackFont = "AgentosUI";
+                        if (Math.Abs(loaded.BaseFontSize - 14.0) < 0.01)
+                            loaded.BaseFontSize = 11.0;
+                        if (Math.Abs(loaded.KhmerLineHeight - 1.45) < 0.01)
+                            loaded.KhmerLineHeight = 1.25;
 
+                        loaded.SettingsVersion = AppSettings.CurrentSettingsVersion;
+                        migrated = true;
+                    }
+
+                    loaded.NormalizeTypography();
                     Current = loaded;
                 }
             }
         }
         catch
         {
-            Current = new AppSettings();
+            Current = new AppSettings { SettingsVersion = AppSettings.CurrentSettingsVersion };
+        }
+
+        if (migrated)
+        {
+            WriteToDisk(Current);
         }
 
         return Current;
@@ -82,23 +96,41 @@ public sealed class SettingsService
 
     public void Save()
     {
-        try
+        Current.SettingsVersion = AppSettings.CurrentSettingsVersion;
+        Current.NormalizeTypography();
+        if (WriteToDisk(Current))
         {
-            var dir = Path.GetDirectoryName(_settingsPath);
-            if (!string.IsNullOrEmpty(dir))
-            {
-                Directory.CreateDirectory(dir);
-            }
-
-            var tmp = _settingsPath + ".tmp";
-            var json = JsonSerializer.Serialize(Current, JsonOptions);
-            File.WriteAllText(tmp, json);
-            File.Move(tmp, _settingsPath, overwrite: true);
             SettingsChanged?.Invoke(Current);
         }
-        catch
+    }
+
+    private bool WriteToDisk(AppSettings settings)
+    {
+        lock (_saveLock)
         {
-            // Ignore transient IO locks
+            try
+            {
+                var dir = Path.GetDirectoryName(_settingsPath);
+                if (!string.IsNullOrEmpty(dir))
+                {
+                    Directory.CreateDirectory(dir);
+                }
+
+                string json;
+                lock (settings.AutoClicker.RecordedSteps)
+                {
+                    json = JsonSerializer.Serialize(settings, JsonOptions);
+                }
+
+                var tmp = $"{_settingsPath}.{Environment.ProcessId}.{Guid.NewGuid():N}.tmp";
+                File.WriteAllText(tmp, json);
+                File.Move(tmp, _settingsPath, overwrite: true);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
         }
     }
 }

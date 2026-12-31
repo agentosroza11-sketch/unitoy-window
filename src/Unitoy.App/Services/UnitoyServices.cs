@@ -29,6 +29,7 @@ public sealed class UnitoyServices : IDisposable
     public void Initialize()
     {
         var cfg = Settings.Load();
+        cfg.NormalizeTypography();
         Localization.CurrentLanguage = cfg.Language;
         if (cfg.ClipboardManager.SaveHistoryToDisk)
         {

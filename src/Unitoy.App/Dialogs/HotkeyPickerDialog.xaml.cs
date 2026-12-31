@@ -56,6 +56,7 @@ public sealed partial class HotkeyPickerDialog : ContentDialog
     private bool _altDown;
     private bool _shiftDown;
     private bool _capturedInCurrentChord;
+    private readonly HashSet<int> _swallowedNonModKeys = new();
 
     public string? CapturedHotkey { get; private set; }
 
@@ -164,9 +165,18 @@ public sealed partial class HotkeyPickerDialog : ContentDialog
                     // Plain Escape cancels the modal cleanly
                     if (vk == VK_ESCAPE && !anyMod)
                     {
+                        _swallowedNonModKeys.Add(vk);
                         DispatcherQueue.TryEnqueue(Hide);
                         return 1;
                     }
+
+                    // Allow unmodified Tab / Enter to navigate and confirm dialog buttons normally
+                    if (!anyMod && (vk == 0x09 /* VK_TAB */ || vk == 0x0D /* VK_RETURN */))
+                    {
+                        return CallNextHookEx(_hook, nCode, wParam, lParam);
+                    }
+
+                    _swallowedNonModKeys.Add(vk);
 
                     bool win = _winDown, ctrl = _ctrlDown, alt = _altDown, shift = _shiftDown;
                     uint key = (uint)vk;
@@ -195,7 +205,8 @@ public sealed partial class HotkeyPickerDialog : ContentDialog
 
                 if (isUp)
                 {
-                    return 1;
+                    // Only swallow KEYUP if we swallowed the matching KEYDOWN
+                    return _swallowedNonModKeys.Remove(vk) ? 1 : CallNextHookEx(_hook, nCode, wParam, lParam);
                 }
             }
         }

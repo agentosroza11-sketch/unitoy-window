@@ -15,8 +15,11 @@ public sealed partial class ForceDeleteWindow : Window
 {
     private const int MaxListedItems = 12;
     private readonly IReadOnlyList<string> _paths;
+    private readonly bool _hasDeletableItems;
     private readonly TaskCompletionSource<IReadOnlyList<ForceDeleteResult>?> _tcs = new();
     private IReadOnlyList<ForceDeleteResult>? _results;
+    private bool _closed;
+    private bool _deleting;
 
     public Task<IReadOnlyList<ForceDeleteResult>?> CompletionTask => _tcs.Task;
 
@@ -28,6 +31,12 @@ public sealed partial class ForceDeleteWindow : Window
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(DragHeader);
         AppWindow.Resize(new SizeInt32(540, 480));
+
+        string iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "Unitoy.ico");
+        if (File.Exists(iconPath))
+        {
+            AppWindow.SetIcon(iconPath);
+        }
 
         if (AppWindow.Presenter is OverlappedPresenter p)
         {
@@ -75,10 +84,16 @@ public sealed partial class ForceDeleteWindow : Window
             });
         }
 
-        ConfirmBtn.IsEnabled = paths.Any(p => !ForceDeleteService.IsProtectedPath(p));
+        _hasDeletableItems = paths.Any(p => !ForceDeleteService.IsProtectedPath(p));
+        // Keep ConfirmBtn disabled until locker scan finishes so KillCheck is reliably evaluated
+        ConfirmBtn.IsEnabled = false;
         CenterOnScreen();
 
-        Closed += (_, _) => _tcs.TrySetResult(_results);
+        Closed += (_, _) =>
+        {
+            _closed = true;
+            _tcs.TrySetResult(_results);
+        };
         _ = ScanLockersAsync();
     }
 
@@ -111,44 +126,81 @@ public sealed partial class ForceDeleteWindow : Window
 
     private async Task ScanLockersAsync()
     {
-        var loc = App.Services.Localization;
-        var lockers = await Task.Run(() => ForceDeleteService.FindLockers(_paths));
-
-        ScanRing.IsActive = false;
-        ScanRing.Visibility = Visibility.Collapsed;
-        LockersPanel.Children.Clear();
-
-        if (lockers.Count == 0)
+        try
         {
-            ScanText.Text = loc["ForceDelete.NoLockers"];
-            return;
-        }
+            var loc = App.Services.Localization;
+            var lockers = await Task.Run(() => ForceDeleteService.FindLockers(_paths));
+            if (_closed) return;
 
-        ScanText.Visibility = Visibility.Collapsed;
-        foreach (var locker in lockers)
-        {
-            string label = $"{locker.Name} (PID {locker.Pid})";
-            bool isProtected = ForceDeleteService.IsProtectedProcess(locker);
-            LockersPanel.Children.Add(new TextBlock
+            ScanRing.IsActive = false;
+            ScanRing.Visibility = Visibility.Collapsed;
+            LockersPanel.Children.Clear();
+
+            if (lockers.Count == 0)
             {
-                Text = isProtected ? string.Format(loc["ForceDelete.ProtectedProcess"], label) : label,
-                FontSize = 12,
-                Opacity = isProtected ? 0.6 : 1.0
-            });
-        }
+                ScanText.Text = loc["ForceDelete.NoLockers"];
+            }
+            else
+            {
+                ScanText.Visibility = Visibility.Collapsed;
+                foreach (var locker in lockers)
+                {
+                    string label = $"{locker.Name} (PID {locker.Pid})";
+                    bool isProtected = ForceDeleteService.IsProtectedProcess(locker);
+                    LockersPanel.Children.Add(new TextBlock
+                    {
+                        Text = isProtected ? string.Format(loc["ForceDelete.ProtectedProcess"], label) : label,
+                        FontSize = 12,
+                        Opacity = isProtected ? 0.6 : 1.0
+                    });
+                }
 
-        KillCheck.Visibility = Visibility.Visible;
+                KillCheck.Visibility = Visibility.Visible;
+            }
+
+            if (!_deleting)
+            {
+                ConfirmBtn.IsEnabled = _hasDeletableItems;
+            }
+        }
+        catch (Exception ex)
+        {
+            App.LogCrash("ForceDeleteWindow.ScanLockersAsync", ex);
+            if (!_closed)
+            {
+                ScanRing.IsActive = false;
+                ScanRing.Visibility = Visibility.Collapsed;
+                if (!_deleting) ConfirmBtn.IsEnabled = _hasDeletableItems;
+            }
+        }
     }
 
     private async void ConfirmBtn_Click(object sender, RoutedEventArgs e)
     {
+        if (_deleting || _closed) return;
+        _deleting = true;
         ConfirmBtn.IsEnabled = false;
         CancelBtn.IsEnabled = false;
+        ModalCloseButton.IsEnabled = false;
 
-        bool killLockers = KillCheck.Visibility == Visibility.Visible && KillCheck.IsChecked == true;
-        _results = await Task.Run(() => ForceDeleteService.DeleteMany(_paths, killLockers));
-
-        ShowResults(_results);
+        try
+        {
+            bool killLockers = KillCheck.Visibility == Visibility.Visible && KillCheck.IsChecked == true;
+            _results = await Task.Run(() => ForceDeleteService.DeleteMany(_paths, killLockers));
+            if (!_closed)
+            {
+                ShowResults(_results);
+            }
+        }
+        catch (Exception ex)
+        {
+            App.LogCrash("ForceDeleteWindow.ConfirmBtn_Click", ex);
+        }
+        finally
+        {
+            _deleting = false;
+            if (!_closed) ModalCloseButton.IsEnabled = true;
+        }
     }
 
     private void ShowResults(IReadOnlyList<ForceDeleteResult> results)
@@ -182,6 +234,16 @@ public sealed partial class ForceDeleteWindow : Window
             });
         }
 
+        if (results.Count > MaxListedItems)
+        {
+            ResultItemsPanel.Children.Add(new TextBlock
+            {
+                Text = string.Format(loc["ForceDelete.More"], results.Count - MaxListedItems),
+                FontSize = 12,
+                Opacity = 0.65
+            });
+        }
+
         ConfirmView.Visibility = Visibility.Collapsed;
         ResultView.Visibility = Visibility.Visible;
         ConfirmBtn.Visibility = Visibility.Collapsed;
@@ -189,11 +251,14 @@ public sealed partial class ForceDeleteWindow : Window
         DoneCloseBtn.Visibility = Visibility.Visible;
     }
 
-    private void CancelBtn_Click(object sender, RoutedEventArgs e) => Close();
+    private void CancelBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_deleting) Close();
+    }
 
     private void RootGrid_KeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (e.Key == VirtualKey.Escape)
+        if (e.Key == VirtualKey.Escape && !_deleting)
         {
             Close();
             e.Handled = true;

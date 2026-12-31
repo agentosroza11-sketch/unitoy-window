@@ -17,6 +17,8 @@
                         <Setter Target="HeaderStatusBadge.(Grid.Row)" Value="0" />
                         <Setter Target="HeaderStatusBadge.(Grid.Column)" Value="1" />
                         <Setter Target="HeaderStatusBadge.HorizontalAlignment" Value="Right" />
+                        <Setter Target="PlayButtonsPanel.Orientation" Value="Horizontal" />
+                        <Setter Target="RepeatOptionsPanel.Orientation" Value="Horizontal" />
                         <Setter Target="RecordHotkeyPicker.(Grid.ColumnSpan)" Value="1" />
                         <Setter Target="PlayHotkeyPicker.(Grid.Row)" Value="0" />
                         <Setter Target="PlayHotkeyPicker.(Grid.Column)" Value="1" />
@@ -32,6 +34,8 @@
                         <Setter Target="HeaderStatusBadge.(Grid.Row)" Value="1" />
                         <Setter Target="HeaderStatusBadge.(Grid.Column)" Value="0" />
                         <Setter Target="HeaderStatusBadge.HorizontalAlignment" Value="Left" />
+                        <Setter Target="PlayButtonsPanel.Orientation" Value="Vertical" />
+                        <Setter Target="RepeatOptionsPanel.Orientation" Value="Vertical" />
                         <Setter Target="RecordHotkeyPicker.(Grid.ColumnSpan)" Value="2" />
                         <Setter Target="PlayHotkeyPicker.(Grid.Row)" Value="1" />
                         <Setter Target="PlayHotkeyPicker.(Grid.Column)" Value="0" />
@@ -76,14 +80,14 @@
                         </Grid>
 
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Button x:Name="StartRecordBtn" Style="{StaticResource AccentButtonStyle}" MinWidth="136" Click="StartRecordBtn_Click" />
-                            <Button x:Name="StopRecordBtn" CornerRadius="6" MinWidth="136" IsEnabled="False" Click="StopRecordBtn_Click" />
+                            <Button x:Name="StartRecordBtn" Style="{StaticResource AccentButtonStyle}" Click="StartRecordBtn_Click" AutomationProperties.AutomationId="AutoClickerStartRecordBtn" />
+                            <Button x:Name="StopRecordBtn" CornerRadius="6" IsEnabled="False" Click="StopRecordBtn_Click" AutomationProperties.AutomationId="AutoClickerStopRecordBtn" />
                         </StackPanel>
 
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Button x:Name="PlayMacroBtn" Style="{StaticResource AccentButtonStyle}" MinWidth="136" Click="PlayMacroBtn_Click" />
-                            <Button x:Name="StopMacroBtn" CornerRadius="6" MinWidth="136" IsEnabled="False" Click="StopMacroBtn_Click" />
-                            <Button x:Name="ClearMacroBtn" CornerRadius="6" Click="ClearMacroBtn_Click" />
+                        <StackPanel x:Name="PlayButtonsPanel" Orientation="Horizontal" Spacing="8">
+                            <Button x:Name="PlayMacroBtn" Style="{StaticResource AccentButtonStyle}" Click="PlayMacroBtn_Click" AutomationProperties.AutomationId="AutoClickerPlayMacroBtn" />
+                            <Button x:Name="StopMacroBtn" CornerRadius="6" IsEnabled="False" Click="StopMacroBtn_Click" AutomationProperties.AutomationId="AutoClickerStopMacroBtn" />
+                            <Button x:Name="ClearMacroBtn" CornerRadius="6" Click="ClearMacroBtn_Click" AutomationProperties.AutomationId="AutoClickerClearMacroBtn" />
                         </StackPanel>
 
                         <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
@@ -91,9 +95,9 @@
                         <!-- Repeat Options & Hotkeys -->
                         <TextBlock x:Name="HotkeysSectionTitle" Style="{StaticResource AppFieldLabelStyle}" FontWeight="SemiBold" />
 
-                        <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
-                            <CheckBox x:Name="MacroLoopCheck" Checked="ConfigChanged" Unchecked="ConfigChanged" />
-                            <NumberBox x:Name="MacroRepeatBox" Width="130" Minimum="1" Maximum="10000" SpinButtonPlacementMode="Compact" ValueChanged="ConfigChanged" />
+                        <StackPanel x:Name="RepeatOptionsPanel" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                            <CheckBox x:Name="MacroLoopCheck" Checked="ConfigChanged" Unchecked="ConfigChanged" AutomationProperties.AutomationId="AutoClickerLoopCheck" />
+                            <NumberBox x:Name="MacroRepeatBox" Width="130" Minimum="1" Maximum="10000" SpinButtonPlacementMode="Compact" ValueChanged="ConfigChanged" AutomationProperties.AutomationId="AutoClickerRepeatBox" />
                         </StackPanel>
 
                         <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="10">

@@ -34,9 +34,25 @@ public sealed partial class MainWindow : Window
     private WindowSnapOverlayWindow? _windowSnapOverlay;
     private bool _forceExit;
     private bool _isDialogOpen;
+    private string _lastHotkeySignature = string.Empty;
+    private string _lastTypographySignature = string.Empty;
+
+    // Coalesce rapid multi-select Explorer shell verb activations into one batch
+    private readonly List<string> _pendingForceDeletePaths = new();
+    private readonly List<string> _pendingResizePaths = new();
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _cliCoalesceTimer;
 
     public MouseUtilitiesService MouseUtilities => _mouseUtilities;
     public ElementTheme CurrentRequestedTheme => WindowRootGrid.RequestedTheme;
+
+    public bool TryEnterDialog()
+    {
+        if (_isDialogOpen) return false;
+        _isDialogOpen = true;
+        return true;
+    }
+
+    public void ExitDialog() => _isDialogOpen = false;
 
     public void SuspendGlobalHotkeys()
     {
@@ -92,9 +108,13 @@ public sealed partial class MainWindow : Window
         _messageHost.HotkeyPressed += OnGlobalHotkeyPressed;
         _messageHost.ClipboardUpdated += OnClipboardUpdated;
         _messageHost.TrayMessageReceived += lParam => _trayIcon.HandleTrayMessage(lParam);
+        _messageHost.TaskbarCreated += () => DispatcherQueue.TryEnqueue(() => _trayIcon.ReAdd());
+        _lastHotkeySignature = ComputeHotkeySignature(App.Services.Settings.Current);
+        _lastTypographySignature = ComputeTypographySignature(App.Services.Settings.Current);
         _messageHost.RegisterAllHotkeys(App.Services.Settings.Current);
 
         App.Services.AutoClicker.RunningStateChanged += OnAutoClickerRunningChanged;
+        App.Services.AutoClicker.RecordingStateChanged += OnAutoClickerRecordingChanged;
 
         AppWindow.Closing += (_, args) =>
         {
@@ -128,6 +148,7 @@ public sealed partial class MainWindow : Window
         Closed += (_, _) =>
         {
             App.Services.AutoClicker.RunningStateChanged -= OnAutoClickerRunningChanged;
+            App.Services.AutoClicker.RecordingStateChanged -= OnAutoClickerRecordingChanged;
             App.Services.Localization.LanguageChanged -= OnLanguageChanged;
             App.Services.Settings.SettingsChanged -= OnSettingsChanged;
             App.Services.HotkeysChanged -= OnHotkeysChanged;
@@ -158,6 +179,12 @@ public sealed partial class MainWindow : Window
         };
 
         ApplyThemeAndLocalization();
+        WindowRootGrid.SizeChanged += (_, e) =>
+        {
+            ShellCommandBar.DefaultLabelPosition = e.NewSize.Width < 700
+                ? CommandBarDefaultLabelPosition.Collapsed
+                : CommandBarDefaultLabelPosition.Right;
+        };
         MainNavView.SelectedItem = NavDashboardItem;
 
         // Capture initial clipboard text so Clipboard Manager isn't empty on first open
@@ -170,21 +197,63 @@ public sealed partial class MainWindow : Window
         _trayIcon.UpdateTooltip(running ? loc["Tray.TooltipAutoClicker"] : loc["Tray.TooltipIdle"]);
     });
 
+    private void OnAutoClickerRecordingChanged(bool recording)
+    {
+        if (!recording)
+        {
+            // Persist recorded macro reliably once the background recording worker exits (e.g., F7 / Esc)
+            DispatcherQueue.TryEnqueue(() => App.Services.Settings.Save());
+        }
+    }
+
     private void OnLanguageChanged(AppLanguage _) => DispatcherQueue.TryEnqueue(() =>
     {
         ApplyThemeAndLocalization();
-        _trayIcon.UpdateTooltip(App.Services.AutoClicker.IsPlayingMacro
+        _trayIcon.UpdateTooltip(App.Services.AutoClicker.IsRunning || App.Services.AutoClicker.IsPlayingMacro
             ? App.Services.Localization["Tray.TooltipAutoClicker"]
             : App.Services.Localization["Tray.TooltipIdle"]);
     });
 
     private void OnSettingsChanged(AppSettings cfg) => DispatcherQueue.TryEnqueue(() =>
     {
-        App.ApplyTypographyResources(cfg);
+        string typoSig = ComputeTypographySignature(cfg);
+        bool typoChanged = !string.Equals(typoSig, _lastTypographySignature, StringComparison.Ordinal);
+        if (typoChanged)
+        {
+            _lastTypographySignature = typoSig;
+            App.ApplyTypographyResources(cfg);
+        }
+
         ApplyThemeAndLocalization();
-        _messageHost.RegisterAllHotkeys(cfg);
+
+        string hkSig = ComputeHotkeySignature(cfg);
+        if (!string.Equals(hkSig, _lastHotkeySignature, StringComparison.Ordinal))
+        {
+            _lastHotkeySignature = hkSig;
+            _messageHost.RegisterAllHotkeys(cfg);
+        }
+
         _mouseUtilities.ApplySettings();
+
+        if (typoChanged)
+        {
+            RefreshActiveView();
+        }
     });
+
+    private static string ComputeTypographySignature(AppSettings cfg) =>
+        $"{cfg.PrimaryFontFamily}|{cfg.KhmerFallbackFont}|{cfg.BaseFontSize:0.##}|{cfg.KhmerLineHeight:0.###}";
+
+    private static string ComputeHotkeySignature(AppSettings cfg) => string.Join('|',
+        cfg.ColorPicker.Enabled, cfg.ColorPicker.Hotkey,
+        cfg.ClipboardManager.Enabled, cfg.ClipboardManager.Hotkey,
+        cfg.FlowLauncher.Enabled, cfg.FlowLauncher.Hotkey,
+        cfg.AutoClicker.Enabled, cfg.AutoClicker.Hotkey, cfg.AutoClicker.RecordHotkey, cfg.AutoClicker.PlayMacroHotkey,
+        cfg.MouseUtilities.Enabled, cfg.MouseUtilities.HighlighterEnabled, cfg.MouseUtilities.HighlighterHotkey,
+        cfg.MouseUtilities.CrosshairsEnabled, cfg.MouseUtilities.CrosshairsHotkey,
+        cfg.WindowSnap.Enabled, cfg.WindowSnap.PickerHotkey, cfg.WindowSnap.LeftHalfHotkey, cfg.WindowSnap.RightHalfHotkey,
+        cfg.WindowSnap.TopHalfHotkey, cfg.WindowSnap.BottomHalfHotkey, cfg.WindowSnap.LeftThirdHotkey,
+        cfg.WindowSnap.CenterThirdHotkey, cfg.WindowSnap.RightThirdHotkey, cfg.WindowSnap.CenterHotkey);
 
     private void OnHotkeysChanged() => _messageHost.RegisterAllHotkeys(App.Services.Settings.Current);
     private void OnRequestOpenColorPicker() => DispatcherQueue.TryEnqueue(OpenColorPickerOverlay);
@@ -241,18 +310,36 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    public async void HandleCliRequest(CliRequest request)
+    public void HandleCliRequest(CliRequest request)
     {
-        if (request.ResizeFiles.Count > 0)
+        if (request.ResizeFiles.Count > 0 || request.ForceDeleteFiles.Count > 0)
         {
-            RestoreFromTray();
-            NavigateToImageResizer(request.ResizeFiles);
-            return;
-        }
-        if (request.ForceDeleteFiles.Count > 0)
-        {
-            // Show ONLY the standalone Force Delete window without opening MainWindow
-            await ConfirmAndForceDeleteAsync(request.ForceDeleteFiles);
+            if (request.ResizeFiles.Count > 0)
+            {
+                foreach (var f in request.ResizeFiles)
+                {
+                    if (!_pendingResizePaths.Contains(f, StringComparer.OrdinalIgnoreCase))
+                        _pendingResizePaths.Add(f);
+                }
+            }
+            if (request.ForceDeleteFiles.Count > 0)
+            {
+                foreach (var f in request.ForceDeleteFiles)
+                {
+                    if (!_pendingForceDeletePaths.Contains(f, StringComparer.OrdinalIgnoreCase))
+                        _pendingForceDeletePaths.Add(f);
+                }
+            }
+
+            if (_cliCoalesceTimer is null)
+            {
+                _cliCoalesceTimer = DispatcherQueue.CreateTimer();
+                _cliCoalesceTimer.Interval = TimeSpan.FromMilliseconds(220);
+                _cliCoalesceTimer.IsRepeating = false;
+                _cliCoalesceTimer.Tick += async (_, _) => await FlushCoalescedCliRequestsAsync();
+            }
+            _cliCoalesceTimer.Stop();
+            _cliCoalesceTimer.Start();
             return;
         }
 
@@ -260,6 +347,25 @@ public sealed partial class MainWindow : Window
         if (!request.StartMinimized)
         {
             RestoreFromTray();
+        }
+    }
+
+    private async Task FlushCoalescedCliRequestsAsync()
+    {
+        if (_pendingResizePaths.Count > 0)
+        {
+            var files = _pendingResizePaths.ToList();
+            _pendingResizePaths.Clear();
+            RestoreFromTray();
+            NavigateToImageResizer(files);
+        }
+
+        if (_pendingForceDeletePaths.Count > 0)
+        {
+            var paths = _pendingForceDeletePaths.ToList();
+            _pendingForceDeletePaths.Clear();
+            // Show ONLY the standalone Force Delete window without opening MainWindow
+            await ConfirmAndForceDeleteAsync(paths);
         }
     }
 
@@ -392,6 +498,7 @@ public sealed partial class MainWindow : Window
         if (ContentFrame.CurrentSourcePageType is Type pageType)
         {
             ContentFrame.Navigate(pageType);
+            ContentFrame.BackStack.Clear();
         }
     }
 
@@ -417,7 +524,6 @@ public sealed partial class MainWindow : Window
                     if (App.Services.Settings.Current.AutoClicker.Enabled)
                     {
                         App.Services.AutoClicker.ToggleRecording(App.Services.Settings.Current.AutoClicker.RecordedSteps);
-                        if (!App.Services.AutoClicker.IsRecording) App.Services.Settings.Save();
                     }
                     break;
                 case WindowMessageHost.HotkeyAutoClickerPlayMacro:
@@ -549,9 +655,18 @@ public sealed partial class MainWindow : Window
                 {
                     try
                     {
+                        string copyVal = cfg.DefaultFormat?.ToUpperInvariant() switch
+                        {
+                            "RGB" => color.Rgb,
+                            "HSL" => color.Hsl,
+                            "HSV" => color.Hsv,
+                            "CMYK" => color.Cmyk,
+                            _ => color.Hex
+                        };
                         var pkg = new DataPackage();
-                        pkg.SetText(color.Hex);
+                        pkg.SetText(copyVal);
                         Clipboard.SetContent(pkg);
+                        Clipboard.Flush();
                     }
                     catch
                     {
@@ -616,7 +731,7 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            App.LogCrash("OpenSettingsDialog", ex);
+            App.LogCrash("OpenShortcutsDialog", ex);
         }
         finally
         {
@@ -639,7 +754,7 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            App.LogCrash("OpenSettingsDialog", ex);
+            App.LogCrash("OpenShortcutsDialog", ex);
         }
         finally
         {

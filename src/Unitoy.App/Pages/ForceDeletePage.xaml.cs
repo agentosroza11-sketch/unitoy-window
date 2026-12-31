@@ -13,6 +13,7 @@ public sealed partial class ForceDeletePage : Page
 {
     private readonly List<string> _items = new();
     private bool _loading = true;
+    private bool _busy;
 
     public ForceDeletePage()
     {
@@ -33,7 +34,7 @@ public sealed partial class ForceDeletePage : Page
     }
 
     private void OnLanguageChanged(Unitoy.Core.Models.AppLanguage _) => DispatcherQueue.TryEnqueue(ApplyLabels);
-    private void OnSettingsChanged(Unitoy.Core.Models.AppSettings _) => DispatcherQueue.TryEnqueue(ApplyLabels);
+    private void OnSettingsChanged(Unitoy.Core.Models.AppSettings _) => DispatcherQueue.TryEnqueue(LoadState);
 
     private void LoadState()
     {
@@ -66,8 +67,10 @@ public sealed partial class ForceDeletePage : Page
     {
         var loc = App.Services.Localization;
         ItemsPanel.Children.Clear();
-        RunBtn.IsEnabled = _items.Count > 0;
-        ClearBtn.IsEnabled = _items.Count > 0;
+        RunBtn.IsEnabled = !_busy && _items.Count > 0;
+        ClearBtn.IsEnabled = !_busy && _items.Count > 0;
+        AddFilesBtn.IsEnabled = !_busy;
+        AddFolderBtn.IsEnabled = !_busy;
 
         if (_items.Count == 0)
         {
@@ -96,12 +99,14 @@ public sealed partial class ForceDeletePage : Page
                 Height = 26,
                 Padding = new Thickness(0),
                 CornerRadius = new CornerRadius(6),
+                IsEnabled = !_busy,
                 Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent),
                 BorderThickness = new Thickness(0)
             };
-            AutomationProperties.SetName(remove, loc["Settings.Close"]);
+            AutomationProperties.SetName(remove, loc["Common.Remove"]);
             remove.Click += (_, _) =>
             {
+                if (_busy) return;
                 _items.Remove(captured);
                 RenderItems();
             };
@@ -159,14 +164,22 @@ public sealed partial class ForceDeletePage : Page
 
     private async void RunBtn_Click(object sender, RoutedEventArgs e)
     {
-        if (App.MainWindowInstance is null || _items.Count == 0) return;
-        RunBtn.IsEnabled = false;
-        var results = await App.MainWindowInstance.ConfirmAndForceDeleteAsync(_items.ToList());
-        if (results is not null)
-        {
-            _items.RemoveAll(p => !File.Exists(p) && !Directory.Exists(p));
-        }
+        if (_busy || App.MainWindowInstance is null || _items.Count == 0) return;
+        _busy = true;
         RenderItems();
+        try
+        {
+            var results = await App.MainWindowInstance.ConfirmAndForceDeleteAsync(_items.ToList());
+            if (results is not null)
+            {
+                _items.RemoveAll(p => !File.Exists(p) && !Directory.Exists(p));
+            }
+        }
+        finally
+        {
+            _busy = false;
+            RenderItems();
+        }
     }
 
     private void DropZone_DragOver(object sender, DragEventArgs e)

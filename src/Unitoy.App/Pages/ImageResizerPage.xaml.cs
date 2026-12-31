@@ -19,13 +19,26 @@ public sealed partial class ImageResizerPage : Page
 
     private readonly List<string> _queuedFiles = new();
     private readonly List<(CheckBox Box, ImageResizePreset Preset)> _multiSizeChecks = new();
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _qualitySaveTimer;
+    private int _multiSizeColumns = 4;
     private bool _loading = true;
+    private bool _resizing;
 
     public ImageResizerPage()
     {
         InitializeComponent();
+        SizeChanged += (_, e) =>
+        {
+            int cols = e.NewSize.Width < 640 ? 2 : 4;
+            if (cols != _multiSizeColumns && _multiSizeChecks.Count > 0)
+            {
+                _multiSizeColumns = cols;
+                RelayoutMultiSizeGrid();
+            }
+        };
         Loaded += (_, _) =>
         {
+            _multiSizeColumns = ActualWidth > 0 && ActualWidth < 640 ? 2 : 4;
             LoadState();
             App.Services.Localization.LanguageChanged -= OnLanguageChanged;
             App.Services.Localization.LanguageChanged += OnLanguageChanged;
@@ -34,6 +47,7 @@ public sealed partial class ImageResizerPage : Page
         };
         Unloaded += (_, _) =>
         {
+            _qualitySaveTimer?.Stop();
             App.Services.Localization.LanguageChanged -= OnLanguageChanged;
             App.Services.Settings.SettingsChanged -= OnSettingsChanged;
         };
@@ -89,33 +103,42 @@ public sealed partial class ImageResizerPage : Page
 
     private void BuildMultiSizeCheckboxes()
     {
-        if (_multiSizeChecks.Count > 0) return;
-
-        const int cols = 4;
-        for (int c = 0; c < cols; c++)
+        if (_multiSizeChecks.Count == 0)
         {
-            MultiSizesGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        }
-
-        int rows = (int)Math.Ceiling(DefaultImagePresets.All.Count / (double)cols);
-        for (int r = 0; r < rows; r++)
-        {
-            MultiSizesGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        }
-
-        for (int i = 0; i < DefaultImagePresets.All.Count; i++)
-        {
-            var preset = DefaultImagePresets.All[i];
-            var cb = new CheckBox
+            for (int i = 0; i < DefaultImagePresets.All.Count; i++)
             {
-                Content = $"{preset.Width}×{preset.Height}",
-                Tag = preset
-            };
-            ToolTipService.SetToolTip(cb, preset.Name);
-            Grid.SetRow(cb, i / cols);
-            Grid.SetColumn(cb, i % cols);
-            MultiSizesGrid.Children.Add(cb);
-            _multiSizeChecks.Add((cb, preset));
+                var preset = DefaultImagePresets.All[i];
+                var cb = new CheckBox
+                {
+                    Content = $"{preset.Width}×{preset.Height}",
+                    Tag = preset,
+                    MinWidth = 0
+                };
+                ToolTipService.SetToolTip(cb, preset.Name);
+                MultiSizesGrid.Children.Add(cb);
+                _multiSizeChecks.Add((cb, preset));
+            }
+        }
+        RelayoutMultiSizeGrid();
+    }
+
+    private void RelayoutMultiSizeGrid()
+    {
+        int cols = _multiSizeColumns;
+        MultiSizesGrid.ColumnDefinitions.Clear();
+        MultiSizesGrid.RowDefinitions.Clear();
+
+        for (int c = 0; c < cols; c++)
+            MultiSizesGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+        int rows = (int)Math.Ceiling(_multiSizeChecks.Count / (double)cols);
+        for (int r = 0; r < rows; r++)
+            MultiSizesGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        for (int i = 0; i < _multiSizeChecks.Count; i++)
+        {
+            Grid.SetRow(_multiSizeChecks[i].Box, i / cols);
+            Grid.SetColumn(_multiSizeChecks[i].Box, i % cols);
         }
     }
 
@@ -190,12 +213,14 @@ public sealed partial class ImageResizerPage : Page
                 Height = 26,
                 Padding = new Thickness(0),
                 CornerRadius = new CornerRadius(6),
+                IsEnabled = !_resizing,
                 Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent),
                 BorderThickness = new Thickness(0)
             };
-            AutomationProperties.SetName(removeBtn, loc["Settings.Close"]);
+            AutomationProperties.SetName(removeBtn, loc["Common.Remove"]);
             removeBtn.Click += (_, _) =>
             {
+                if (_resizing) return;
                 _queuedFiles.Remove(capturedPath);
                 RenderFileList();
             };
@@ -222,6 +247,35 @@ public sealed partial class ImageResizerPage : Page
             App.Services.Settings.Current.ImageResizer.SelectedPresetName = "Custom";
         }
         SettingsChanged(sender, e);
+    }
+
+    private void DimensionBox_Changed(NumberBox sender, NumberBoxValueChangedEventArgs args)
+    {
+        if (_loading) return;
+        // Switch preset to Custom when user edits dimensions manually
+        if (PresetCombo.SelectedIndex != PresetCombo.Items.Count - 1)
+        {
+            _loading = true;
+            PresetCombo.SelectedIndex = PresetCombo.Items.Count - 1;
+            App.Services.Settings.Current.ImageResizer.SelectedPresetName = "Custom";
+            _loading = false;
+        }
+        SettingsChanged(sender, args);
+    }
+
+    private void QualitySlider_Changed(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+    {
+        if (_loading) return;
+        App.Services.Settings.Current.ImageResizer.JpegQuality = (int)QualitySlider.Value;
+        if (_qualitySaveTimer is null)
+        {
+            _qualitySaveTimer = DispatcherQueue.CreateTimer();
+            _qualitySaveTimer.Interval = TimeSpan.FromMilliseconds(250);
+            _qualitySaveTimer.IsRepeating = false;
+            _qualitySaveTimer.Tick += (_, _) => App.Services.Settings.Save();
+        }
+        _qualitySaveTimer.Stop();
+        _qualitySaveTimer.Start();
     }
 
     private void SettingsChanged(object sender, object e)
@@ -270,17 +324,27 @@ public sealed partial class ImageResizerPage : Page
 
     private async void AddFolderBtn_Click(object sender, RoutedEventArgs e)
     {
-        if (App.MainWindowInstance is null) return;
-        var picker = new FolderPicker();
-        picker.FileTypeFilter.Add("*");
-        InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(App.MainWindowInstance));
-
-        var folder = await picker.PickSingleFolderAsync();
-        if (folder is not null && Directory.Exists(folder.Path))
+        if (App.MainWindowInstance is null || _resizing) return;
+        try
         {
-            var files = Directory.EnumerateFiles(folder.Path)
-                .Where(f => AllowedExtensions.Contains(Path.GetExtension(f)));
-            AddFiles(files);
+            var picker = new FolderPicker();
+            picker.FileTypeFilter.Add("*");
+            InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(App.MainWindowInstance));
+
+            var folder = await picker.PickSingleFolderAsync();
+            if (folder is not null && Directory.Exists(folder.Path))
+            {
+                var options = new EnumerationOptions { IgnoreInaccessible = true };
+                var files = Directory.EnumerateFiles(folder.Path, "*", options)
+                    .Where(f => AllowedExtensions.Contains(Path.GetExtension(f)));
+                AddFiles(files);
+            }
+        }
+        catch (Exception ex)
+        {
+            ResultInfoBar.Severity = InfoBarSeverity.Warning;
+            ResultInfoBar.Title = ex.Message;
+            ResultInfoBar.IsOpen = true;
         }
     }
 
@@ -310,9 +374,15 @@ public sealed partial class ImageResizerPage : Page
 
     private async void ResizeNowBtn_Click(object sender, RoutedEventArgs e)
     {
-        if (_queuedFiles.Count == 0) return;
+        if (_resizing || _queuedFiles.Count == 0) return;
 
+        _resizing = true;
         ResizeNowBtn.IsEnabled = false;
+        AddFilesBtn.IsEnabled = false;
+        AddFolderBtn.IsEnabled = false;
+        ClearFilesBtn.IsEnabled = false;
+        RenderFileList();
+
         var cfg = App.Services.Settings.Current.ImageResizer;
 
         // Collect all checked multi-sizes; if none checked, use single configured WxH
@@ -334,125 +404,174 @@ public sealed partial class ImageResizerPage : Page
         BatchProgressBar.Value = 0;
         BatchProgressBar.Visibility = Visibility.Visible;
 
-        foreach (var filePath in _queuedFiles.ToList())
+        try
         {
-            foreach (var target in targetSizes)
+            foreach (var filePath in _queuedFiles.ToList())
             {
-                try
+                foreach (var target in targetSizes)
                 {
-                    var inputFile = await StorageFile.GetFileFromPathAsync(filePath);
-                    using var inputStream = await inputFile.OpenAsync(FileAccessMode.Read);
-                    var decoder = await BitmapDecoder.CreateAsync(inputStream);
-
-                    var (w, h) = ImageResizeMath.ComputeTargetSize(
-                        (int)decoder.PixelWidth,
-                        (int)decoder.PixelHeight,
-                        target.Width,
-                        target.Height,
-                        cfg.ResizeMode,
-                        cfg.IgnoreOrientation,
-                        cfg.ShrinkOnly);
-
-                    string ext = cfg.OutputFormat switch
+                    try
                     {
-                        ImageOutputFormat.Png => ".png",
-                        ImageOutputFormat.Jpeg => ".jpg",
-                        ImageOutputFormat.WebP => ".webp",
-                        _ => Path.GetExtension(filePath)
-                    };
+                        string? dir = Path.GetDirectoryName(filePath);
+                        if (string.IsNullOrEmpty(dir)) continue;
 
-                    Guid encoderId;
-                    bool isJpeg = false;
-                    switch (ext.ToLowerInvariant())
-                    {
-                        case ".jpg":
-                        case ".jpeg":
-                            encoderId = BitmapEncoder.JpegEncoderId;
-                            isJpeg = true;
-                            break;
-                        case ".bmp":
-                            encoderId = BitmapEncoder.BmpEncoderId;
-                            break;
-                        case ".webp":
-                            var webpCodec = BitmapEncoder.GetEncoderInformationEnumerator()
-                                .FirstOrDefault(c => c.FileExtensions.Any(fe => fe.Equals(".webp", StringComparison.OrdinalIgnoreCase)));
-                            if (webpCodec is not null)
-                            {
-                                encoderId = webpCodec.CodecId;
-                            }
-                            else
-                            {
-                                // Windows WIC lacks a built-in WebP encoder; write a valid PNG instead of mislabeled bytes
-                                encoderId = BitmapEncoder.PngEncoderId;
-                                ext = ".png";
-                            }
-                            break;
-                        default:
-                            encoderId = BitmapEncoder.PngEncoderId;
-                            break;
-                    }
+                        var inputFile = await StorageFile.GetFileFromPathAsync(filePath);
+                        using var inputStream = await inputFile.OpenAsync(FileAccessMode.Read);
+                        var decoder = await BitmapDecoder.CreateAsync(inputStream);
 
-                    string dir = Path.GetDirectoryName(filePath)!;
-                    string baseName = Path.GetFileNameWithoutExtension(filePath);
-                    string outName = $"{baseName}_{target.Label}{ext}";
-                    var folder = await StorageFolder.GetFolderFromPathAsync(dir);
-                    var outFile = await folder.CreateFileAsync(outName, CreationCollisionOption.GenerateUniqueName);
+                        int orientedSrcW = (int)decoder.OrientedPixelWidth;
+                        int orientedSrcH = (int)decoder.OrientedPixelHeight;
+                        bool isExifRotated90 = decoder.PixelWidth != decoder.OrientedPixelWidth;
 
-                    using var outStream = await outFile.OpenAsync(FileAccessMode.ReadWrite);
-                    var pixelData = await decoder.GetPixelDataAsync(
-                        BitmapPixelFormat.Bgra8,
-                        BitmapAlphaMode.Premultiplied,
-                        new BitmapTransform
+                        var (scaledOrientedW, scaledOrientedH) = ImageResizeMath.ComputeTargetSize(
+                            orientedSrcW,
+                            orientedSrcH,
+                            target.Width,
+                            target.Height,
+                            cfg.ResizeMode,
+                            cfg.IgnoreOrientation,
+                            cfg.ShrinkOnly);
+
+                        // WinRT BitmapTransform applies Scale BEFORE EXIF Rotation, then Crop (Bounds) AFTER Rotation.
+                        var transform = new BitmapTransform
                         {
-                            ScaledWidth = (uint)w,
-                            ScaledHeight = (uint)h,
+                            ScaledWidth = (uint)(isExifRotated90 ? scaledOrientedH : scaledOrientedW),
+                            ScaledHeight = (uint)(isExifRotated90 ? scaledOrientedW : scaledOrientedH),
                             InterpolationMode = BitmapInterpolationMode.Fant
-                        },
-                        ExifOrientationMode.RespectExifOrientation,
-                        ColorManagementMode.DoNotColorManage);
-
-                    BitmapEncoder encoder;
-                    if (isJpeg)
-                    {
-                        var props = new BitmapPropertySet
-                        {
-                            ["ImageQuality"] = new BitmapTypedValue(
-                                Math.Clamp(cfg.JpegQuality, 10, 100) / 100.0f,
-                                Windows.Foundation.PropertyType.Single)
                         };
-                        encoder = await BitmapEncoder.CreateAsync(encoderId, outStream, props);
+
+                        int finalW = scaledOrientedW;
+                        int finalH = scaledOrientedH;
+
+                        // For Fill mode, center-crop to the exact target dimensions (respecting IgnoreOrientation)
+                        if (cfg.ResizeMode == ImageResizeMode.Fill)
+                        {
+                            int cropW = Math.Max(1, target.Width);
+                            int cropH = Math.Max(1, target.Height);
+                            if (cfg.IgnoreOrientation && orientedSrcW != orientedSrcH && cropW != cropH &&
+                                ((orientedSrcH > orientedSrcW) != (cropH > cropW)))
+                            {
+                                (cropW, cropH) = (cropH, cropW);
+                            }
+
+                            int boundedW = Math.Min(scaledOrientedW, cropW);
+                            int boundedH = Math.Min(scaledOrientedH, cropH);
+                            if (boundedW < scaledOrientedW || boundedH < scaledOrientedH)
+                            {
+                                transform.Bounds = new BitmapBounds
+                                {
+                                    X = (uint)Math.Max(0, (scaledOrientedW - boundedW) / 2),
+                                    Y = (uint)Math.Max(0, (scaledOrientedH - boundedH) / 2),
+                                    Width = (uint)boundedW,
+                                    Height = (uint)boundedH
+                                };
+                                finalW = boundedW;
+                                finalH = boundedH;
+                            }
+                        }
+
+                        string ext = cfg.OutputFormat switch
+                        {
+                            ImageOutputFormat.Png => ".png",
+                            ImageOutputFormat.Jpeg => ".jpg",
+                            ImageOutputFormat.WebP => ".webp",
+                            _ => Path.GetExtension(filePath)
+                        };
+
+                        Guid encoderId;
+                        bool isJpeg = false;
+                        switch (ext.ToLowerInvariant())
+                        {
+                            case ".jpg":
+                            case ".jpeg":
+                                encoderId = BitmapEncoder.JpegEncoderId;
+                                isJpeg = true;
+                                break;
+                            case ".bmp":
+                                encoderId = BitmapEncoder.BmpEncoderId;
+                                break;
+                            case ".webp":
+                                var webpCodec = BitmapEncoder.GetEncoderInformationEnumerator()
+                                    .FirstOrDefault(c => c.FileExtensions.Any(fe => fe.Equals(".webp", StringComparison.OrdinalIgnoreCase)));
+                                if (webpCodec is not null)
+                                {
+                                    encoderId = webpCodec.CodecId;
+                                }
+                                else
+                                {
+                                    // Windows WIC lacks a built-in WebP encoder; write a valid PNG instead of mislabeled bytes
+                                    encoderId = BitmapEncoder.PngEncoderId;
+                                    ext = ".png";
+                                }
+                                break;
+                            default:
+                                encoderId = BitmapEncoder.PngEncoderId;
+                                break;
+                        }
+
+                        string baseName = Path.GetFileNameWithoutExtension(filePath);
+                        string outName = $"{baseName}_{target.Label}{ext}";
+                        var folder = await StorageFolder.GetFolderFromPathAsync(dir);
+                        var outFile = await folder.CreateFileAsync(outName, CreationCollisionOption.GenerateUniqueName);
+
+                        using var outStream = await outFile.OpenAsync(FileAccessMode.ReadWrite);
+                        var pixelData = await decoder.GetPixelDataAsync(
+                            BitmapPixelFormat.Bgra8,
+                            BitmapAlphaMode.Premultiplied,
+                            transform,
+                            ExifOrientationMode.RespectExifOrientation,
+                            ColorManagementMode.DoNotColorManage);
+
+                        BitmapEncoder encoder;
+                        if (isJpeg)
+                        {
+                            var props = new BitmapPropertySet
+                            {
+                                ["ImageQuality"] = new BitmapTypedValue(
+                                    Math.Clamp(cfg.JpegQuality, 10, 100) / 100.0f,
+                                    Windows.Foundation.PropertyType.Single)
+                            };
+                            encoder = await BitmapEncoder.CreateAsync(encoderId, outStream, props);
+                        }
+                        else
+                        {
+                            encoder = await BitmapEncoder.CreateAsync(encoderId, outStream);
+                        }
+                        encoder.SetPixelData(
+                            BitmapPixelFormat.Bgra8,
+                            BitmapAlphaMode.Premultiplied,
+                            (uint)finalW,
+                            (uint)finalH,
+                            decoder.DpiX,
+                            decoder.DpiY,
+                            pixelData.DetachPixelData());
+                        await encoder.FlushAsync();
+                        ok++;
                     }
-                    else
+                    catch
                     {
-                        encoder = await BitmapEncoder.CreateAsync(encoderId, outStream);
+                        // Continue with remaining files/sizes
                     }
-                    encoder.SetPixelData(
-                        BitmapPixelFormat.Bgra8,
-                        BitmapAlphaMode.Premultiplied,
-                        (uint)w,
-                        (uint)h,
-                        decoder.DpiX,
-                        decoder.DpiY,
-                        pixelData.DetachPixelData());
-                    await encoder.FlushAsync();
-                    ok++;
-                }
-                catch
-                {
-                    // Continue with remaining files/sizes
-                }
-                finally
-                {
-                    completed++;
-                    BatchProgressBar.Value = completed;
+                    finally
+                    {
+                        completed++;
+                        BatchProgressBar.Value = completed;
+                    }
                 }
             }
         }
-
-        BatchProgressBar.Visibility = Visibility.Collapsed;
-        ResultInfoBar.Severity = ok > 0 ? InfoBarSeverity.Success : InfoBarSeverity.Warning;
-        ResultInfoBar.Title = string.Format(App.Services.Localization["ImageResizer.DoneFormat"], ok, totalJobs);
-        ResultInfoBar.IsOpen = true;
-        ResizeNowBtn.IsEnabled = true;
+        finally
+        {
+            _resizing = false;
+            BatchProgressBar.Visibility = Visibility.Collapsed;
+            ResultInfoBar.Severity = ok > 0 ? InfoBarSeverity.Success : InfoBarSeverity.Warning;
+            ResultInfoBar.Title = string.Format(App.Services.Localization["ImageResizer.DoneFormat"], ok, totalJobs);
+            ResultInfoBar.IsOpen = true;
+            ResizeNowBtn.IsEnabled = true;
+            AddFilesBtn.IsEnabled = true;
+            AddFolderBtn.IsEnabled = true;
+            ClearFilesBtn.IsEnabled = true;
+            RenderFileList();
+        }
     }
 }

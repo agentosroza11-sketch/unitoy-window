@@ -5,16 +5,19 @@ namespace Unitoy.Core.Services;
 
 public sealed class AutoClickerEngine : IDisposable
 {
+    private readonly object _gate = new();
     private CancellationTokenSource? _cts;
     private Task? _worker;
+    private long _runGeneration;
     private CancellationTokenSource? _recordCts;
     private Task? _recordWorker;
-    private readonly Random _rng = new();
+    private long _recordGeneration;
+    private long _totalClicks;
 
     public bool IsRunning { get; private set; }
     public bool IsRecording { get; private set; }
     public bool IsPlayingMacro { get; private set; }
-    public long TotalClicks { get; private set; }
+    public long TotalClicks => Interlocked.Read(ref _totalClicks);
 
     public event Action<bool>? RunningStateChanged;
     public event Action<bool>? RecordingStateChanged;
@@ -33,14 +36,20 @@ public sealed class AutoClickerEngine : IDisposable
 
     public void Start(AutoClickerSettings settings, Action<ClickMouseButton, ClickType, ClickPositionMode, int, int>? clickAction = null)
     {
-        if (IsRunning) return;
+        CancellationTokenSource cts;
+        long generation;
+        lock (_gate)
+        {
+            if (IsRunning || IsRecording) return;
+            cts = new CancellationTokenSource();
+            _cts = cts;
+            generation = ++_runGeneration;
+            IsRunning = true;
+            IsPlayingMacro = false;
+            Interlocked.Exchange(ref _totalClicks, 0);
+        }
 
-        var executor = clickAction ?? PerformNativeClick;
-        _cts?.Dispose();
-        _cts = new CancellationTokenSource();
-        var token = _cts.Token;
-        IsRunning = true;
-        TotalClicks = 0;
+        var token = cts.Token;
         RunningStateChanged?.Invoke(true);
         ClickCountChanged?.Invoke(0);
 
@@ -48,6 +57,13 @@ public sealed class AutoClickerEngine : IDisposable
         int maxClicks = settings.RepeatMode == ClickRepeatMode.FixedCount
             ? Math.Max(1, settings.RepeatCount)
             : int.MaxValue;
+        bool enableRandomOffset = settings.EnableRandomOffset;
+        int randomOffsetMs = Math.Clamp(settings.RandomOffsetMs, 0, int.MaxValue - 1);
+        var mouseButton = settings.MouseButton;
+        var clickType = settings.ClickType;
+        var positionMode = settings.PositionMode;
+        int fixedX = settings.FixedX;
+        int fixedY = settings.FixedY;
 
         _worker = Task.Run(async () =>
         {
@@ -55,22 +71,24 @@ public sealed class AutoClickerEngine : IDisposable
             {
                 for (int i = 0; i < maxClicks && !token.IsCancellationRequested; i++)
                 {
-                    executor(
-                        settings.MouseButton,
-                        settings.ClickType,
-                        settings.PositionMode,
-                        settings.FixedX,
-                        settings.FixedY);
+                    if (clickAction is not null)
+                    {
+                        clickAction(mouseButton, clickType, positionMode, fixedX, fixedY);
+                    }
+                    else
+                    {
+                        await PerformNativeClickAsync(mouseButton, clickType, positionMode, fixedX, fixedY, token);
+                    }
 
-                    TotalClicks++;
-                    ClickCountChanged?.Invoke(TotalClicks);
+                    long count = Interlocked.Increment(ref _totalClicks);
+                    ClickCountChanged?.Invoke(count);
 
                     if (i + 1 >= maxClicks) break;
 
                     int delay = baseDelayMs;
-                    if (settings.EnableRandomOffset && settings.RandomOffsetMs > 0)
+                    if (enableRandomOffset && randomOffsetMs > 0)
                     {
-                        int jitter = _rng.Next(-settings.RandomOffsetMs, settings.RandomOffsetMs + 1);
+                        int jitter = Random.Shared.Next(-randomOffsetMs, randomOffsetMs + 1);
                         delay = Math.Max(1, baseDelayMs + jitter);
                     }
 
@@ -83,22 +101,37 @@ public sealed class AutoClickerEngine : IDisposable
             }
             finally
             {
-                IsRunning = false;
-                RunningStateChanged?.Invoke(false);
+                bool cleared = false;
+                lock (_gate)
+                {
+                    if (_runGeneration == generation)
+                    {
+                        IsRunning = false;
+                        if (ReferenceEquals(_cts, cts)) _cts = null;
+                        cleared = true;
+                    }
+                }
+                cts.Dispose();
+                if (cleared) RunningStateChanged?.Invoke(false);
             }
-        }, token);
+        });
     }
 
     public void Stop()
     {
-        if (!IsRunning) return;
+        CancellationTokenSource? cts;
+        lock (_gate)
+        {
+            if (!IsRunning) return;
+            cts = _cts;
+        }
         try
         {
-            _cts?.Cancel();
+            cts?.Cancel();
         }
-        catch
+        catch (ObjectDisposedException)
         {
-            // Ignore
+            // Already finished
         }
     }
 
@@ -110,20 +143,28 @@ public sealed class AutoClickerEngine : IDisposable
 
     public void StartRecording(List<AutoClickerMacroStep> targetList)
     {
-        if (IsRecording || IsRunning) return;
-        IsRecording = true;
+        CancellationTokenSource cts;
+        long generation;
+        lock (_gate)
+        {
+            if (IsRecording || IsRunning) return;
+            cts = new CancellationTokenSource();
+            _recordCts = cts;
+            generation = ++_recordGeneration;
+            IsRecording = true;
+        }
+
         RecordingStateChanged?.Invoke(true);
 
-        _recordCts?.Dispose();
-        _recordCts = new CancellationTokenSource();
-        var token = _recordCts.Token;
+        var token = cts.Token;
         long startTick = Environment.TickCount64;
-        long lastEventTick = startTick;
+        long lastEventTick = 0;
 
         bool prevL = Win32Interop.IsKeyDown(Win32Interop.VK_LBUTTON);
         bool prevR = Win32Interop.IsKeyDown(Win32Interop.VK_RBUTTON);
         bool prevM = Win32Interop.IsKeyDown(0x04); // VK_MBUTTON
-        Win32Interop.GetCursorPos(out var lastPt);
+        int lastPx = 0, lastPy = 0;
+        Win32Interop.GetNormalizedCursorPos(out lastPx, out lastPy, out _, out _);
 
         _recordWorker = Task.Run(async () =>
         {
@@ -150,9 +191,10 @@ public sealed class AutoClickerEngine : IDisposable
 
                         if (pressed.HasValue)
                         {
-                            int delay = (int)Math.Clamp(now - lastEventTick, 10, 30_000);
+                            int delay = lastEventTick == 0 ? 50 : (int)Math.Clamp(now - lastEventTick, 10, 30_000);
                             lastEventTick = now;
-                            lastPt = new Win32Interop.POINT { X = px, Y = py };
+                            lastPx = px;
+                            lastPy = py;
 
                             var step = new AutoClickerMacroStep
                             {
@@ -170,12 +212,13 @@ public sealed class AutoClickerEngine : IDisposable
                             }
                             MacroStepRecorded?.Invoke(step);
                         }
-                        else if (now - lastEventTick >= 35 &&
-                                 (Math.Abs(px - lastPt.X) >= 6 || Math.Abs(py - lastPt.Y) >= 6))
+                        else if ((lastEventTick == 0 || now - lastEventTick >= 35) &&
+                                 (Math.Abs(px - lastPx) >= 6 || Math.Abs(py - lastPy) >= 6))
                         {
-                            int delay = (int)Math.Clamp(now - lastEventTick, 15, 30_000);
+                            int delay = lastEventTick == 0 ? 35 : (int)Math.Clamp(now - lastEventTick, 15, 30_000);
                             lastEventTick = now;
-                            lastPt = new Win32Interop.POINT { X = px, Y = py };
+                            lastPx = px;
+                            lastPy = py;
 
                             var moveStep = new AutoClickerMacroStep
                             {
@@ -206,16 +249,31 @@ public sealed class AutoClickerEngine : IDisposable
             }
             finally
             {
-                IsRecording = false;
-                RecordingStateChanged?.Invoke(false);
+                bool cleared = false;
+                lock (_gate)
+                {
+                    if (_recordGeneration == generation)
+                    {
+                        IsRecording = false;
+                        if (ReferenceEquals(_recordCts, cts)) _recordCts = null;
+                        cleared = true;
+                    }
+                }
+                cts.Dispose();
+                if (cleared) RecordingStateChanged?.Invoke(false);
             }
-        }, token);
+        });
     }
 
     public void StopRecording()
     {
-        if (!IsRecording) return;
-        try { _recordCts?.Cancel(); } catch { }
+        CancellationTokenSource? cts;
+        lock (_gate)
+        {
+            if (!IsRecording) return;
+            cts = _recordCts;
+        }
+        try { cts?.Cancel(); } catch (ObjectDisposedException) { }
     }
 
     public void ToggleRecording(List<AutoClickerMacroStep> targetList)
@@ -231,10 +289,24 @@ public sealed class AutoClickerEngine : IDisposable
         int initialDelayMs = 250)
     {
         List<AutoClickerMacroStep> steps;
-        lock (settings.RecordedSteps)
+        CancellationTokenSource cts;
+        long generation;
+
+        lock (_gate)
         {
-            if (IsRunning || IsRecording || settings.RecordedSteps.Count == 0) return;
-            steps = settings.RecordedSteps.ToList();
+            if (IsRunning || IsRecording) return;
+            lock (settings.RecordedSteps)
+            {
+                if (settings.RecordedSteps.Count == 0) return;
+                steps = settings.RecordedSteps.ToList();
+            }
+
+            cts = new CancellationTokenSource();
+            _cts = cts;
+            generation = ++_runGeneration;
+            IsRunning = true;
+            IsPlayingMacro = true;
+            Interlocked.Exchange(ref _totalClicks, 0);
         }
 
         var doClick = clickAction ?? ((btn, x, y) =>
@@ -243,12 +315,7 @@ public sealed class AutoClickerEngine : IDisposable
             Win32Interop.SendMouseClick(btn);
         });
 
-        _cts?.Dispose();
-        _cts = new CancellationTokenSource();
-        var token = _cts.Token;
-        IsRunning = true;
-        IsPlayingMacro = true;
-        TotalClicks = 0;
+        var token = cts.Token;
         RunningStateChanged?.Invoke(true);
         MacroPlaybackStateChanged?.Invoke(true);
         ClickCountChanged?.Invoke(0);
@@ -261,7 +328,7 @@ public sealed class AutoClickerEngine : IDisposable
             {
                 if (initialDelayMs > 0)
                 {
-                    await Task.Delay(initialDelayMs, token);
+                    await DelayWithEscapeCheckAsync(initialDelayMs, token);
                 }
 
                 for (int loop = 0; loop < loops && !token.IsCancellationRequested; loop++)
@@ -271,7 +338,8 @@ public sealed class AutoClickerEngine : IDisposable
                         if (token.IsCancellationRequested || Win32Interop.IsKeyDown(Win32Interop.VK_ESCAPE))
                             return;
 
-                        await Task.Delay(Math.Max(1, step.DelayMs), token);
+                        if (!await DelayWithEscapeCheckAsync(Math.Max(1, step.DelayMs), token))
+                            return;
 
                         if (token.IsCancellationRequested || Win32Interop.IsKeyDown(Win32Interop.VK_ESCAPE))
                             return;
@@ -293,8 +361,8 @@ public sealed class AutoClickerEngine : IDisposable
                                 Win32Interop.ClickMouseNormalized(step.NormX, step.NormY, step.Button);
                             else
                                 doClick(step.Button, step.X, step.Y);
-                            TotalClicks++;
-                            ClickCountChanged?.Invoke(TotalClicks);
+                            long count = Interlocked.Increment(ref _totalClicks);
+                            ClickCountChanged?.Invoke(count);
                         }
                     }
                 }
@@ -305,12 +373,25 @@ public sealed class AutoClickerEngine : IDisposable
             }
             finally
             {
-                IsRunning = false;
-                IsPlayingMacro = false;
-                RunningStateChanged?.Invoke(false);
-                MacroPlaybackStateChanged?.Invoke(false);
+                bool cleared = false;
+                lock (_gate)
+                {
+                    if (_runGeneration == generation)
+                    {
+                        IsRunning = false;
+                        IsPlayingMacro = false;
+                        if (ReferenceEquals(_cts, cts)) _cts = null;
+                        cleared = true;
+                    }
+                }
+                cts.Dispose();
+                if (cleared)
+                {
+                    RunningStateChanged?.Invoke(false);
+                    MacroPlaybackStateChanged?.Invoke(false);
+                }
             }
-        }, token);
+        });
     }
 
     public void ToggleMacroPlayback(AutoClickerSettings settings)
@@ -319,12 +400,27 @@ public sealed class AutoClickerEngine : IDisposable
         else StartMacroPlayback(settings);
     }
 
-    private static void PerformNativeClick(
+    private static async Task<bool> DelayWithEscapeCheckAsync(int delayMs, CancellationToken token)
+    {
+        int remaining = delayMs;
+        while (remaining > 0)
+        {
+            if (token.IsCancellationRequested || Win32Interop.IsKeyDown(Win32Interop.VK_ESCAPE))
+                return false;
+            int slice = Math.Min(remaining, 50);
+            await Task.Delay(slice, token);
+            remaining -= slice;
+        }
+        return !Win32Interop.IsKeyDown(Win32Interop.VK_ESCAPE);
+    }
+
+    private static async Task PerformNativeClickAsync(
         ClickMouseButton button,
         ClickType clickType,
         ClickPositionMode positionMode,
         int fixedX,
-        int fixedY)
+        int fixedY,
+        CancellationToken token)
     {
         if (positionMode == ClickPositionMode.FixedLocation)
         {
@@ -334,7 +430,7 @@ public sealed class AutoClickerEngine : IDisposable
         Win32Interop.SendMouseClick(button);
         if (clickType == ClickType.Double)
         {
-            Thread.Sleep(25);
+            await Task.Delay(25, token);
             Win32Interop.SendMouseClick(button);
         }
     }
@@ -343,7 +439,5 @@ public sealed class AutoClickerEngine : IDisposable
     {
         Stop();
         StopRecording();
-        _cts?.Dispose();
-        _recordCts?.Dispose();
     }
 }

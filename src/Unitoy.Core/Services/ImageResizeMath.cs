@@ -13,13 +13,15 @@ public static class ImageResizeMath
         bool ignoreOrientation = true,
         bool shrinkOnly = false)
     {
-        if (sourceWidth <= 0 || sourceHeight <= 0)
+        if (sourceWidth <= 0)
             throw new ArgumentOutOfRangeException(nameof(sourceWidth));
+        if (sourceHeight <= 0)
+            throw new ArgumentOutOfRangeException(nameof(sourceHeight));
 
         int tw = Math.Max(1, targetWidth);
         int th = Math.Max(1, targetHeight);
 
-        if (ignoreOrientation && ((sourceHeight > sourceWidth) != (th > tw)))
+        if (ignoreOrientation && sourceWidth != sourceHeight && tw != th && ((sourceHeight > sourceWidth) != (th > tw)))
         {
             (tw, th) = (th, tw);
         }

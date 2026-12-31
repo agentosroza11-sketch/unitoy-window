@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -16,14 +17,39 @@ namespace Unitoy.App.Overlays;
 public sealed partial class ColorPickerOverlayWindow : Window
 {
     private const int GridSize = 5;
+    private const int WH_MOUSE_LL = 14;
+    private const int WM_LBUTTONDOWN = 0x0201;
+    private const int WM_LBUTTONUP = 0x0202;
+    private const int WM_RBUTTONDOWN = 0x0204;
+    private const int WM_RBUTTONUP = 0x0205;
+
+    private delegate nint HookProc(int nCode, nint wParam, nint lParam);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern nint SetWindowsHookExW(int idHook, HookProc lpfn, nint hMod, uint dwThreadId);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool UnhookWindowsHookEx(nint hhk);
+
+    [DllImport("user32.dll")]
+    private static extern nint CallNextHookEx(nint hhk, int nCode, nint wParam, nint lParam);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    private static extern nint GetModuleHandleW(string? lpModuleName);
+
     private readonly Action<ColorFormatInfo> _onPicked;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(20) };
-    private readonly Border[,] _loupeCells = new Border[GridSize, GridSize];
     private readonly SolidColorBrush[,] _loupeBrushes = new SolidColorBrush[GridSize, GridSize];
     private readonly SolidColorBrush _swatchBrush = new(Color.FromArgb(255, 245, 184, 65));
+    private readonly HookProc _mouseHookProc;
+    private nint _mouseHook;
     private ColorFormatInfo _lastColor = ColorConverterService.FromRgb(245, 184, 65);
+    private int _lastCursorX = int.MinValue;
+    private int _lastCursorY = int.MinValue;
     private bool _wasLeftDown;
     private bool _wasRightDown;
+    private bool _swallowNextLeftUp;
+    private bool _swallowNextRightUp;
     private bool _closed;
     private long _startedTick;
 
@@ -31,6 +57,7 @@ public sealed partial class ColorPickerOverlayWindow : Window
     {
         InitializeComponent();
         _onPicked = onPicked;
+        _mouseHookProc = MouseHookCallback;
 
         ExtendsContentIntoTitleBar = true;
         AppWindow.Resize(new SizeInt32(340, 88));
@@ -50,7 +77,55 @@ public sealed partial class ColorPickerOverlayWindow : Window
         {
             _closed = true;
             _timer.Stop();
+            UninstallMouseHook();
         };
+    }
+
+    private void UninstallMouseHook()
+    {
+        if (_mouseHook != 0)
+        {
+            UnhookWindowsHookEx(_mouseHook);
+            _mouseHook = 0;
+        }
+    }
+
+    private nint MouseHookCallback(int nCode, nint wParam, nint lParam)
+    {
+        if (nCode >= 0 && !_closed)
+        {
+            int msg = (int)wParam;
+            bool ready = Environment.TickCount64 - _startedTick > 180;
+
+            if (msg == WM_LBUTTONDOWN && ready)
+            {
+                _swallowNextLeftUp = true;
+                DispatcherQueue.TryEnqueue(() =>
+                {
+                    UpdateLoupeAtCursor(force: true);
+                    CommitAndClose();
+                });
+                return 1; // consume pick click so underlying app is not clicked
+            }
+            if (msg == WM_LBUTTONUP && _swallowNextLeftUp)
+            {
+                _swallowNextLeftUp = false;
+                return 1;
+            }
+            if (msg == WM_RBUTTONDOWN && ready)
+            {
+                _swallowNextRightUp = true;
+                DispatcherQueue.TryEnqueue(CancelAndClose);
+                return 1; // consume cancel click so context menu doesn't open
+            }
+            if (msg == WM_RBUTTONUP && _swallowNextRightUp)
+            {
+                _swallowNextRightUp = false;
+                return 1;
+            }
+        }
+
+        return CallNextHookEx(_mouseHook, nCode, wParam, lParam);
     }
 
     private void BuildLoupeGrid()
@@ -79,7 +154,6 @@ public sealed partial class ColorPickerOverlayWindow : Window
                 Grid.SetRow(cell, r);
                 Grid.SetColumn(cell, c);
                 LoupeGrid.Children.Add(cell);
-                _loupeCells[r, c] = cell;
                 _loupeBrushes[r, c] = brush;
             }
         }
@@ -93,7 +167,13 @@ public sealed partial class ColorPickerOverlayWindow : Window
         _wasLeftDown = Unitoy.Core.Native.Win32Interop.IsKeyDown(Unitoy.Core.Native.Win32Interop.VK_LBUTTON);
         _wasRightDown = Unitoy.Core.Native.Win32Interop.IsKeyDown(Unitoy.Core.Native.Win32Interop.VK_RBUTTON);
         _startedTick = Environment.TickCount64;
-        UpdateLoupeAtCursor();
+        _lastCursorX = int.MinValue;
+        _lastCursorY = int.MinValue;
+        if (_mouseHook == 0)
+        {
+            _mouseHook = SetWindowsHookExW(WH_MOUSE_LL, _mouseHookProc, GetModuleHandleW(null), 0);
+        }
+        UpdateLoupeAtCursor(force: true);
         Activate();
         _timer.Start();
     }
@@ -106,31 +186,41 @@ public sealed partial class ColorPickerOverlayWindow : Window
         bool ready = Environment.TickCount64 - _startedTick > 180;
 
         bool escDown = Unitoy.Core.Native.Win32Interop.IsKeyDown(Unitoy.Core.Native.Win32Interop.VK_ESCAPE);
-        bool rightDown = Unitoy.Core.Native.Win32Interop.IsKeyDown(Unitoy.Core.Native.Win32Interop.VK_RBUTTON);
-        bool leftDown = Unitoy.Core.Native.Win32Interop.IsKeyDown(Unitoy.Core.Native.Win32Interop.VK_LBUTTON);
-
-        if (ready && (escDown || (rightDown && !_wasRightDown)))
+        if (ready && escDown)
         {
             CancelAndClose();
             return;
         }
 
-        if (ready && leftDown && !_wasLeftDown)
+        // Fallback polling only if WH_MOUSE_LL failed to install
+        if (_mouseHook == 0)
         {
-            UpdateLoupeAtCursor();
-            CommitAndClose();
-            return;
+            bool rightDown = Unitoy.Core.Native.Win32Interop.IsKeyDown(Unitoy.Core.Native.Win32Interop.VK_RBUTTON);
+            bool leftDown = Unitoy.Core.Native.Win32Interop.IsKeyDown(Unitoy.Core.Native.Win32Interop.VK_LBUTTON);
+            if (ready && rightDown && !_wasRightDown)
+            {
+                CancelAndClose();
+                return;
+            }
+            if (ready && leftDown && !_wasLeftDown)
+            {
+                UpdateLoupeAtCursor(force: true);
+                CommitAndClose();
+                return;
+            }
+            _wasLeftDown = leftDown;
+            _wasRightDown = rightDown;
         }
 
-        _wasLeftDown = leftDown;
-        _wasRightDown = rightDown;
-
-        UpdateLoupeAtCursor();
+        UpdateLoupeAtCursor(force: false);
     }
 
-    private void UpdateLoupeAtCursor()
+    private void UpdateLoupeAtCursor(bool force)
     {
         if (!Unitoy.Core.Native.Win32Interop.GetCursorPos(out var pt)) return;
+        if (!force && pt.X == _lastCursorX && pt.Y == _lastCursorY) return;
+        _lastCursorX = pt.X;
+        _lastCursorY = pt.Y;
 
         int half = GridSize / 2;
         // Single fast BitBlt call for the entire 5x5 loupe (< 0.5 ms)
@@ -185,6 +275,7 @@ public sealed partial class ColorPickerOverlayWindow : Window
         if (_closed) return;
         _closed = true;
         _timer.Stop();
+        UninstallMouseHook();
         var picked = _lastColor;
         Close();
         _onPicked(picked);
@@ -195,6 +286,7 @@ public sealed partial class ColorPickerOverlayWindow : Window
         if (_closed) return;
         _closed = true;
         _timer.Stop();
+        UninstallMouseHook();
         Close();
     }
 

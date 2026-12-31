@@ -25,18 +25,26 @@ public sealed class WindowMessageHost : IDisposable
     public const int HotkeySnapRightThird = 1017;
     public const int HotkeySnapCenter = 1018;
 
+    private const uint WM_NCDESTROY = 0x0082;
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern uint RegisterWindowMessageW(string lpString);
+
     private readonly nint _hwnd;
     private readonly nint _prevWndProc;
     private readonly Win32Interop.WndProcDelegate _wndProcDelegate;
+    private readonly uint _taskbarCreatedMsg;
     private bool _disposed;
 
     public event Action<int>? HotkeyPressed;
     public event Action? ClipboardUpdated;
     public event Action<nint>? TrayMessageReceived;
+    public event Action? TaskbarCreated;
 
     public WindowMessageHost(nint hwnd)
     {
         _hwnd = hwnd;
+        _taskbarCreatedMsg = RegisterWindowMessageW("TaskbarCreated");
         _wndProcDelegate = WndProc;
         nint newProc = Marshal.GetFunctionPointerForDelegate(_wndProcDelegate);
         _prevWndProc = Win32Interop.SetWindowLongPtr(_hwnd, Win32Interop.GWLP_WNDPROC, newProc);
@@ -122,6 +130,18 @@ public sealed class WindowMessageHost : IDisposable
         else if (msg == TrayIconService.WM_TRAYICON)
         {
             TrayMessageReceived?.Invoke(lParam);
+        }
+        else if (_taskbarCreatedMsg != 0 && msg == _taskbarCreatedMsg)
+        {
+            TaskbarCreated?.Invoke();
+        }
+        else if (msg == WM_NCDESTROY)
+        {
+            _disposed = true;
+            if (_prevWndProc != 0)
+            {
+                Win32Interop.SetWindowLongPtr(_hwnd, Win32Interop.GWLP_WNDPROC, _prevWndProc);
+            }
         }
 
         return Win32Interop.CallWindowProc(_prevWndProc, hWnd, msg, wParam, lParam);

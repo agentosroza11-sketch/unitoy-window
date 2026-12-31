@@ -9,7 +9,7 @@
         <DesktopAcrylicBackdrop />
     </Window.SystemBackdrop>
 
-    <Grid x:Name="LauncherRoot" KeyDown="LauncherRoot_KeyDown">
+    <Grid x:Name="LauncherRoot" PreviewKeyDown="LauncherRoot_KeyDown">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="1" />
@@ -36,7 +36,8 @@
                 PlaceholderText="Type here to search"
                 VerticalAlignment="Center"
                 PreviewKeyDown="QueryBox_PreviewKeyDown"
-                TextChanged="QueryBox_TextChanged" />
+                TextChanged="QueryBox_TextChanged"
+                AutomationProperties.AutomationId="UniLauncherQueryBox" />
 
             <TextBlock
                 x:Name="ClockText"
@@ -44,14 +45,16 @@
                 FontSize="18"
                 Opacity="0.45"
                 VerticalAlignment="Center"
-                Text="12:00 PM" />
+                Text="12:00 PM"
+                AutomationProperties.AutomationId="UniLauncherClockText" />
 
             <FontIcon
                 Grid.Column="2"
                 Glyph="&#xE721;"
                 FontSize="18"
                 Opacity="0.45"
-                VerticalAlignment="Center" />
+                VerticalAlignment="Center"
+                AutomationProperties.AccessibilityView="Raw" />
         </Grid>
 
         <!-- Subtle 1px Divider -->
@@ -64,6 +67,7 @@
             Padding="8,8,8,10"
             SelectionMode="Single"
             IsItemClickEnabled="True"
-            ItemClick="ResultsList_ItemClick" />
+            ItemClick="ResultsList_ItemClick"
+            AutomationProperties.AutomationId="UniLauncherResultsList" />
     </Grid>
 </Window>

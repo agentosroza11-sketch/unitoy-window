@@ -14,7 +14,8 @@
                 HorizontalContentAlignment="Left"
                 Padding="10,6"
                 CornerRadius="6"
-                Click="AssignButton_Click">
+                Click="AssignButton_Click"
+                AutomationProperties.AutomationId="HotkeyDisplayButton">
                 <TextBlock
                     x:Name="HotkeyText"
                     Style="{StaticResource AppMonoStyle}"
@@ -27,7 +28,8 @@
                 Grid.Column="1"
                 Padding="10,6"
                 CornerRadius="6"
-                Click="AssignButton_Click">
+                Click="AssignButton_Click"
+                AutomationProperties.AutomationId="HotkeyAssignButton">
                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                     <FontIcon Glyph="&#xE765;" FontSize="12" AutomationProperties.AccessibilityView="Raw" />
                     <TextBlock x:Name="AssignButtonText" VerticalAlignment="Center" />

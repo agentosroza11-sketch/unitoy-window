@@ -63,9 +63,10 @@
                 <FontIcon
                     Glyph="&#xE737;"
                     FontSize="16"
-                    Foreground="White"
+                    Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
                     HorizontalAlignment="Center"
-                    VerticalAlignment="Center" />
+                    VerticalAlignment="Center"
+                    AutomationProperties.AccessibilityView="Raw" />
             </Border>
 
             <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
@@ -82,8 +83,9 @@
                 Grid.Column="2"
                 Style="{StaticResource UnitoyModalCloseButtonStyle}"
                 VerticalAlignment="Center"
-                Click="CloseBtn_Click">
-                <FontIcon Glyph="&#xE711;" FontSize="10" />
+                Click="CloseBtn_Click"
+                AutomationProperties.AutomationId="WindowSnapOverlayCloseButton">
+                <FontIcon Glyph="&#xE8BB;" FontSize="11" AutomationProperties.AccessibilityView="Raw" />
             </Button>
         </Grid>
 

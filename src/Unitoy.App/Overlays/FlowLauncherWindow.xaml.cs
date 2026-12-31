@@ -23,6 +23,10 @@ public sealed partial class FlowLauncherWindow : Window
 
     private readonly FlowLauncherEngine _engine = new();
     private IReadOnlyList<LauncherItem> _currentItems = Array.Empty<LauncherItem>();
+    private CancellationTokenSource? _iconLoadCts;
+    private bool _closed;
+
+    private static readonly Dictionary<string, SolidColorBrush> CategoryBrushes = new(StringComparer.OrdinalIgnoreCase);
 
     public FlowLauncherWindow()
     {
@@ -43,8 +47,17 @@ public sealed partial class FlowLauncherWindow : Window
         {
             if (e.WindowActivationState == WindowActivationState.Deactivated)
             {
+                _iconLoadCts?.Cancel();
                 AppWindow.Hide();
             }
+        };
+
+        Closed += (_, _) =>
+        {
+            _closed = true;
+            _iconLoadCts?.Cancel();
+            _iconLoadCts?.Dispose();
+            _iconLoadCts = null;
         };
 
         // Pre-warm Start Menu index on background thread so opening has 0ms lag
@@ -96,6 +109,12 @@ public sealed partial class FlowLauncherWindow : Window
 
     private void RefreshResults()
     {
+        if (_closed) return;
+        _iconLoadCts?.Cancel();
+        _iconLoadCts?.Dispose();
+        _iconLoadCts = new CancellationTokenSource();
+        var iconToken = _iconLoadCts.Token;
+
         _currentItems = _engine.Query(QueryBox.Text);
         ResultsList.Items.Clear();
 
@@ -128,7 +147,7 @@ public sealed partial class FlowLauncherWindow : Window
 
             if (!string.IsNullOrEmpty(item.IconSource))
             {
-                _ = ApplyShellIconAsync(iconTile, item.IconSource);
+                _ = ApplyShellIconAsync(iconTile, item.IconSource, iconToken);
             }
 
             var stack = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
@@ -136,19 +155,23 @@ public sealed partial class FlowLauncherWindow : Window
             stack.Children.Add(new TextBlock { Text = item.Subtitle, FontSize = 12, Opacity = 0.68, TextTrimming = TextTrimming.CharacterEllipsis });
             Grid.SetColumn(stack, 1);
 
-            var badgeText = item.ExecuteCompletesInput && !string.IsNullOrEmpty(item.AutocompleteText)
+            string? badgeText = item.ExecuteCompletesInput && !string.IsNullOrEmpty(item.AutocompleteText)
                 ? "Tab"
-                : $"Alt+{shortcutNum}";
-            var badge = new Border
-            {
-                Style = (Style)Application.Current.Resources["UnitoyKeyBadgeStyle"],
-                Child = new TextBlock { Text = badgeText, FontSize = 11, Opacity = 0.72 }
-            };
-            Grid.SetColumn(badge, 2);
+                : shortcutNum <= 9 ? $"Alt+{shortcutNum}" : null;
 
             row.Children.Add(iconTile);
             row.Children.Add(stack);
-            row.Children.Add(badge);
+
+            if (badgeText is not null)
+            {
+                var badge = new Border
+                {
+                    Style = (Style)Application.Current.Resources["UnitoyKeyBadgeStyle"],
+                    Child = new TextBlock { Text = badgeText, FontSize = 11, Opacity = 0.72 }
+                };
+                Grid.SetColumn(badge, 2);
+                row.Children.Add(badge);
+            }
 
             row.Tag = item;
             ResultsList.Items.Add(row);
@@ -160,12 +183,12 @@ public sealed partial class FlowLauncherWindow : Window
         }
     }
 
-    private static async Task ApplyShellIconAsync(Border tile, string path)
+    private async Task ApplyShellIconAsync(Border tile, string path, CancellationToken token)
     {
         try
         {
             var image = await ShellIconService.GetBitmapImageAsync(path);
-            if (image is null) return;
+            if (image is null || token.IsCancellationRequested || _closed) return;
 
             tile.Background = new SolidColorBrush(Colors.Transparent);
             tile.Child = new Image
@@ -184,20 +207,26 @@ public sealed partial class FlowLauncherWindow : Window
         }
     }
 
-    private static SolidColorBrush GetCategoryBrush(string category) => category switch
+    private static SolidColorBrush GetCategoryBrush(string category)
     {
-        "Unitoy" => new SolidColorBrush(Color.FromArgb(255, 217, 119, 6)),
-        "AI" => new SolidColorBrush(Color.FromArgb(255, 139, 92, 246)),
-        "Translate" => new SolidColorBrush(Color.FromArgb(255, 20, 184, 166)),
-        "Dev" => new SolidColorBrush(Color.FromArgb(255, 99, 102, 241)),
-        "Terminal" => new SolidColorBrush(Color.FromArgb(255, 51, 65, 85)),
-        "URL" => new SolidColorBrush(Color.FromArgb(255, 37, 99, 235)),
-        "Calculator" => new SolidColorBrush(Color.FromArgb(255, 16, 185, 129)),
-        "Web" => new SolidColorBrush(Color.FromArgb(255, 14, 165, 233)),
-        "Path" or "Folder" => new SolidColorBrush(Color.FromArgb(255, 234, 179, 8)),
-        "System" => new SolidColorBrush(Color.FromArgb(255, 71, 85, 105)),
-        _ => new SolidColorBrush(Color.FromArgb(255, 59, 130, 246))
-    };
+        if (CategoryBrushes.TryGetValue(category, out var cached)) return cached;
+        var brush = category switch
+        {
+            "Unitoy" => new SolidColorBrush(Color.FromArgb(255, 217, 119, 6)),
+            "AI" => new SolidColorBrush(Color.FromArgb(255, 139, 92, 246)),
+            "Translate" => new SolidColorBrush(Color.FromArgb(255, 20, 184, 166)),
+            "Dev" => new SolidColorBrush(Color.FromArgb(255, 99, 102, 241)),
+            "Terminal" => new SolidColorBrush(Color.FromArgb(255, 51, 65, 85)),
+            "URL" => new SolidColorBrush(Color.FromArgb(255, 37, 99, 235)),
+            "Calculator" => new SolidColorBrush(Color.FromArgb(255, 16, 185, 129)),
+            "Web" => new SolidColorBrush(Color.FromArgb(255, 14, 165, 233)),
+            "Path" or "Folder" => new SolidColorBrush(Color.FromArgb(255, 234, 179, 8)),
+            "System" => new SolidColorBrush(Color.FromArgb(255, 71, 85, 105)),
+            _ => new SolidColorBrush(Color.FromArgb(255, 59, 130, 246))
+        };
+        CategoryBrushes[category] = brush;
+        return brush;
+    }
 
     private void QueryBox_TextChanged(object sender, TextChangedEventArgs e)
     {
@@ -288,11 +317,13 @@ public sealed partial class FlowLauncherWindow : Window
         else if (e.Key == VirtualKey.Down && ResultsList.Items.Count > 0)
         {
             ResultsList.SelectedIndex = (ResultsList.SelectedIndex + 1) % ResultsList.Items.Count;
+            ResultsList.ScrollIntoView(ResultsList.SelectedItem);
             e.Handled = true;
         }
         else if (e.Key == VirtualKey.Up && ResultsList.Items.Count > 0)
         {
             ResultsList.SelectedIndex = (ResultsList.SelectedIndex - 1 + ResultsList.Items.Count) % ResultsList.Items.Count;
+            ResultsList.ScrollIntoView(ResultsList.SelectedItem);
             e.Handled = true;
         }
     }

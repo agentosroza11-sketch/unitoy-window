@@ -53,45 +53,48 @@ public static partial class CalculatorService
         }
     }
 
+    private static readonly Dictionary<string, double> LengthUnits = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["mm"] = 0.001, ["cm"] = 0.01, ["m"] = 1.0, ["km"] = 1000.0,
+        ["in"] = 0.0254, ["ft"] = 0.3048, ["yd"] = 0.9144, ["mi"] = 1609.344
+    };
+
+    private static readonly Dictionary<string, double> WeightUnits = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["mg"] = 0.001, ["g"] = 1.0, ["kg"] = 1000.0, ["oz"] = 28.349523125, ["lb"] = 453.59237
+    };
+
+    private static readonly Dictionary<string, double> DataUnits = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["b"] = 1.0, ["kb"] = 1024.0, ["mb"] = 1024.0 * 1024.0,
+        ["gb"] = 1024.0 * 1024.0 * 1024.0, ["tb"] = 1024.0 * 1024.0 * 1024.0 * 1024.0
+    };
+
     private static bool TryConvertUnit(double val, string from, string to, out double result)
     {
         result = 0;
-        // Temperature
+        // Temperature (including identity and f <-> k)
+        if ((from is "c" or "f" or "k") && from == to) { result = val; return true; }
         if (from == "c" && to == "f") { result = (val * 9.0 / 5.0) + 32.0; return true; }
         if (from == "f" && to == "c") { result = (val - 32.0) * 5.0 / 9.0; return true; }
         if (from == "c" && to == "k") { result = val + 273.15; return true; }
         if (from == "k" && to == "c") { result = val - 273.15; return true; }
+        if (from == "f" && to == "k") { result = (val - 32.0) * 5.0 / 9.0 + 273.15; return true; }
+        if (from == "k" && to == "f") { result = (val - 273.15) * 9.0 / 5.0 + 32.0; return true; }
 
-        // Length (meters base)
-        var length = new Dictionary<string, double>
-        {
-            ["mm"] = 0.001, ["cm"] = 0.01, ["m"] = 1.0, ["km"] = 1000.0,
-            ["in"] = 0.0254, ["ft"] = 0.3048, ["yd"] = 0.9144, ["mi"] = 1609.344
-        };
-        if (length.TryGetValue(from, out var lf) && length.TryGetValue(to, out var lt))
+        if (LengthUnits.TryGetValue(from, out var lf) && LengthUnits.TryGetValue(to, out var lt))
         {
             result = val * lf / lt;
             return true;
         }
 
-        // Weight (grams base)
-        var weight = new Dictionary<string, double>
-        {
-            ["mg"] = 0.001, ["g"] = 1.0, ["kg"] = 1000.0, ["oz"] = 28.349523125, ["lb"] = 453.59237
-        };
-        if (weight.TryGetValue(from, out var wf) && weight.TryGetValue(to, out var wt))
+        if (WeightUnits.TryGetValue(from, out var wf) && WeightUnits.TryGetValue(to, out var wt))
         {
             result = val * wf / wt;
             return true;
         }
 
-        // Data (bytes base)
-        var data = new Dictionary<string, double>
-        {
-            ["b"] = 1.0, ["kb"] = 1024.0, ["mb"] = 1024.0 * 1024.0,
-            ["gb"] = 1024.0 * 1024.0 * 1024.0, ["tb"] = 1024.0 * 1024.0 * 1024.0 * 1024.0
-        };
-        if (data.TryGetValue(from, out var df) && data.TryGetValue(to, out var dt))
+        if (DataUnits.TryGetValue(from, out var df) && DataUnits.TryGetValue(to, out var dt))
         {
             result = val * df / dt;
             return true;
@@ -102,7 +105,16 @@ public static partial class CalculatorService
 
     private sealed class ExprParser(string text)
     {
+        private const int MaxDepth = 64;
         private int _pos;
+        private int _depth;
+
+        private void EnterRecursion()
+        {
+            if (++_depth > MaxDepth) throw new FormatException("Expression too deeply nested");
+        }
+
+        private void ExitRecursion() => _depth--;
 
         public double Parse()
         {
@@ -114,15 +126,20 @@ public static partial class CalculatorService
 
         private double ParseAddSub()
         {
-            var left = ParseMulDiv();
-            while (true)
+            EnterRecursion();
+            try
             {
-                SkipWs();
-                if (Match('+')) left += ParseMulDiv();
-                else if (Match('-')) left -= ParseMulDiv();
-                else break;
+                var left = ParseMulDiv();
+                while (true)
+                {
+                    SkipWs();
+                    if (Match('+')) left += ParseMulDiv();
+                    else if (Match('-')) left -= ParseMulDiv();
+                    else break;
+                }
+                return left;
             }
-            return left;
+            finally { ExitRecursion(); }
         }
 
         private double ParseMulDiv()
@@ -145,8 +162,13 @@ public static partial class CalculatorService
             SkipWs();
             if (Match('^'))
             {
-                var right = ParsePower();
-                return Math.Pow(left, right);
+                EnterRecursion();
+                try
+                {
+                    var right = ParsePower();
+                    return Math.Pow(left, right);
+                }
+                finally { ExitRecursion(); }
             }
             return left;
         }
@@ -154,8 +176,18 @@ public static partial class CalculatorService
         private double ParseUnary()
         {
             SkipWs();
-            if (Match('+')) return ParseUnary();
-            if (Match('-')) return -ParseUnary();
+            if (Match('+'))
+            {
+                EnterRecursion();
+                try { return ParseUnary(); }
+                finally { ExitRecursion(); }
+            }
+            if (Match('-'))
+            {
+                EnterRecursion();
+                try { return -ParseUnary(); }
+                finally { ExitRecursion(); }
+            }
             return ParsePrimary();
         }
 

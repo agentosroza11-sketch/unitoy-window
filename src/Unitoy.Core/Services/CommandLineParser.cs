@@ -6,7 +6,8 @@ public sealed record CliRequest(
     IReadOnlyList<string> ResizeFiles,
     IReadOnlyList<string> ForceDeleteFiles,
     bool StartMinimized,
-    string? WriteHostsFile = null)
+    string? WriteHostsFile = null,
+    bool SkipHostsBackup = false)
 {
     public bool HasWork => ResizeFiles.Count > 0 || ForceDeleteFiles.Count > 0;
 }
@@ -23,9 +24,16 @@ public static class CommandLineParser
         bool inQuotes = false;
         bool hasToken = false;
 
-        foreach (char c in commandLine)
+        for (int i = 0; i < commandLine.Length; i++)
         {
-            if (c == '"')
+            char c = commandLine[i];
+            if (c == '\\' && i + 1 < commandLine.Length && commandLine[i + 1] == '"')
+            {
+                sb.Append('"');
+                i++;
+                hasToken = true;
+            }
+            else if (c == '"')
             {
                 inQuotes = !inQuotes;
                 hasToken = true;
@@ -51,7 +59,7 @@ public static class CommandLineParser
     }
 
     /// <summary>
-    /// Parses: --minimized, --resize &lt;files...&gt;, --force-delete &lt;paths...&gt;, --write-hosts &lt;stagedFile&gt;.
+    /// Parses: --minimized, --resize &lt;files...&gt;, --force-delete &lt;paths...&gt;, --write-hosts &lt;stagedFile&gt; [--no-backup].
     /// Tokens before the first flag (such as the executable path) are ignored.
     /// </summary>
     public static CliRequest Parse(IEnumerable<string> args)
@@ -60,6 +68,7 @@ public static class CommandLineParser
         var delete = new List<string>();
         bool minimized = false;
         string? writeHostsFile = null;
+        bool skipHostsBackup = false;
         string? mode = null;
 
         foreach (var arg in args)
@@ -81,6 +90,15 @@ public static class CommandLineParser
             {
                 mode = "write-hosts";
             }
+            else if (arg.Equals("--no-backup", StringComparison.OrdinalIgnoreCase))
+            {
+                skipHostsBackup = true;
+                mode = null;
+            }
+            else if (arg.StartsWith("--", StringComparison.Ordinal))
+            {
+                mode = null;
+            }
             else if (mode == "resize" && File.Exists(arg))
             {
                 resize.Add(arg);
@@ -96,6 +114,6 @@ public static class CommandLineParser
             }
         }
 
-        return new CliRequest(resize, delete, minimized, writeHostsFile);
+        return new CliRequest(resize, delete, minimized, writeHostsFile, skipHostsBackup);
     }
 }

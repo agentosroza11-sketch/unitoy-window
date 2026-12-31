@@ -11,7 +11,7 @@ public static class ShellIntegration
         var loc = App.Services.Localization;
         var cfg = App.Services.Settings.Current;
 
-        StartupService.EnsureClassicExplorerMenu(exePath, loc["Shell.ResizeVerb"]);
+        StartupService.EnsureClassicExplorerMenu(exePath, loc["Shell.ResizeVerb"], cfg.ImageResizer.Enabled);
         StartupService.SetForceDeleteMenu(cfg.ForceDelete.Enabled, exePath, loc["Shell.ForceDeleteVerb"]);
     }
 }

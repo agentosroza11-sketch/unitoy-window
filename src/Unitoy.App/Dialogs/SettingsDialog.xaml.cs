@@ -36,7 +36,7 @@ public sealed partial class SettingsDialog : ContentDialog
         FontSizeBox.Value = cfg.BaseFontSize;
         KhmerLineHeightBox.Value = cfg.KhmerLineHeight;
 
-        RunAtStartupToggle.IsOn = cfg.RunAtStartup || Core.Services.StartupService.IsRunAtStartupEnabled();
+        RunAtStartupToggle.IsOn = Core.Services.StartupService.IsRunAtStartupEnabled();
         StartMinimizedToggle.IsOn = cfg.StartMinimized;
         SettingsHintsBarToggle.IsOn = cfg.ShowShortcutHintsBar;
         MinimizeToTrayToggle.IsOn = cfg.MinimizeToTray;
@@ -95,6 +95,7 @@ public sealed partial class SettingsDialog : ContentDialog
         RegisterShellExtBtn.Content = T("Settings.ShellExtBtn");
 
         AboutVersionText.Text = string.Format(T("Settings.VersionFormat"), Core.AppInfo.Version);
+        AboutToolsListText.Text = T("Settings.AboutToolsList");
         CopyrightLine1.Text = T("Settings.Copyright1");
         CopyrightLine2.Text = T("Settings.Copyright2");
 
@@ -141,9 +142,16 @@ public sealed partial class SettingsDialog : ContentDialog
         TypographyPreviewText.FontSize = size;
         TypographyPreviewText.LineHeight = lineHeight;
 
+        var map = _pendingLanguage == AppLanguage.Khmer
+            ? Core.Services.LocalizationService.KhmerStrings
+            : Core.Services.LocalizationService.EnglishStrings;
+        string summaryFmt = map.TryGetValue("Settings.TypographySummary", out var fmt)
+            ? fmt
+            : "Primary: {0} • Khmer: {1} • Size: {2:0.#} • Line Height: {3:0.##} ({4:0.##}px)";
+
         TypographySummaryText.Text = string.Format(
             CultureInfo.InvariantCulture,
-            "Primary: {0} • Khmer: {1} • Size: {2:0.#} • Line Height: {3:0.##} ({4:0.##}px)",
+            summaryFmt,
             primary, khmer, size, mult, lineHeight);
     }
 
@@ -162,6 +170,7 @@ public sealed partial class SettingsDialog : ContentDialog
         if (_initializing) return;
         _pendingLanguage = SettingsLanguageCombo.SelectedIndex == 0 ? AppLanguage.Khmer : AppLanguage.English;
         ApplyLocalizedText();
+        UpdateFontPreview();
     }
 
     private void AppThemeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -190,7 +199,11 @@ public sealed partial class SettingsDialog : ContentDialog
 
     private void TypographyCombo_TextSubmitted(ComboBox sender, ComboBoxTextSubmittedEventArgs args)
     {
-        if (!_initializing) UpdateFontPreview();
+        if (!_initializing)
+        {
+            sender.Text = args.Text;
+            UpdateFontPreview();
+        }
     }
 
     private void TypographyControl_LostFocus(object sender, RoutedEventArgs e)
@@ -206,7 +219,9 @@ public sealed partial class SettingsDialog : ContentDialog
     private void ResetTypographyButton_Click(object sender, RoutedEventArgs e)
     {
         _initializing = true;
+        PrimaryFontCombo.SelectedIndex = 0;
         PrimaryFontCombo.Text = AppSettings.DefaultPrimaryFont;
+        KhmerFontCombo.SelectedIndex = 0;
         KhmerFontCombo.Text = AppSettings.DefaultKhmerFont;
         FontSizeBox.Value = AppSettings.DefaultFontSize;
         KhmerLineHeightBox.Value = AppSettings.DefaultLineHeightMultiplier;
@@ -240,7 +255,10 @@ public sealed partial class SettingsDialog : ContentDialog
     private void RegisterShellExtBtn_Click(object sender, RoutedEventArgs e)
     {
         ShellIntegration.Apply();
-        ShellExtInfoBar.Title = App.Services.Localization["Settings.ShellExtDone"];
+        var map = _pendingLanguage == AppLanguage.Khmer
+            ? Core.Services.LocalizationService.KhmerStrings
+            : Core.Services.LocalizationService.EnglishStrings;
+        ShellExtInfoBar.Title = map.TryGetValue("Settings.ShellExtDone", out var done) ? done : "Done";
         ShellExtInfoBar.IsOpen = true;
     }
 

@@ -2,13 +2,17 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Input;
 using Unitoy.Core.Services;
+using Windows.System;
 
 namespace Unitoy.App.Pages;
 
 public sealed partial class MouseUtilitiesPage : Page
 {
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _sliderSaveTimer;
     private bool _loading = true;
+    private bool _savingSelf;
 
     public MouseUtilitiesPage()
     {
@@ -25,6 +29,7 @@ public sealed partial class MouseUtilitiesPage : Page
         };
         Unloaded += (_, _) =>
         {
+            _sliderSaveTimer?.Stop();
             App.Services.Localization.LanguageChanged -= OnLanguageChanged;
             App.Services.Settings.SettingsChanged -= OnSettingsChanged;
             App.Services.MouseUtilitiesStateChanged -= OnMouseUtilitiesStateChanged;
@@ -32,7 +37,11 @@ public sealed partial class MouseUtilitiesPage : Page
     }
 
     private void OnLanguageChanged(Unitoy.Core.Models.AppLanguage _) => DispatcherQueue.TryEnqueue(ApplyLabels);
-    private void OnSettingsChanged(Unitoy.Core.Models.AppSettings _) => DispatcherQueue.TryEnqueue(ApplyLabels);
+    private void OnSettingsChanged(Unitoy.Core.Models.AppSettings _)
+    {
+        if (_savingSelf) return;
+        DispatcherQueue.TryEnqueue(LoadFromSettings);
+    }
     private void OnMouseUtilitiesStateChanged() => DispatcherQueue.TryEnqueue(UpdateLiveButtons);
 
     private void LoadFromSettings()
@@ -128,14 +137,23 @@ public sealed partial class MouseUtilitiesPage : Page
     private void Slider_Changed(object sender, RangeBaseValueChangedEventArgs e)
     {
         if (_loading) return;
-        SaveSettings();
+        ApplyValuesToModel();
+        if (_sliderSaveTimer is null)
+        {
+            _sliderSaveTimer = DispatcherQueue.CreateTimer();
+            _sliderSaveTimer.Interval = TimeSpan.FromMilliseconds(250);
+            _sliderSaveTimer.IsRepeating = false;
+            _sliderSaveTimer.Tick += (_, _) => SaveSettings();
+        }
+        _sliderSaveTimer.Stop();
+        _sliderSaveTimer.Start();
     }
 
     private void HighlightHotkey_Changed(string hotkey)
     {
         if (_loading) return;
         App.Services.Settings.Current.MouseUtilities.HighlighterHotkey = hotkey;
-        App.Services.Settings.Save();
+        SaveSelf();
         App.Services.NotifyHotkeysChanged();
     }
 
@@ -143,34 +161,68 @@ public sealed partial class MouseUtilitiesPage : Page
     {
         if (_loading) return;
         App.Services.Settings.Current.MouseUtilities.CrosshairsHotkey = hotkey;
-        App.Services.Settings.Save();
+        SaveSelf();
         App.Services.NotifyHotkeysChanged();
+    }
+
+    private void ColorBox_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == VirtualKey.Enter)
+        {
+            CommitColorBoxes();
+            e.Handled = true;
+        }
     }
 
     private void ColorBox_LostFocus(object sender, RoutedEventArgs e)
     {
         if (_loading) return;
+        CommitColorBoxes();
+    }
+
+    private void CommitColorBoxes()
+    {
         var cfg = App.Services.Settings.Current.MouseUtilities;
+        bool invalid = false;
 
         if (ColorConverterService.TryParseHex(HlCol1.Text.Trim(), out _, out _, out _))
             cfg.HighlighterLeftColorHex = HlCol1.Text.Trim().ToUpperInvariant();
         else
+        {
             HlCol1.Text = cfg.HighlighterLeftColorHex;
+            invalid = true;
+        }
 
         if (ColorConverterService.TryParseHex(HlCol2.Text.Trim(), out _, out _, out _))
             cfg.HighlighterRightColorHex = HlCol2.Text.Trim().ToUpperInvariant();
         else
+        {
             HlCol2.Text = cfg.HighlighterRightColorHex;
+            invalid = true;
+        }
 
         if (ColorConverterService.TryParseHex(ChTopCol1.Text.Trim(), out _, out _, out _))
             cfg.CrosshairsColorHex = ChTopCol1.Text.Trim().ToUpperInvariant();
         else
+        {
             ChTopCol1.Text = cfg.CrosshairsColorHex;
+            invalid = true;
+        }
 
-        App.Services.Settings.Save();
+        if (invalid)
+        {
+            ValidationInfoBar.Message = App.Services.Localization["Mouse.InvalidHex"];
+            ValidationInfoBar.IsOpen = true;
+        }
+        else
+        {
+            ValidationInfoBar.IsOpen = false;
+        }
+
+        SaveSelf();
     }
 
-    private void SaveSettings()
+    private void ApplyValuesToModel()
     {
         var cfg = App.Services.Settings.Current.MouseUtilities;
         cfg.Enabled = MasterEnabledToggle.IsOn;
@@ -187,8 +239,19 @@ public sealed partial class MouseUtilitiesPage : Page
         cfg.CrosshairsOpacity = (int)ChCol0.Value;
         cfg.CrosshairsThickness = (int)ChCol1.Value;
         cfg.CrosshairsCenterRadius = (int)ChCol2.Value;
+    }
 
-        App.Services.Settings.Save();
+    private void SaveSettings()
+    {
+        ApplyValuesToModel();
+        SaveSelf();
+    }
+
+    private void SaveSelf()
+    {
+        _savingSelf = true;
+        try { App.Services.Settings.Save(); }
+        finally { _savingSelf = false; }
     }
 
     private void TestSpotlightBtn_Click(object sender, RoutedEventArgs e)

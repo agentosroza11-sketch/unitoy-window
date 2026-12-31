@@ -39,7 +39,20 @@ public sealed class TrayIconService : IDisposable
         public nint hIcon;
         [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
         public string szTip;
+        public uint dwState;
+        public uint dwStateMask;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)]
+        public string szInfo;
+        public uint uTimeoutOrVersion;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)]
+        public string szInfoTitle;
+        public uint dwInfoFlags;
+        public Guid guidItem;
+        public nint hBalloonIcon;
     }
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern bool PostMessageW(nint hWnd, uint Msg, nint wParam, nint lParam);
 
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
     private static extern bool Shell_NotifyIconW(uint dwMessage, ref NOTIFYICONDATAW lpData);
@@ -70,6 +83,8 @@ public sealed class TrayIconService : IDisposable
     private bool _ownsIcon;
     private bool _added;
 
+    private string _currentTooltip = string.Empty;
+
     public event Action? OpenRequested;
     public event Action? ExitRequested;
 
@@ -88,6 +103,13 @@ public sealed class TrayIconService : IDisposable
             _hIcon = LoadIconW(0, 32512 /* IDI_APPLICATION */);
         }
 
+        _currentTooltip = App.Services.Localization["Tray.TooltipIdle"];
+        AddIcon();
+    }
+
+    private void AddIcon()
+    {
+        string tip = _currentTooltip.Length > 127 ? _currentTooltip[..127] : _currentTooltip;
         var data = new NOTIFYICONDATAW
         {
             cbSize = (uint)Marshal.SizeOf<NOTIFYICONDATAW>(),
@@ -96,14 +118,21 @@ public sealed class TrayIconService : IDisposable
             uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP,
             uCallbackMessage = WM_TRAYICON,
             hIcon = _hIcon,
-            szTip = App.Services.Localization["Tray.TooltipIdle"]
+            szTip = tip
         };
 
         _added = Shell_NotifyIconW(NIM_ADD, ref data);
     }
 
+    /// <summary>Re-registers the tray icon when Explorer restarts (TaskbarCreated broadcast).</summary>
+    public void ReAdd()
+    {
+        AddIcon();
+    }
+
     public void UpdateTooltip(string tooltip)
     {
+        _currentTooltip = tooltip;
         if (!_added) return;
         var data = new NOTIFYICONDATAW
         {
@@ -142,14 +171,17 @@ public sealed class TrayIconService : IDisposable
             AppendMenuW(menu, MF_STRING, CMD_LAUNCHER, loc["Nav.FlowLauncher"]);
             AppendMenuW(menu, MF_STRING, CMD_COLORPICKER, loc["Nav.ColorPicker"]);
             AppendMenuW(menu, MF_STRING, CMD_CLIPBOARD, loc["Nav.ClipboardManager"]);
+            bool clickerActive = App.Services.AutoClicker.IsRunning || App.Services.AutoClicker.IsPlayingMacro;
             AppendMenuW(menu, MF_STRING, CMD_AUTOCLICKER,
-                App.Services.AutoClicker.IsPlayingMacro ? loc["AutoClicker.PlayStop"] : loc["AutoClicker.PlayStart"]);
+                clickerActive ? loc["AutoClicker.PlayStop"] : loc["AutoClicker.PlayStart"]);
             AppendMenuW(menu, MF_SEPARATOR, 0, null);
             AppendMenuW(menu, MF_STRING, CMD_EXIT, loc["Tray.Exit"]);
 
             Unitoy.Core.Native.Win32Interop.GetCursorPos(out var pt);
             Unitoy.Core.Native.Win32Interop.SetForegroundWindow(_hwnd);
             int cmd = TrackPopupMenuEx(menu, TPM_RETURNCMD | TPM_NONOTIFY, pt.X, pt.Y, _hwnd, 0);
+            // Required per Win32 KB135788 so subsequent right-clicks open cleanly
+            PostMessageW(_hwnd, 0 /* WM_NULL */, 0, 0);
 
             switch (cmd)
             {
@@ -158,7 +190,9 @@ public sealed class TrayIconService : IDisposable
                 case CMD_COLORPICKER: App.Services.TriggerColorPicker(); break;
                 case CMD_CLIPBOARD: App.Services.TriggerClipboardPopup(); break;
                 case CMD_AUTOCLICKER:
-                    if (App.Services.Settings.Current.AutoClicker.RecordedSteps.Count > 0)
+                    if (App.Services.AutoClicker.IsRunning || App.Services.AutoClicker.IsPlayingMacro)
+                        App.Services.AutoClicker.Stop();
+                    else if (App.Services.Settings.Current.AutoClicker.RecordedSteps.Count > 0)
                         App.Services.AutoClicker.ToggleMacroPlayback(App.Services.Settings.Current.AutoClicker);
                     else
                         App.Services.TriggerAutoClickerPage();

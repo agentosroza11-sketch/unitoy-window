@@ -43,15 +43,22 @@ public static class StartupService
         }
     }
 
+    private const string ClassicResizeVerbRoot = @"Software\Classes\SystemFileAssociations\image\shell\UnitoyResize";
+
     /// <summary>
-    /// Ensures the classic File Explorer right-click fallback ("Resize with Unitoy") is registered for image files.
+    /// Ensures the classic File Explorer right-click fallback ("Resize with Unitoy") is registered (or removed when disabled).
     /// </summary>
-    public static void EnsureClassicExplorerMenu(string exePath, string label = "Resize with Unitoy")
+    public static void EnsureClassicExplorerMenu(string exePath, string label = "Resize with Unitoy", bool enable = true)
     {
-        if (string.IsNullOrWhiteSpace(exePath) || !File.Exists(exePath)) return;
         try
         {
-            using var verbKey = Registry.CurrentUser.CreateSubKey(@"Software\Classes\SystemFileAssociations\image\shell\UnitoyResize", writable: true);
+            if (!enable || string.IsNullOrWhiteSpace(exePath) || !File.Exists(exePath))
+            {
+                Registry.CurrentUser.DeleteSubKeyTree(ClassicResizeVerbRoot, throwOnMissingSubKey: false);
+                return;
+            }
+
+            using var verbKey = Registry.CurrentUser.CreateSubKey(ClassicResizeVerbRoot, writable: true);
             if (verbKey is null) return;
             verbKey.SetValue(null, label);
             verbKey.SetValue("Icon", $"\"{exePath}\",0");

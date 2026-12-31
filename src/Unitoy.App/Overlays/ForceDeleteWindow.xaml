@@ -31,8 +31,9 @@
                 x:Name="ModalCloseButton"
                 Grid.Column="1"
                 Style="{StaticResource UnitoyModalCloseButtonStyle}"
-                Click="CancelBtn_Click">
-                <FontIcon Glyph="&#xE711;" FontSize="11" />
+                Click="CancelBtn_Click"
+                AutomationProperties.AutomationId="ForceDeleteModalCloseButton">
+                <FontIcon Glyph="&#xE8BB;" FontSize="11" AutomationProperties.AccessibilityView="Raw" />
             </Button>
         </Grid>
 
@@ -56,16 +57,16 @@
                     <TextBlock x:Name="LockersHeader" FontWeight="SemiBold" />
                     <StackPanel Orientation="Horizontal" Spacing="10">
                         <ProgressRing x:Name="ScanRing" IsActive="True" Width="18" Height="18" />
-                        <TextBlock x:Name="ScanText" Opacity="0.75" VerticalAlignment="Center" />
+                        <TextBlock x:Name="ScanText" Opacity="0.75" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
                     </StackPanel>
                     <StackPanel x:Name="LockersPanel" Spacing="4" />
 
-                    <CheckBox x:Name="KillCheck" IsChecked="True" Visibility="Collapsed" />
+                    <CheckBox x:Name="KillCheck" IsChecked="True" Visibility="Collapsed" AutomationProperties.AutomationId="ForceDeleteKillCheck" />
                 </StackPanel>
 
                 <!-- Result View (shown after deletion finishes) -->
                 <StackPanel x:Name="ResultView" Spacing="10" Visibility="Collapsed">
-                    <TextBlock x:Name="ResultSummaryText" FontSize="15" FontWeight="SemiBold" />
+                    <TextBlock x:Name="ResultSummaryText" FontSize="15" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite" />
                     <Border
                         CornerRadius="10"
                         Padding="12"
@@ -90,7 +91,8 @@
                 HorizontalAlignment="Stretch"
                 Height="36"
                 CornerRadius="8"
-                Click="ConfirmBtn_Click" />
+                Click="ConfirmBtn_Click"
+                AutomationProperties.AutomationId="ForceDeleteConfirmButton" />
             <Button
                 x:Name="CancelBtn"
                 Grid.Column="1"
@@ -98,7 +100,8 @@
                 Height="36"
                 CornerRadius="8"
                 Style="{ThemeResource AccentButtonStyle}"
-                Click="CancelBtn_Click" />
+                Click="CancelBtn_Click"
+                AutomationProperties.AutomationId="ForceDeleteCancelButton" />
             <Button
                 x:Name="DoneCloseBtn"
                 Grid.ColumnSpan="2"
@@ -108,7 +111,8 @@
                 CornerRadius="8"
                 Style="{ThemeResource AccentButtonStyle}"
                 Visibility="Collapsed"
-                Click="CancelBtn_Click" />
+                Click="CancelBtn_Click"
+                AutomationProperties.AutomationId="ForceDeleteDoneCloseButton" />
         </Grid>
     </Grid>
 </Window>

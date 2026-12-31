@@ -18,6 +18,7 @@ public sealed partial class ClipboardPopupWindow : Window
 {
     private nint _previousForegroundHwnd;
     private IReadOnlyList<ClipboardItem> _currentItems = Array.Empty<ClipboardItem>();
+    private bool _pasting;
 
     public ClipboardPopupWindow()
     {
@@ -55,7 +56,10 @@ public sealed partial class ClipboardPopupWindow : Window
         PopupRoot.RequestedTheme = ThemeHelper.ResolveElementTheme(App.Services.Settings.Current.ThemeMode);
         TitleText.Text = App.Services.Localization["Nav.ClipboardManager"];
         SearchInput.PlaceholderText = App.Services.Localization["Clipboard.SearchPlaceholder"];
+        EmptyStateText.Text = App.Services.Localization["Clipboard.Empty"];
+        AutomationProperties.SetName(SearchInput, App.Services.Localization["Clipboard.SearchPlaceholder"]);
         AutomationProperties.SetName(CloseBtn, App.Services.Localization["Settings.Close"]);
+        _pasting = false;
         SearchInput.Text = string.Empty;
         PopulateList();
         CenterOnScreen();
@@ -122,6 +126,11 @@ public sealed partial class ClipboardPopupWindow : Window
         if (ClipsList.Items.Count > 0)
         {
             ClipsList.SelectedIndex = 0;
+            EmptyStateText.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            EmptyStateText.Visibility = Visibility.Visible;
         }
     }
 
@@ -147,27 +156,37 @@ public sealed partial class ClipboardPopupWindow : Window
 
     private async Task PasteAndCloseAsync(ClipboardItem item)
     {
+        if (_pasting) return;
+        _pasting = true;
         try
         {
-            var clean = PlainTextNormalizer.Normalize(item.Content, App.Services.Settings.Current.ClipboardManager.NormalizeKhmerWhitespace);
-            var pkg = new DataPackage();
-            pkg.SetText(clean);
-            Clipboard.SetContent(pkg);
-            Clipboard.Flush();
-        }
-        catch
-        {
-            // Ignore transient clipboard lock
-        }
+            var cfg = App.Services.Settings.Current.ClipboardManager;
+            try
+            {
+                var clean = PlainTextNormalizer.Normalize(item.Content, cfg.NormalizeKhmerWhitespace);
+                var pkg = new DataPackage();
+                pkg.SetText(clean);
+                Clipboard.SetContent(pkg);
+                Clipboard.Flush();
+            }
+            catch
+            {
+                // Ignore transient clipboard lock
+            }
 
-        // Hide popup immediately before restoring focus and pasting
-        AppWindow.Hide();
+            // Hide popup immediately before restoring focus and pasting
+            AppWindow.Hide();
 
-        if (_previousForegroundHwnd != 0)
+            if (cfg.PasteImmediatelyOnSelect && _previousForegroundHwnd != 0)
+            {
+                Unitoy.Core.Native.Win32Interop.SetForegroundWindow(_previousForegroundHwnd);
+                await Task.Delay(120);
+                Unitoy.Core.Native.Win32Interop.SendCtrlV();
+            }
+        }
+        finally
         {
-            Unitoy.Core.Native.Win32Interop.SetForegroundWindow(_previousForegroundHwnd);
-            await Task.Delay(120);
-            Unitoy.Core.Native.Win32Interop.SendCtrlV();
+            _pasting = false;
         }
     }
 
@@ -181,11 +200,13 @@ public sealed partial class ClipboardPopupWindow : Window
         else if (e.Key == VirtualKey.Down && ClipsList.Items.Count > 0)
         {
             ClipsList.SelectedIndex = (ClipsList.SelectedIndex + 1) % ClipsList.Items.Count;
+            ClipsList.ScrollIntoView(ClipsList.SelectedItem);
             e.Handled = true;
         }
         else if (e.Key == VirtualKey.Up && ClipsList.Items.Count > 0)
         {
             ClipsList.SelectedIndex = (ClipsList.SelectedIndex - 1 + ClipsList.Items.Count) % ClipsList.Items.Count;
+            ClipsList.ScrollIntoView(ClipsList.SelectedItem);
             e.Handled = true;
         }
         else if (e.Key == VirtualKey.Enter && ClipsList.SelectedIndex >= 0 && ClipsList.SelectedIndex < _currentItems.Count)

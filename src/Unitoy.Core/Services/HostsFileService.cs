@@ -130,7 +130,11 @@ public static partial class HostsFileService
         var prefix = entry.Enabled ? string.Empty : "# ";
         var addr = entry.Address.Trim();
         var hosts = string.Join(' ', entry.GetHostNames());
-        var comment = entry.Comment?.Trim() ?? string.Empty;
+        var comment = (entry.Comment ?? string.Empty)
+            .Replace("\r\n", " ")
+            .Replace("\r", " ")
+            .Replace("\n", " ")
+            .Trim();
 
         string body = addr.Length < 16
             ? $"{addr.PadRight(16)}{hosts}"
@@ -145,9 +149,29 @@ public static partial class HostsFileService
     {
         if (string.IsNullOrWhiteSpace(address)) return false;
         var trimmed = address.Trim();
-        // Reject integer-only shorthand like "12345" that IPAddress.TryParse accepts
-        if (!trimmed.Contains('.') && !trimmed.Contains(':')) return false;
-        return IPAddress.TryParse(trimmed, out _);
+        if (trimmed.Contains(':'))
+        {
+            return IPAddress.TryParse(trimmed, out var ip6) &&
+                   ip6.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6;
+        }
+
+        // Strict dotted-quad IPv4 check so shorthand like "2.0" or "127.1" (common in comments like "# 2.0 release")
+        // is not accepted as an IP address by IPAddress.TryParse.
+        var octets = trimmed.Split('.');
+        if (octets.Length != 4) return false;
+        foreach (var part in octets)
+        {
+            if (part.Length is 0 or > 3) return false;
+            foreach (char ch in part)
+            {
+                if (ch is < '0' or > '9') return false;
+            }
+            if (!byte.TryParse(part, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out _))
+                return false;
+        }
+
+        return IPAddress.TryParse(trimmed, out var ip4) &&
+               ip4.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork;
     }
 
     public static bool IsValidHostToken(string? token)
@@ -215,7 +239,7 @@ public static partial class HostsFileService
 
         var dir = backupDir ?? DefaultBackupDirectory;
         Directory.CreateDirectory(dir);
-        var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+        var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss-fff");
         var dest = Path.Combine(dir, $"hosts-{stamp}.bak");
         File.Copy(src, dest, overwrite: true);
         return dest;
@@ -227,6 +251,23 @@ public static partial class HostsFileService
         if (createBackup && File.Exists(target))
         {
             try { CreateBackup(target, backupDir); } catch { }
+        }
+
+        // Clear ReadOnly attribute if set by security/AV software so write succeeds
+        if (File.Exists(target))
+        {
+            try
+            {
+                var attrs = File.GetAttributes(target);
+                if ((attrs & FileAttributes.ReadOnly) != 0)
+                {
+                    File.SetAttributes(target, attrs & ~FileAttributes.ReadOnly);
+                }
+            }
+            catch
+            {
+                // Best effort; let WriteAllText report real permission errors
+            }
         }
 
         // Write with UTF-8 without BOM (standard Windows hosts format)

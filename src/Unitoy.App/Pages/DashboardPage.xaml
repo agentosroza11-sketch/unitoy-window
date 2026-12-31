@@ -5,6 +5,12 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <Grid>
+        <Grid.Resources>
+            <Style x:Key="ToolIconSurfaceStyle" TargetType="Grid">
+                <Setter Property="Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
+                <Setter Property="CornerRadius" Value="6" />
+            </Style>
+        </Grid.Resources>
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup>
                 <VisualState x:Name="WideState">
@@ -64,6 +70,7 @@
                 <AutoSuggestBox
                     x:Name="SearchBox"
                     QueryIcon="Find"
+                    MinWidth="260"
                     MaxWidth="420"
                     HorizontalAlignment="Left"
                     TextChanged="SearchBox_TextChanged"

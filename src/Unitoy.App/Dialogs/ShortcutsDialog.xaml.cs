@@ -25,20 +25,21 @@ public sealed partial class ShortcutsDialog : ContentDialog
         AddRow(AppShortcutsGrid, loc["Shortcuts.SwitchViews"], "Ctrl+1..9 / 0");
         AddRow(AppShortcutsGrid, loc["Nav.Settings"], "Ctrl+,");
         AddRow(AppShortcutsGrid, loc["Shortcuts.Title"], "Ctrl+Shift+?");
-        AddRow(AppShortcutsGrid, loc["Hints.HideTooltip"], "Ctrl+Shift+H");
+        AddRow(AppShortcutsGrid, loc["Shortcuts.HideHintsBar"], "Ctrl+Shift+H");
 
         AddRow(GlobalShortcutsGrid, loc["Nav.FlowLauncher"], cfg.FlowLauncher.Hotkey);
         AddRow(GlobalShortcutsGrid, loc["Nav.ColorPicker"], cfg.ColorPicker.Hotkey);
         AddRow(GlobalShortcutsGrid, loc["Nav.ClipboardManager"], cfg.ClipboardManager.Hotkey);
-        AddRow(GlobalShortcutsGrid, loc["AutoClicker.RecordStart"], cfg.AutoClicker.RecordHotkey);
-        AddRow(GlobalShortcutsGrid, loc["AutoClicker.PlayStart"], cfg.AutoClicker.PlayMacroHotkey);
+        AddRow(GlobalShortcutsGrid, loc["Shortcuts.AutoClickerToggle"], cfg.AutoClicker.Hotkey);
+        AddRow(GlobalShortcutsGrid, loc["Shortcuts.RecordMacro"], cfg.AutoClicker.RecordHotkey);
+        AddRow(GlobalShortcutsGrid, loc["Shortcuts.PlayMacro"], cfg.AutoClicker.PlayMacroHotkey);
         AddRow(GlobalShortcutsGrid, loc["Shortcuts.ForceDelete"], "Ctrl+Shift+Delete");
-        AddRow(GlobalShortcutsGrid, loc["MouseUtils.FindTitle"], "2× Left Ctrl");
+        AddRow(GlobalShortcutsGrid, loc["MouseUtils.FindTitle"], loc["Shortcuts.FindMyMouseKey"]);
         AddRow(GlobalShortcutsGrid, loc["MouseUtils.HighlightTitle"], cfg.MouseUtilities.HighlighterHotkey);
         AddRow(GlobalShortcutsGrid, loc["MouseUtils.CrosshairsTitle"], cfg.MouseUtilities.CrosshairsHotkey);
         AddRow(GlobalShortcutsGrid, loc["WindowSnap.PickerHotkey"], cfg.WindowSnap.PickerHotkey);
-        AddRow(GlobalShortcutsGrid, loc["Shortcuts.WindowSnapHalves"], $"{cfg.WindowSnap.LeftHalfHotkey} / R / U / D");
-        AddRow(GlobalShortcutsGrid, loc["Shortcuts.WindowSnapThirds"], $"{cfg.WindowSnap.LeftThirdHotkey} / 2 / 3");
+        AddRow(GlobalShortcutsGrid, loc["Shortcuts.WindowSnapHalves"], $"{cfg.WindowSnap.LeftHalfHotkey} · {cfg.WindowSnap.RightHalfHotkey}");
+        AddRow(GlobalShortcutsGrid, loc["Shortcuts.WindowSnapThirds"], $"{cfg.WindowSnap.LeftThirdHotkey} · {cfg.WindowSnap.CenterThirdHotkey} · {cfg.WindowSnap.RightThirdHotkey}");
         AddRow(GlobalShortcutsGrid, loc["WindowSnap.Center"], cfg.WindowSnap.CenterHotkey);
     }
 

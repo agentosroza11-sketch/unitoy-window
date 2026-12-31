@@ -1,9 +1,12 @@
+using System.Globalization;
 using Unitoy.Core.Native;
 
 namespace Unitoy.Core.Services;
 
 public static class HotkeyParser
 {
+    public static bool IsFunctionKey(uint virtualKey) => virtualKey is >= 0x70 and <= 0x87;
+
     public static bool TryParse(string gesture, out uint modifiers, out uint virtualKey)
     {
         modifiers = Win32Interop.MOD_NOREPEAT;
@@ -34,31 +37,40 @@ public static class HotkeyParser
                     modifiers |= Win32Interop.MOD_WIN;
                     break;
                 case "SPACE":
+                    if (virtualKey != 0) return false;
                     virtualKey = 0x20;
                     break;
                 case "LEFT":
+                    if (virtualKey != 0) return false;
                     virtualKey = 0x25;
                     break;
                 case "UP":
+                    if (virtualKey != 0) return false;
                     virtualKey = 0x26;
                     break;
                 case "RIGHT":
+                    if (virtualKey != 0) return false;
                     virtualKey = 0x27;
                     break;
                 case "DOWN":
+                    if (virtualKey != 0) return false;
                     virtualKey = 0x28;
                     break;
                 case "TAB":
+                    if (virtualKey != 0) return false;
                     virtualKey = 0x09;
                     break;
                 case "ENTER":
+                    if (virtualKey != 0) return false;
                     virtualKey = 0x0D;
                     break;
                 case "ESC":
                 case "ESCAPE":
+                    if (virtualKey != 0) return false;
                     virtualKey = 0x1B;
                     break;
                 default:
+                    if (virtualKey != 0) return false;
                     if (token.Length == 1 && token[0] is >= 'A' and <= 'Z')
                     {
                         virtualKey = token[0];
@@ -67,7 +79,9 @@ public static class HotkeyParser
                     {
                         virtualKey = token[0];
                     }
-                    else if (token.StartsWith('F') && int.TryParse(token[1..], out int fNum) && fNum is >= 1 and <= 24)
+                    else if (token.StartsWith('F') &&
+                             int.TryParse(token[1..], NumberStyles.None, CultureInfo.InvariantCulture, out int fNum) &&
+                             fNum is >= 1 and <= 24)
                     {
                         virtualKey = (uint)(0x70 + (fNum - 1));
                     }
@@ -79,7 +93,17 @@ public static class HotkeyParser
             }
         }
 
-        return virtualKey != 0;
+        if (virtualKey == 0) return false;
+
+        // Require at least one non-Shift modifier (Ctrl/Alt/Win) for regular keys so bare letters,
+        // Space, Enter, Tab, or Shift+letter never hijack global Windows typing. Bare F1-F24 are allowed.
+        bool hasPrimaryModifier = (modifiers & (Win32Interop.MOD_CONTROL | Win32Interop.MOD_ALT | Win32Interop.MOD_WIN)) != 0;
+        if (!IsFunctionKey(virtualKey) && !hasPrimaryModifier)
+        {
+            return false;
+        }
+
+        return true;
     }
 
     /// <summary>

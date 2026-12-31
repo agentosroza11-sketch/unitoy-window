@@ -4,7 +4,7 @@ using System.Text;
 
 namespace Unitoy.Core.Native;
 
-public sealed record LockingProcess(int Pid, string Name, string? ExecutablePath);
+public sealed record LockingProcess(int Pid, string Name, string? ExecutablePath, long StartTimeFileTimeUtc = 0);
 
 /// <summary>
 /// Finds the processes that currently hold open handles to files, using the Windows Restart Manager API.
@@ -153,6 +153,8 @@ public static class RestartManager
             // Process already exited
         }
 
-        return new LockingProcess(pid, string.IsNullOrWhiteSpace(name) ? $"PID {pid}" : name, path);
+        long startFileTime = ((long)(uint)info.Process.ProcessStartTime.dwHighDateTime << 32) |
+                             (uint)info.Process.ProcessStartTime.dwLowDateTime;
+        return new LockingProcess(pid, string.IsNullOrWhiteSpace(name) ? $"PID {pid}" : name, path, startFileTime);
     }
 }

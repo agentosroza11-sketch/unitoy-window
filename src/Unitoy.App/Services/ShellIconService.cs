@@ -15,6 +15,7 @@ public static class ShellIconService
     private const uint SHGFI_ICON = 0x000000100;
     private const uint SHGFI_LARGEICON = 0x000000000;
 
+    private const int MaxCacheEntries = 256;
     private static readonly ConcurrentDictionary<string, Task<byte[]?>> Cache = new(StringComparer.OrdinalIgnoreCase);
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
@@ -94,7 +95,22 @@ public static class ShellIconService
     /// <summary>Returns PNG bytes of the shell icon for the path (cached), or null when unavailable.</summary>
     public static Task<byte[]?> GetIconPngAsync(string path)
     {
-        return Cache.GetOrAdd(path, p => Task.Run(() => RenderPng(p)));
+        if (string.IsNullOrWhiteSpace(path)) return Task.FromResult<byte[]?>(null);
+        if (Cache.Count > MaxCacheEntries)
+        {
+            Cache.Clear();
+        }
+
+        var task = Cache.GetOrAdd(path, p => Task.Run(() => RenderPngAsync(p)));
+        // Evict failed lookups so transient errors are not cached permanently
+        _ = task.ContinueWith(t =>
+        {
+            if (t.IsFaulted || t.IsCanceled || t.Result is null)
+            {
+                Cache.TryRemove(new KeyValuePair<string, Task<byte[]?>>(path, task));
+            }
+        }, TaskScheduler.Default);
+        return task;
     }
 
     /// <summary>Creates a XAML image source. Must be called on the UI thread.</summary>
@@ -117,7 +133,7 @@ public static class ShellIconService
         return image;
     }
 
-    private static byte[]? RenderPng(string path)
+    private static async Task<byte[]?> RenderPngAsync(string path)
     {
         try
         {
@@ -131,33 +147,72 @@ public static class ShellIconService
 
                 try
                 {
-                    if (iconInfo.hbmColor == 0) return null;
-                    if (GetObjectW(iconInfo.hbmColor, Marshal.SizeOf<BITMAP>(), out var bmp) == 0) return null;
+                    byte[] color;
+                    int w, h;
 
-                    int w = bmp.bmWidth;
-                    int h = bmp.bmHeight;
-                    if (w <= 0 || h <= 0) return null;
-
-                    byte[] color = ReadBits(iconInfo.hbmColor, w, h);
-                    byte[] mask = iconInfo.hbmMask != 0 ? ReadBits(iconInfo.hbmMask, w, h) : Array.Empty<byte>();
-
-                    bool hasAlpha = false;
-                    for (int i = 3; i < color.Length; i += 4)
+                    if (iconInfo.hbmColor != 0)
                     {
-                        if (color[i] != 0) { hasAlpha = true; break; }
-                    }
+                        if (GetObjectW(iconInfo.hbmColor, Marshal.SizeOf<BITMAP>(), out var bmp) == 0) return null;
+                        w = bmp.bmWidth;
+                        h = bmp.bmHeight;
+                        if (w <= 0 || h <= 0) return null;
 
-                    if (!hasAlpha)
-                    {
-                        // Legacy icon without alpha channel: derive transparency from the AND mask
-                        for (int i = 0; i < color.Length; i += 4)
+                        color = ReadBits(iconInfo.hbmColor, w, h);
+                        if (color.Length == 0) return null;
+                        byte[] mask = iconInfo.hbmMask != 0 ? ReadBits(iconInfo.hbmMask, w, h) : Array.Empty<byte>();
+
+                        bool hasAlpha = false;
+                        for (int i = 3; i < color.Length; i += 4)
                         {
-                            bool transparent = mask.Length == color.Length && mask[i] != 0;
-                            color[i + 3] = transparent ? (byte)0 : (byte)255;
+                            if (color[i] != 0) { hasAlpha = true; break; }
+                        }
+
+                        if (!hasAlpha)
+                        {
+                            // Legacy icon without alpha channel: derive transparency from the AND mask
+                            for (int i = 0; i < color.Length; i += 4)
+                            {
+                                bool transparent = mask.Length == color.Length && mask[i] != 0;
+                                color[i + 3] = transparent ? (byte)0 : (byte)255;
+                            }
                         }
                     }
+                    else if (iconInfo.hbmMask != 0)
+                    {
+                        // Monochrome icon: top half is AND mask, bottom half is XOR mask
+                        if (GetObjectW(iconInfo.hbmMask, Marshal.SizeOf<BITMAP>(), out var bmp) == 0) return null;
+                        w = bmp.bmWidth;
+                        h = bmp.bmHeight / 2;
+                        if (w <= 0 || h <= 0) return null;
 
-                    return EncodePng(color, w, h);
+                        byte[] both = ReadBits(iconInfo.hbmMask, w, h * 2);
+                        if (both.Length < w * h * 8) return null;
+                        int halfBytes = w * h * 4;
+                        color = new byte[halfBytes];
+                        for (int i = 0; i < halfBytes; i += 4)
+                        {
+                            bool andBit = both[i] != 0;
+                            bool xorBit = both[halfBytes + i] != 0;
+                            if (andBit && !xorBit)
+                            {
+                                color[i + 3] = 0;
+                            }
+                            else
+                            {
+                                byte v = xorBit ? (byte)255 : (byte)0;
+                                color[i] = v;
+                                color[i + 1] = v;
+                                color[i + 2] = v;
+                                color[i + 3] = 255;
+                            }
+                        }
+                    }
+                    else
+                    {
+                        return null;
+                    }
+
+                    return await EncodePngAsync(color, w, h);
                 }
                 finally
                 {
@@ -190,30 +245,31 @@ public static class ShellIconService
 
         var buffer = new byte[width * height * 4];
         nint dc = GetDC(0);
+        if (dc == 0) return Array.Empty<byte>();
         try
         {
-            GetDIBits(dc, hbm, 0, (uint)height, buffer, ref header, 0);
+            int lines = GetDIBits(dc, hbm, 0, (uint)height, buffer, ref header, 0);
+            return lines == 0 ? Array.Empty<byte>() : buffer;
         }
         finally
         {
             ReleaseDC(0, dc);
         }
-        return buffer;
     }
 
-    private static byte[]? EncodePng(byte[] bgra, int width, int height)
+    private static async Task<byte[]?> EncodePngAsync(byte[] bgra, int width, int height)
     {
         try
         {
             using var stream = new InMemoryRandomAccessStream();
-            var encoder = BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, stream).AsTask().GetAwaiter().GetResult();
+            var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, stream);
             encoder.SetPixelData(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Straight, (uint)width, (uint)height, 96, 96, bgra);
-            encoder.FlushAsync().AsTask().GetAwaiter().GetResult();
+            await encoder.FlushAsync();
 
             stream.Seek(0);
             var bytes = new byte[stream.Size];
             using var reader = new DataReader(stream);
-            reader.LoadAsync((uint)stream.Size).AsTask().GetAwaiter().GetResult();
+            await reader.LoadAsync((uint)stream.Size);
             reader.ReadBytes(bytes);
             return bytes;
         }

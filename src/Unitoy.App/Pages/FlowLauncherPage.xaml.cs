@@ -37,11 +37,7 @@ public sealed partial class FlowLauncherPage : Page
         RenderCustomCommands();
     });
 
-    private void OnSettingsChanged(AppSettings _) => DispatcherQueue.TryEnqueue(() =>
-    {
-        ApplyLabels();
-        RenderCustomCommands();
-    });
+    private void OnSettingsChanged(AppSettings _) => DispatcherQueue.TryEnqueue(LoadState);
 
     private void LoadState()
     {
@@ -63,12 +59,12 @@ public sealed partial class FlowLauncherPage : Page
     private void ApplyLabels()
     {
         var loc = App.Services.Localization;
+        var activeHotkey = App.Services.Settings.Current.FlowLauncher.Hotkey;
         PageTitle.Text = loc["Nav.FlowLauncher"];
         PageDesc.Text = loc["Tool.FlowLauncher.Desc"];
-        OpenNowBtn.Content = loc["Launcher.OpenNow"];
+        OpenNowBtn.Content = ReplaceParentheticalHotkey(loc["Launcher.OpenNow"], activeHotkey);
         EnabledToggle.Header = loc["Dashboard.Enabled"];
-        EnabledToggle.OnContent = loc["Dashboard.Enabled"];
-        EnabledToggle.OffContent = loc["Dashboard.Disabled"];
+        AutomationProperties.SetName(EnabledToggle, loc["Dashboard.Enabled"]);
         HotkeyPicker.Header = loc["Common.GlobalHotkey"];
         ProvidersHeader.Text = loc["Launcher.Providers"];
         AppsCheck.Content = loc["Launcher.Provider.Apps"];
@@ -85,13 +81,25 @@ public sealed partial class FlowLauncherPage : Page
         CustomTriggerLabel.Text = loc["Launcher.Custom.Trigger"];
         CustomTitleLabel.Text = loc["Launcher.Custom.Title"];
         CustomUrlLabel.Text = loc["Launcher.Custom.UrlTemplate"];
+        AutomationProperties.SetName(CustomTriggerBox, loc["Launcher.Custom.Trigger"]);
+        AutomationProperties.SetName(CustomTitleBox, loc["Launcher.Custom.Title"]);
+        AutomationProperties.SetName(CustomUrlBox, loc["Launcher.Custom.UrlTemplate"]);
         CustomCopyPromptCheck.Content = loc["Launcher.Custom.CopyPrompt"];
         CustomAddBtn.Content = _editingCustomId.HasValue ? loc["Hosts.Update"] : loc["Hosts.Add"];
         CustomCancelBtn.Content = loc["Common.Cancel"];
     }
 
+    private static string ReplaceParentheticalHotkey(string text, string hotkey)
+    {
+        if (string.IsNullOrWhiteSpace(hotkey)) return text;
+        int open = text.LastIndexOf('(');
+        int close = text.LastIndexOf(')');
+        return open >= 0 && close > open ? $"{text[..open]}({hotkey}){text[(close + 1)..]}" : text;
+    }
+
     private void RenderBuiltInSlashReference()
     {
+        var loc = App.Services.Localization;
         BuiltInSlashPanel.Children.Clear();
         var groups = SlashCommandService.BuiltInCommands
             .GroupBy(c => c.Category)
@@ -100,12 +108,22 @@ public sealed partial class FlowLauncherPage : Page
         foreach (var group in groups)
         {
             var row = new Grid { ColumnSpacing = 10 };
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(82) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(88) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            string catLabel = group.Key switch
+            {
+                "Web" => loc["Launcher.Cat.Web"],
+                "AI" => loc["Launcher.Cat.AI"],
+                "Translate" => loc["Launcher.Cat.Translate"],
+                "Dev" => loc["Launcher.Cat.Dev"],
+                "Terminal" => loc["Launcher.Cat.Terminal"],
+                _ => group.Key
+            };
 
             row.Children.Add(new TextBlock
             {
-                Text = group.Key,
+                Text = catLabel,
                 FontWeight = FontWeights.SemiBold,
                 Opacity = 0.78,
                 VerticalAlignment = VerticalAlignment.Center
@@ -181,7 +199,7 @@ public sealed partial class FlowLauncherPage : Page
             editBtn.Click += (_, _) => StartEditCustom(item);
 
             var delBtn = new Button { Content = "✕", Width = 32, CornerRadius = new CornerRadius(6) };
-            AutomationProperties.SetName(delBtn, loc["Settings.Close"]);
+            AutomationProperties.SetName(delBtn, loc["Common.Delete"]);
             delBtn.Click += (_, _) =>
             {
                 if (_editingCustomId == item.Id) ClearCustomEdit();

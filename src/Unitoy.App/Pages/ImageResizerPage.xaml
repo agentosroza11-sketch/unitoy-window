@@ -13,6 +13,10 @@
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
                         <Setter Target="PageScrollViewer.Padding" Value="24,16,24,24" />
+                        <Setter Target="OptionsChecksPanel.Orientation" Value="Horizontal" />
+                        <Setter Target="QueueHeaderButtons.(Grid.Row)" Value="0" />
+                        <Setter Target="QueueHeaderButtons.(Grid.Column)" Value="1" />
+                        <Setter Target="QueueHeaderButtons.HorizontalAlignment" Value="Right" />
                         <Setter Target="Row1Col0.(Grid.ColumnSpan)" Value="1" />
                         <Setter Target="Row1Col1.(Grid.Row)" Value="0" />
                         <Setter Target="Row1Col1.(Grid.Column)" Value="1" />
@@ -35,6 +39,10 @@
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
                         <Setter Target="PageScrollViewer.Padding" Value="12,12,12,16" />
+                        <Setter Target="OptionsChecksPanel.Orientation" Value="Vertical" />
+                        <Setter Target="QueueHeaderButtons.(Grid.Row)" Value="1" />
+                        <Setter Target="QueueHeaderButtons.(Grid.Column)" Value="0" />
+                        <Setter Target="QueueHeaderButtons.HorizontalAlignment" Value="Left" />
                         <Setter Target="Row1Col0.(Grid.ColumnSpan)" Value="3" />
                         <Setter Target="Row1Col1.(Grid.Row)" Value="1" />
                         <Setter Target="Row1Col1.(Grid.Column)" Value="0" />
@@ -76,11 +84,11 @@
                         <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="10">
                             <StackPanel x:Name="Row1Col0" Grid.Row="0" Grid.Column="0" Spacing="4">
                                 <TextBlock x:Name="PresetLabel" Style="{StaticResource AppFieldLabelStyle}" />
-                                <ComboBox x:Name="PresetCombo" HorizontalAlignment="Stretch" SelectionChanged="PresetCombo_SelectionChanged" />
+                                <ComboBox x:Name="PresetCombo" HorizontalAlignment="Stretch" SelectionChanged="PresetCombo_SelectionChanged" AutomationProperties.AutomationId="ImageResizerPresetCombo" />
                             </StackPanel>
                             <StackPanel x:Name="Row1Col1" Grid.Row="0" Grid.Column="1" Spacing="4">
                                 <TextBlock x:Name="ModeLabel" Style="{StaticResource AppFieldLabelStyle}" />
-                                <ComboBox x:Name="ModeCombo" HorizontalAlignment="Stretch" SelectionChanged="SettingsChanged">
+                                <ComboBox x:Name="ModeCombo" HorizontalAlignment="Stretch" SelectionChanged="SettingsChanged" AutomationProperties.AutomationId="ImageResizerModeCombo">
                                     <ComboBoxItem x:Name="ModeFitItem" Content="Fit" />
                                     <ComboBoxItem x:Name="ModeFillItem" Content="Fill" />
                                     <ComboBoxItem x:Name="ModeStretchItem" Content="Stretch" />
@@ -88,7 +96,7 @@
                             </StackPanel>
                             <StackPanel x:Name="Row1Col2" Grid.Row="0" Grid.Column="2" Spacing="4">
                                 <TextBlock x:Name="FormatLabel" Style="{StaticResource AppFieldLabelStyle}" />
-                                <ComboBox x:Name="FormatCombo" HorizontalAlignment="Stretch" SelectionChanged="SettingsChanged">
+                                <ComboBox x:Name="FormatCombo" HorizontalAlignment="Stretch" SelectionChanged="SettingsChanged" AutomationProperties.AutomationId="ImageResizerFormatCombo">
                                     <ComboBoxItem x:Name="FormatSameItem" Content="Same as source" />
                                     <ComboBoxItem Content="PNG" />
                                     <ComboBoxItem Content="JPEG" />
@@ -100,21 +108,21 @@
                         <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="10">
                             <StackPanel x:Name="Row2Col0" Grid.Row="0" Grid.Column="0" Spacing="4">
                                 <TextBlock x:Name="WidthLabel" Style="{StaticResource AppFieldLabelStyle}" />
-                                <NumberBox x:Name="WidthBox" Minimum="16" Maximum="16000" SpinButtonPlacementMode="Compact" ValueChanged="SettingsChanged" />
+                                <NumberBox x:Name="WidthBox" Minimum="16" Maximum="16000" SpinButtonPlacementMode="Compact" ValueChanged="DimensionBox_Changed" AutomationProperties.AutomationId="ImageResizerWidthBox" />
                             </StackPanel>
                             <StackPanel x:Name="Row2Col1" Grid.Row="0" Grid.Column="1" Spacing="4">
                                 <TextBlock x:Name="HeightLabel" Style="{StaticResource AppFieldLabelStyle}" />
-                                <NumberBox x:Name="HeightBox" Minimum="16" Maximum="16000" SpinButtonPlacementMode="Compact" ValueChanged="SettingsChanged" />
+                                <NumberBox x:Name="HeightBox" Minimum="16" Maximum="16000" SpinButtonPlacementMode="Compact" ValueChanged="DimensionBox_Changed" AutomationProperties.AutomationId="ImageResizerHeightBox" />
                             </StackPanel>
                             <StackPanel x:Name="Row2Col2" Grid.Row="0" Grid.Column="2" Spacing="4">
                                 <TextBlock x:Name="QualityLabel" Style="{StaticResource AppFieldLabelStyle}" />
-                                <Slider x:Name="QualitySlider" Minimum="40" Maximum="100" Value="90" ValueChanged="SettingsChanged" />
+                                <Slider x:Name="QualitySlider" Minimum="40" Maximum="100" Value="90" ValueChanged="QualitySlider_Changed" AutomationProperties.AutomationId="ImageResizerQualitySlider" />
                             </StackPanel>
                         </Grid>
 
-                        <StackPanel Orientation="Horizontal" Spacing="16">
-                            <CheckBox x:Name="IgnoreOrientationCheck" Content="Ignore orientation" Checked="SettingsChanged" Unchecked="SettingsChanged" />
-                            <CheckBox x:Name="ShrinkOnlyCheck" Content="Do not enlarge smaller images" Checked="SettingsChanged" Unchecked="SettingsChanged" />
+                        <StackPanel x:Name="OptionsChecksPanel" Orientation="Horizontal" Spacing="12">
+                            <CheckBox x:Name="IgnoreOrientationCheck" Content="Ignore orientation" Checked="SettingsChanged" Unchecked="SettingsChanged" AutomationProperties.AutomationId="ImageResizerIgnoreOrientationCheck" />
+                            <CheckBox x:Name="ShrinkOnlyCheck" Content="Do not enlarge smaller images" Checked="SettingsChanged" Unchecked="SettingsChanged" AutomationProperties.AutomationId="ImageResizerShrinkOnlyCheck" />
                         </StackPanel>
                     </StackPanel>
                 </Border>
@@ -137,15 +145,15 @@
                 <!-- File Queue & Batch Progress Footer Card -->
                 <Border Style="{StaticResource AppSurfaceStyle}">
                     <StackPanel Spacing="12">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                            <StackPanel Spacing="2" VerticalAlignment="Center">
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="8">
+                            <StackPanel Grid.Row="0" Grid.Column="0" Spacing="2" VerticalAlignment="Center">
                                 <TextBlock x:Name="QueueSectionTitle" Style="{StaticResource AppSectionTitleStyle}" />
                                 <TextBlock x:Name="QueuedCountText" Style="{StaticResource AppCaptionStyle}" AutomationProperties.LiveSetting="Polite" />
                             </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <Button x:Name="AddFilesBtn" CornerRadius="6" Click="AddFilesBtn_Click" />
-                                <Button x:Name="AddFolderBtn" CornerRadius="6" Click="AddFolderBtn_Click" />
-                                <Button x:Name="ClearFilesBtn" CornerRadius="6" Click="ClearFilesBtn_Click" />
+                            <StackPanel x:Name="QueueHeaderButtons" Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <Button x:Name="AddFilesBtn" CornerRadius="6" Click="AddFilesBtn_Click" AutomationProperties.AutomationId="ImageResizerAddFilesBtn" />
+                                <Button x:Name="AddFolderBtn" CornerRadius="6" Click="AddFolderBtn_Click" AutomationProperties.AutomationId="ImageResizerAddFolderBtn" />
+                                <Button x:Name="ClearFilesBtn" CornerRadius="6" Click="ClearFilesBtn_Click" AutomationProperties.AutomationId="ImageResizerClearFilesBtn" />
                             </StackPanel>
                         </Grid>
 

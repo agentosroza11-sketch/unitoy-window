@@ -9,7 +9,7 @@
         <DesktopAcrylicBackdrop />
     </Window.SystemBackdrop>
 
-    <Grid x:Name="PopupRoot" Padding="14" RowSpacing="10" KeyDown="PopupRoot_KeyDown">
+    <Grid x:Name="PopupRoot" Padding="14" RowSpacing="10" PreviewKeyDown="PopupRoot_KeyDown">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -26,8 +26,9 @@
                 x:Name="CloseBtn"
                 Grid.Column="1"
                 Style="{StaticResource UnitoyModalCloseButtonStyle}"
-                Click="CloseBtn_Click">
-                <FontIcon Glyph="&#xE711;" FontSize="11" />
+                Click="CloseBtn_Click"
+                AutomationProperties.AutomationId="ClipboardPopupCloseButton">
+                <FontIcon Glyph="&#xE8BB;" FontSize="11" AutomationProperties.AccessibilityView="Raw" />
             </Button>
         </Grid>
 
@@ -35,13 +36,24 @@
             x:Name="SearchInput"
             Grid.Row="1"
             CornerRadius="8"
-            TextChanged="SearchInput_TextChanged" />
+            TextChanged="SearchInput_TextChanged"
+            AutomationProperties.AutomationId="ClipboardPopupSearchBox" />
 
-        <ListView
-            x:Name="ClipsList"
-            Grid.Row="2"
-            SelectionMode="Single"
-            IsItemClickEnabled="True"
-            ItemClick="ClipsList_ItemClick" />
+        <Grid Grid.Row="2">
+            <ListView
+                x:Name="ClipsList"
+                SelectionMode="Single"
+                IsItemClickEnabled="True"
+                ItemClick="ClipsList_ItemClick"
+                AutomationProperties.AutomationId="ClipboardPopupList" />
+            <TextBlock
+                x:Name="EmptyStateText"
+                Style="{StaticResource AppCaptionStyle}"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                TextAlignment="Center"
+                TextWrapping="Wrap"
+                Visibility="Collapsed" />
+        </Grid>
     </Grid>
 </Window>

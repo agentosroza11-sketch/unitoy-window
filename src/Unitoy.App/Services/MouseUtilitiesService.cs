@@ -113,6 +113,11 @@ public sealed class MouseUtilitiesService : IDisposable
             _spotlightFadingOut = false;
             _highlighterActive = false;
             _crosshairsActive = false;
+            _leftPressed = false;
+            _rightPressed = false;
+            _leftCtrlDown = false;
+            _otherKeyDuringCtrl = false;
+            _lastCtrlTapTick = 0;
             _fadingRipples.Clear();
             StopHooks();
             _renderTimer.Stop();
@@ -123,11 +128,17 @@ public sealed class MouseUtilitiesService : IDisposable
 
         if (!cfg.FindMyMouseEnabled && _spotlightActive)
         {
+            _leftCtrlDown = false;
+            _otherKeyDuringCtrl = false;
+            _lastCtrlTapTick = 0;
             DismissSpotlight();
         }
         if (!cfg.HighlighterEnabled && _highlighterActive)
         {
             _highlighterActive = false;
+            _leftPressed = false;
+            _rightPressed = false;
+            _fadingRipples.Clear();
         }
         if (!cfg.CrosshairsEnabled && _crosshairsActive)
         {
@@ -348,10 +359,12 @@ public sealed class MouseUtilitiesService : IDisposable
                 if (_highlighterActive)
                 {
                     bool isLeft = msg == WM_LBUTTONUP;
+                    // Read exact screen coordinates synchronously from MSLLHOOKSTRUCT.pt
+                    int cx = Marshal.ReadInt32(lParam, 0);
+                    int cy = Marshal.ReadInt32(lParam, 4);
                     _dispatcher.TryEnqueue(() =>
                     {
                         var cfg = Settings;
-                        GetCursorScreenPos(out int cx, out int cy);
                         uint color = ParseRgb(isLeft ? cfg.HighlighterLeftColorHex : cfg.HighlighterRightColorHex, isLeft ? 0xFFD54Fu : 0x4FC3F7u);
 
                         if (isLeft) _leftPressed = false;

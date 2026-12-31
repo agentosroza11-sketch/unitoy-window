@@ -14,6 +14,9 @@
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
                         <Setter Target="PageScrollViewer.Padding" Value="24,16,24,24" />
+                        <Setter Target="HeaderActionsPanel.(Grid.Row)" Value="0" />
+                        <Setter Target="HeaderActionsPanel.(Grid.Column)" Value="1" />
+                        <Setter Target="HeaderActionsPanel.HorizontalAlignment" Value="Right" />
                         <Setter Target="GapSlider.(Grid.ColumnSpan)" Value="1" />
                         <Setter Target="CenterWidthSlider.(Grid.Row)" Value="0" />
                         <Setter Target="CenterWidthSlider.(Grid.Column)" Value="1" />
@@ -56,6 +59,9 @@
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
                         <Setter Target="PageScrollViewer.Padding" Value="12,12,12,16" />
+                        <Setter Target="HeaderActionsPanel.(Grid.Row)" Value="1" />
+                        <Setter Target="HeaderActionsPanel.(Grid.Column)" Value="0" />
+                        <Setter Target="HeaderActionsPanel.HorizontalAlignment" Value="Left" />
                         <Setter Target="GapSlider.(Grid.ColumnSpan)" Value="3" />
                         <Setter Target="CenterWidthSlider.(Grid.Row)" Value="1" />
                         <Setter Target="CenterWidthSlider.(Grid.Column)" Value="0" />
@@ -98,17 +104,17 @@
         <ScrollViewer x:Name="PageScrollViewer" Padding="24,16,24,24" VerticalScrollBarVisibility="Auto">
             <StackPanel Spacing="16" MaxWidth="980" HorizontalAlignment="Stretch">
                 <!-- Page Header -->
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                    <StackPanel Spacing="4">
+                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="8">
+                    <StackPanel Grid.Row="0" Grid.Column="0" Spacing="4">
                         <TextBlock
                             x:Name="PageTitle"
                             Style="{StaticResource AppPageTitleStyle}"
                             AutomationProperties.AutomationId="WindowSnapHeaderTitle" />
                         <TextBlock x:Name="PageDesc" Style="{StaticResource AppSubtitleStyle}" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                        <ToggleSwitch x:Name="EnabledToggle" OnContent="" OffContent="" MinWidth="0" Toggled="Settings_Changed" VerticalAlignment="Center" />
-                        <Button x:Name="OpenPickerBtn" Style="{StaticResource AccentButtonStyle}" Click="OpenPickerBtn_Click" />
+                    <StackPanel x:Name="HeaderActionsPanel" Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <ToggleSwitch x:Name="EnabledToggle" OnContent="" OffContent="" MinWidth="0" Toggled="Settings_Changed" VerticalAlignment="Center" AutomationProperties.AutomationId="WindowSnapEnabledToggle" />
+                        <Button x:Name="OpenPickerBtn" Style="{StaticResource AccentButtonStyle}" Click="OpenPickerBtn_Click" AutomationProperties.AutomationId="WindowSnapOpenPickerBtn" />
                     </StackPanel>
                 </Grid>
 
@@ -117,9 +123,9 @@
                     <StackPanel Spacing="12">
                         <TextBlock x:Name="GeometryHeader" Style="{StaticResource AppSectionTitleStyle}" />
                         <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="10">
-                            <Slider x:Name="GapSlider" Grid.Row="0" Grid.Column="0" Minimum="0" Maximum="24" StepFrequency="2" ValueChanged="Slider_Changed" />
-                            <Slider x:Name="CenterWidthSlider" Grid.Row="0" Grid.Column="1" Minimum="40" Maximum="100" StepFrequency="5" ValueChanged="Slider_Changed" />
-                            <Slider x:Name="CenterHeightSlider" Grid.Row="0" Grid.Column="2" Minimum="40" Maximum="100" StepFrequency="2" ValueChanged="Slider_Changed" />
+                            <Slider x:Name="GapSlider" Grid.Row="0" Grid.Column="0" Minimum="0" Maximum="24" StepFrequency="2" ValueChanged="Slider_Changed" AutomationProperties.AutomationId="WindowSnapGapSlider" />
+                            <Slider x:Name="CenterWidthSlider" Grid.Row="0" Grid.Column="1" Minimum="40" Maximum="100" StepFrequency="5" ValueChanged="Slider_Changed" AutomationProperties.AutomationId="WindowSnapCenterWidthSlider" />
+                            <Slider x:Name="CenterHeightSlider" Grid.Row="0" Grid.Column="2" Minimum="40" Maximum="100" StepFrequency="2" ValueChanged="Slider_Changed" AutomationProperties.AutomationId="WindowSnapCenterHeightSlider" />
                         </Grid>
                     </StackPanel>
                 </Border>

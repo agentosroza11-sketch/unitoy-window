@@ -104,8 +104,9 @@ public sealed partial class WindowSnapOverlayWindow : Window
         {
             _targetHwnd = candidate;
         }
-        else if (_targetHwnd != 0 && !WindowSnapService.IsSnappableWindow(_targetHwnd, selfHwnd))
+        else
         {
+            // Never reuse a stale handle to an unrelated window if current foreground isn't snappable
             _targetHwnd = 0;
         }
         OverlayRoot.RequestedTheme = ThemeHelper.ResolveElementTheme(App.Services.Settings.Current.ThemeMode);

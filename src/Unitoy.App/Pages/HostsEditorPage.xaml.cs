@@ -17,12 +17,23 @@ public sealed partial class HostsEditorPage : Page
     private Guid? _editingId;
     private bool _dirty;
     private bool _loading = true;
+    private bool _isCompactWidth;
 
     public HostsEditorPage()
     {
         InitializeComponent();
+        SizeChanged += (_, e) =>
+        {
+            bool compact = e.NewSize.Width < 680;
+            if (compact != _isCompactWidth)
+            {
+                _isCompactWidth = compact;
+                RenderEntries();
+            }
+        };
         Loaded += (_, _) =>
         {
+            _isCompactWidth = ActualWidth > 0 && ActualWidth < 680;
             InitializePage();
             App.Services.Localization.LanguageChanged -= OnLanguageChanged;
             App.Services.Localization.LanguageChanged += OnLanguageChanged;
@@ -72,17 +83,24 @@ public sealed partial class HostsEditorPage : Page
         HostsLabel.Text = loc["Hosts.Hostnames"];
         CommentLabel.Text = loc["Hosts.Comment"];
         CommentBox.PlaceholderText = loc["Hosts.CommentPlaceholder"];
+        AutomationProperties.SetName(AddressBox, loc["Hosts.Address"]);
+        AutomationProperties.SetName(HostsBox, loc["Hosts.Hostnames"]);
+        AutomationProperties.SetName(CommentBox, loc["Hosts.Comment"]);
         AddOrUpdateBtn.Content = _editingId.HasValue ? loc["Hosts.Update"] : loc["Hosts.Add"];
         CancelEditBtn.Content = loc["Common.Cancel"];
 
         SearchBox.PlaceholderText = loc["Hosts.SearchPlaceholder"];
+        AutomationProperties.SetName(SearchBox, loc["Hosts.SearchPlaceholder"]);
+        AutomationProperties.SetName(FilterCombo, loc["Hosts.EntriesSection"]);
         FilterAllItem.Content = loc["Hosts.Filter.All"];
         FilterActiveItem.Content = loc["Hosts.Filter.Active"];
         FilterDisabledItem.Content = loc["Hosts.Filter.Disabled"];
         FilterDuplicatesItem.Content = loc["Hosts.Filter.Duplicates"];
 
-        BackupToggle.OnContent = loc["Hosts.AutoBackup"];
-        BackupToggle.OffContent = loc["Hosts.AutoBackup"];
+        BackupToggle.Header = loc["Hosts.AutoBackup"];
+        BackupToggle.OnContent = loc["Dashboard.Enabled"];
+        BackupToggle.OffContent = loc["Dashboard.Disabled"];
+        AutomationProperties.SetName(BackupToggle, loc["Hosts.AutoBackup"]);
     }
 
     private void UpdateSaveButtonLabel()
@@ -150,6 +168,8 @@ public sealed partial class HostsEditorPage : Page
             ? ff
             : new FontFamily("Consolas, AgentosUI");
 
+        var dupTextStyle = (Style)((Grid)Content).Resources["DuplicateBadgeTextStyle"];
+
         foreach (var entry in visible)
         {
             bool hasDuplicate = entry.Enabled && entry.GetHostNames().Any(h => duplicates.Contains(h));
@@ -162,11 +182,22 @@ public sealed partial class HostsEditorPage : Page
                 Opacity = entry.Enabled ? 1.0 : 0.65
             };
 
-            var grid = new Grid { ColumnSpacing = 12 };
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(145) });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var grid = new Grid { ColumnSpacing = 12, RowSpacing = 8 };
+            if (_isCompactWidth)
+            {
+                grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            }
+            else
+            {
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(145) });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            }
 
             var toggle = new ToggleSwitch
             {
@@ -176,11 +207,17 @@ public sealed partial class HostsEditorPage : Page
                 MinWidth = 0,
                 VerticalAlignment = VerticalAlignment.Center
             };
+            AutomationProperties.SetName(toggle, $"{entry.Address} {entry.Hosts}");
             toggle.Toggled += (_, _) =>
             {
                 entry.Enabled = toggle.IsOn;
+                card.Opacity = entry.Enabled ? 1.0 : 0.65;
                 MarkDirty();
-                RenderEntries();
+                // Only rebuild full list if active filter requires hiding the toggled row
+                if (filterTag is "active" or "disabled" or "duplicates")
+                {
+                    RenderEntries();
+                }
             };
 
             var ipBadge = new Border
@@ -209,12 +246,8 @@ public sealed partial class HostsEditorPage : Page
                 var dupText = new TextBlock
                 {
                     Text = loc["Hosts.DuplicateBadge"],
-                    Style = (Style)Application.Current.Resources["AppCaptionStyle"]
+                    Style = dupTextStyle
                 };
-                if (Application.Current.Resources.TryGetValue("SystemFillColorCautionBrush", out var cautionObj) && cautionObj is Brush cautionBrush)
-                {
-                    dupText.Foreground = cautionBrush;
-                }
                 hostRow.Children.Add(new Border
                 {
                     Style = (Style)Application.Current.Resources["AppBadgeStyle"],
@@ -231,14 +264,13 @@ public sealed partial class HostsEditorPage : Page
                     Style = (Style)Application.Current.Resources["AppCaptionStyle"]
                 });
             }
-            Grid.SetColumn(infoStack, 2);
 
             var btns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
             var editBtn = new Button { Content = loc["Hosts.Edit"], CornerRadius = new CornerRadius(6) };
             editBtn.Click += (_, _) => StartEdit(entry);
 
             var delBtn = new Button { Content = "✕", Width = 32, CornerRadius = new CornerRadius(6) };
-            AutomationProperties.SetName(delBtn, loc["Settings.Close"]);
+            AutomationProperties.SetName(delBtn, loc["Common.Delete"]);
             delBtn.Click += (_, _) =>
             {
                 if (_editingId == entry.Id) ClearEditMode();
@@ -249,7 +281,20 @@ public sealed partial class HostsEditorPage : Page
 
             btns.Children.Add(editBtn);
             btns.Children.Add(delBtn);
-            Grid.SetColumn(btns, 3);
+
+            if (_isCompactWidth)
+            {
+                Grid.SetRow(btns, 0);
+                Grid.SetColumn(btns, 2);
+                Grid.SetRow(infoStack, 1);
+                Grid.SetColumn(infoStack, 0);
+                Grid.SetColumnSpan(infoStack, 3);
+            }
+            else
+            {
+                Grid.SetColumn(infoStack, 2);
+                Grid.SetColumn(btns, 3);
+            }
 
             grid.Children.Add(toggle);
             grid.Children.Add(ipBadge);
@@ -370,7 +415,7 @@ public sealed partial class HostsEditorPage : Page
                 var psi = new ProcessStartInfo
                 {
                     FileName = exePath,
-                    Arguments = $"--write-hosts \"{stagedPath}\"",
+                    Arguments = $"--write-hosts \"{stagedPath}\" --no-backup",
                     UseShellExecute = true,
                     Verb = "runas",
                     WindowStyle = ProcessWindowStyle.Hidden

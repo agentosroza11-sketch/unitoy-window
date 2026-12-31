@@ -14,7 +14,10 @@ public static class WindowSnapService
     private const uint SWP_FRAMECHANGED = 0x0020;
     private const int DWMWA_EXTENDED_FRAME_BOUNDS = 9;
     private const int DWMWA_CLOAKED = 14;
+    private const int GWL_STYLE = -16;
     private const int GWL_EXSTYLE = -20;
+    private const long WS_CHILD = 0x40000000L;
+    private const long WS_THICKFRAME = 0x00040000L;
     private const long WS_EX_TOOLWINDOW = 0x00000080L;
 
     [StructLayout(LayoutKind.Sequential)]
@@ -173,6 +176,9 @@ public static class WindowSnapService
         if (hwnd == 0 || hwnd == excludeHwnd) return false;
         if (!IsWindow(hwnd) || !IsWindowVisible(hwnd)) return false;
 
+        long style = GetWindowLongPtr(hwnd, GWL_STYLE).ToInt64();
+        if ((style & WS_CHILD) != 0) return false;
+
         long exStyle = GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64();
         if ((exStyle & WS_EX_TOOLWINDOW) != 0) return false;
 
@@ -182,7 +188,8 @@ public static class WindowSnapService
         var sb = new StringBuilder(64);
         GetClassNameW(hwnd, sb, sb.Capacity);
         string cls = sb.ToString();
-        if (cls is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd" or "TaskListThumbnailWnd" or "MultitaskingViewFrame")
+        if (cls is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd"
+            or "TaskListThumbnailWnd" or "MultitaskingViewFrame" or "Windows.UI.Core.CoreWindow")
             return false;
 
         return true;
@@ -200,9 +207,13 @@ public static class WindowSnapService
 
         if (preset == WindowSnapPreset.Maximize)
         {
-            ShowWindow(hwnd, SW_MAXIMIZE);
-            return true;
+            return ShowWindow(hwnd, SW_MAXIMIZE) || IsZoomed(hwnd);
         }
+
+        // Skip non-resizable dialogs for resizing snap presets (still allow Center positioning if desired)
+        long style = GetWindowLongPtr(hwnd, GWL_STYLE).ToInt64();
+        if (preset != WindowSnapPreset.Center && (style & WS_THICKFRAME) == 0)
+            return false;
 
         nint monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
         if (monitor == 0) return false;
@@ -210,9 +221,11 @@ public static class WindowSnapService
         var info = new MONITORINFO { cbSize = (uint)Marshal.SizeOf<MONITORINFO>() };
         if (!GetMonitorInfo(monitor, ref info)) return false;
 
+        bool wasRestored = false;
         if (IsZoomed(hwnd) || IsIconic(hwnd))
         {
             ShowWindow(hwnd, SW_RESTORE);
+            wasRestored = true;
         }
 
         var workArea = new RectInt(
@@ -228,22 +241,47 @@ public static class WindowSnapService
             settings.CenterWidthPercent,
             settings.CenterHeightPercent);
 
-        // Compensate for invisible DWM drop-shadow borders so windows sit flush
-        int insetLeft = 0, insetTop = 0, insetRight = 0, insetBottom = 0;
-        if (GetWindowRect(hwnd, out var winRect) &&
-            DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS, out RECT extRect, Marshal.SizeOf<RECT>()) == 0)
+        static (int Left, int Top, int Right, int Bottom) ReadDwmInsets(nint h)
         {
-            insetLeft = Math.Clamp(extRect.Left - winRect.Left, 0, 24);
-            insetTop = Math.Clamp(extRect.Top - winRect.Top, 0, 24);
-            insetRight = Math.Clamp(winRect.Right - extRect.Right, 0, 24);
-            insetBottom = Math.Clamp(winRect.Bottom - extRect.Bottom, 0, 24);
+            if (GetWindowRect(h, out var winRect) &&
+                DwmGetWindowAttribute(h, DWMWA_EXTENDED_FRAME_BOUNDS, out RECT extRect, Marshal.SizeOf<RECT>()) == 0)
+            {
+                return (
+                    Math.Clamp(extRect.Left - winRect.Left, 0, 24),
+                    Math.Clamp(extRect.Top - winRect.Top, 0, 24),
+                    Math.Clamp(winRect.Right - extRect.Right, 0, 24),
+                    Math.Clamp(winRect.Bottom - extRect.Bottom, 0, 24));
+            }
+            return (0, 0, 0, 0);
         }
 
-        int x = target.Left - insetLeft;
-        int y = target.Top - insetTop;
-        int w = target.Width + insetLeft + insetRight;
-        int h = target.Height + insetTop + insetBottom;
+        var insets = ReadDwmInsets(hwnd);
+        bool ok = SetWindowPos(
+            hwnd,
+            0,
+            target.Left - insets.Left,
+            target.Top - insets.Top,
+            target.Width + insets.Left + insets.Right,
+            target.Height + insets.Top + insets.Bottom,
+            SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
 
-        return SetWindowPos(hwnd, 0, x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+        // If restored from maximized/minimized, DWM frame bounds may only stabilize after the first SetWindowPos
+        if (ok && wasRestored)
+        {
+            var updatedInsets = ReadDwmInsets(hwnd);
+            if (updatedInsets != insets)
+            {
+                SetWindowPos(
+                    hwnd,
+                    0,
+                    target.Left - updatedInsets.Left,
+                    target.Top - updatedInsets.Top,
+                    target.Width + updatedInsets.Left + updatedInsets.Right,
+                    target.Height + updatedInsets.Top + updatedInsets.Bottom,
+                    SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+            }
+        }
+
+        return ok;
     }
 }

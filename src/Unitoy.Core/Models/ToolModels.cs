@@ -4,9 +4,29 @@ public sealed class ClipboardItem
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string Content { get; set; } = string.Empty;
-    public string Preview => Content.Length <= 140
-        ? Content.Replace("\r\n", " ↵ ").Replace("\n", " ↵ ")
-        : Content[..140].Replace("\r\n", " ↵ ").Replace("\n", " ↵ ") + "…";
+    public string Preview
+    {
+        get
+        {
+            if (string.IsNullOrEmpty(Content)) return string.Empty;
+            string slice;
+            bool truncated = false;
+            if (Content.Length <= 140)
+            {
+                slice = Content;
+            }
+            else
+            {
+                int cut = 140;
+                if (char.IsHighSurrogate(Content[cut - 1])) cut--;
+                slice = Content[..cut];
+                truncated = true;
+            }
+
+            string normalized = slice.Replace("\r\n", " ↵ ").Replace("\r", " ↵ ").Replace("\n", " ↵ ");
+            return truncated ? normalized + "…" : normalized;
+        }
+    }
     public DateTimeOffset CapturedAt { get; set; } = DateTimeOffset.Now;
     public bool IsPinned { get; set; }
     public string SourceApp { get; set; } = string.Empty;

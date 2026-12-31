@@ -19,6 +19,8 @@ public sealed partial class DashboardPage : Page
         Action LaunchAction);
 
     private readonly List<ToolCardInfo> _tools;
+    private bool _savingSelf;
+    private bool _isCompactWidth;
 
     public DashboardPage()
     {
@@ -29,52 +31,63 @@ public sealed partial class DashboardPage : Page
         {
             new("colorpicker", "\uEF3C", "Nav.ColorPicker", "Tool.ColorPicker.Desc",
                 () => cfg.ColorPicker.Hotkey, () => cfg.ColorPicker.Enabled,
-                v => { cfg.ColorPicker.Enabled = v; App.Services.Settings.Save(); },
+                v => { cfg.ColorPicker.Enabled = v; SaveSelf(); },
                 () => App.Services.TriggerColorPicker()),
 
             new("imageresizer", "\uEB9F", "Nav.ImageResizer", "Tool.ImageResizer.Desc",
                 () => App.Services.Localization["Common.ContextMenu"], () => cfg.ImageResizer.Enabled,
-                v => { cfg.ImageResizer.Enabled = v; App.Services.Settings.Save(); },
+                v => { cfg.ImageResizer.Enabled = v; SaveSelf(); Services.ShellIntegration.Apply(); },
                 () => App.Services.TriggerImageResizer()),
 
             new("clipboard", "\uE77F", "Nav.ClipboardManager", "Tool.ClipboardManager.Desc",
                 () => cfg.ClipboardManager.Hotkey, () => cfg.ClipboardManager.Enabled,
-                v => { cfg.ClipboardManager.Enabled = v; App.Services.Settings.Save(); },
+                v => { cfg.ClipboardManager.Enabled = v; SaveSelf(); },
                 () => App.Services.TriggerClipboardPopup()),
 
             new("launcher", "\uE721", "Nav.FlowLauncher", "Tool.FlowLauncher.Desc",
                 () => cfg.FlowLauncher.Hotkey, () => cfg.FlowLauncher.Enabled,
-                v => { cfg.FlowLauncher.Enabled = v; App.Services.Settings.Save(); },
+                v => { cfg.FlowLauncher.Enabled = v; SaveSelf(); },
                 () => App.Services.TriggerFlowLauncher()),
 
             new("autoclicker", "\uE962", "Nav.AutoClicker", "Tool.AutoClicker.Desc",
                 () => $"{cfg.AutoClicker.RecordHotkey} / {cfg.AutoClicker.PlayMacroHotkey}", () => cfg.AutoClicker.Enabled,
-                v => { cfg.AutoClicker.Enabled = v; App.Services.Settings.Save(); },
+                v => { cfg.AutoClicker.Enabled = v; SaveSelf(); },
                 () => App.Services.TriggerAutoClickerPage()),
 
             new("forcedelete", "\uE74D", "Nav.ForceDelete", "Tool.ForceDelete.Desc",
                 () => "Ctrl+Shift+Delete", () => cfg.ForceDelete.Enabled,
-                v => { cfg.ForceDelete.Enabled = v; App.Services.Settings.Save(); Services.ShellIntegration.Apply(); },
+                v => { cfg.ForceDelete.Enabled = v; SaveSelf(); Services.ShellIntegration.Apply(); },
                 () => App.Services.TriggerForceDeletePage()),
 
             new("mouseutils", "\uE7C4", "Nav.MouseUtilities", "Tool.MouseUtilities.Desc",
-                () => $"2×Ctrl · {cfg.MouseUtilities.HighlighterHotkey}", () => cfg.MouseUtilities.Enabled,
-                v => { cfg.MouseUtilities.Enabled = v; App.Services.Settings.Save(); },
+                () => $"{App.Services.Localization["Shortcuts.FindMyMouseKey"]} · {cfg.MouseUtilities.HighlighterHotkey}", () => cfg.MouseUtilities.Enabled,
+                v => { cfg.MouseUtilities.Enabled = v; SaveSelf(); },
                 () => App.Services.TriggerFindMyMouse()),
 
             new("windowsnap", "\uE737", "Nav.WindowSnap", "Tool.WindowSnap.Desc",
                 () => cfg.WindowSnap.PickerHotkey, () => cfg.WindowSnap.Enabled,
-                v => { cfg.WindowSnap.Enabled = v; App.Services.Settings.Save(); },
+                v => { cfg.WindowSnap.Enabled = v; SaveSelf(); },
                 () => App.Services.TriggerWindowSnapPicker()),
 
             new("hostseditor", "\uE774", "Nav.HostsEditor", "Tool.HostsEditor.Desc",
                 () => "hosts", () => cfg.HostsEditor.Enabled,
-                v => { cfg.HostsEditor.Enabled = v; App.Services.Settings.Save(); },
+                v => { cfg.HostsEditor.Enabled = v; SaveSelf(); },
                 () => App.Services.TriggerHostsEditorPage())
+        };
+
+        SizeChanged += (_, e) =>
+        {
+            bool compact = e.NewSize.Width < 680;
+            if (compact != _isCompactWidth)
+            {
+                _isCompactWidth = compact;
+                Render();
+            }
         };
 
         Loaded += (_, _) =>
         {
+            _isCompactWidth = ActualWidth > 0 && ActualWidth < 680;
             Render();
             App.Services.Localization.LanguageChanged -= OnLanguageChanged;
             App.Services.Localization.LanguageChanged += OnLanguageChanged;
@@ -88,8 +101,19 @@ public sealed partial class DashboardPage : Page
         };
     }
 
+    private void SaveSelf()
+    {
+        _savingSelf = true;
+        try { App.Services.Settings.Save(); }
+        finally { _savingSelf = false; }
+    }
+
     private void OnLanguageChanged(Unitoy.Core.Models.AppLanguage _) => DispatcherQueue.TryEnqueue(Render);
-    private void OnSettingsChanged(Unitoy.Core.Models.AppSettings _) => DispatcherQueue.TryEnqueue(Render);
+    private void OnSettingsChanged(Unitoy.Core.Models.AppSettings _)
+    {
+        if (_savingSelf) return;
+        DispatcherQueue.TryEnqueue(Render);
+    }
 
     private void Render()
     {
@@ -97,6 +121,7 @@ public sealed partial class DashboardPage : Page
         WelcomeTitle.Text = loc["Dashboard.Welcome"];
         WelcomeSubtitle.Text = loc["Dashboard.Subtitle"];
         SearchBox.PlaceholderText = loc["Dashboard.SearchPlaceholder"];
+        AutomationProperties.SetName(SearchBox, loc["Dashboard.SearchPlaceholder"]);
         ToolsSectionTitle.Text = loc["Dashboard.ToolsSection"];
 
         int active = _tools.Count(t => t.IsEnabled());
@@ -109,9 +134,7 @@ public sealed partial class DashboardPage : Page
             ? ff
             : new FontFamily("Consolas, AgentosUI");
 
-        var subtleBrush = Application.Current.Resources.TryGetValue("SubtleFillColorSecondaryBrush", out var sb) && sb is Brush b
-            ? b
-            : null;
+        var iconSurfaceStyle = (Style)((Grid)Content).Resources["ToolIconSurfaceStyle"];
 
         foreach (var tool in _tools)
         {
@@ -134,18 +157,25 @@ public sealed partial class DashboardPage : Page
                 Padding = new Thickness(12, 10, 12, 10)
             };
 
-            var grid = new Grid { ColumnSpacing = 12 };
+            var grid = new Grid { ColumnSpacing = 12, RowSpacing = 8 };
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            if (!_isCompactWidth)
+            {
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            }
+            else
+            {
+                grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            }
 
-            // Borderless subtle icon container (zero card-in-card)
+            // Borderless subtle icon container using ThemeResource Style so Dark/Light switches sync live
             var iconHolder = new Grid
             {
                 Width = 34,
                 Height = 34,
-                CornerRadius = new CornerRadius(6),
-                Background = subtleBrush,
+                Style = iconSurfaceStyle,
                 VerticalAlignment = VerticalAlignment.Center
             };
             var icon = new FontIcon { Glyph = tool.Glyph, FontSize = 15, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
@@ -202,13 +232,22 @@ public sealed partial class DashboardPage : Page
             {
                 tool.SetEnabled(toggle.IsOn);
                 int count = _tools.Count(t => t.IsEnabled());
-                ActiveCountBadge.Text = $"{loc["Dashboard.ActiveTools"]}: {count} / {_tools.Count}";
+                ActiveCountBadge.Text = $"{App.Services.Localization["Dashboard.ActiveTools"]}: {count} / {_tools.Count}";
             };
 
             actions.Children.Add(launchBtn);
             actions.Children.Add(cfgBtn);
             actions.Children.Add(toggle);
-            Grid.SetColumn(actions, 2);
+            if (_isCompactWidth)
+            {
+                Grid.SetRow(actions, 1);
+                Grid.SetColumn(actions, 0);
+                Grid.SetColumnSpan(actions, 2);
+            }
+            else
+            {
+                Grid.SetColumn(actions, 2);
+            }
 
             grid.Children.Add(iconHolder);
             grid.Children.Add(info);

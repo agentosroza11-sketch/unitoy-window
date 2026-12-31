@@ -47,7 +47,7 @@
                 </StackPanel>
 
                 <!-- Feedback InfoBar -->
-                <InfoBar x:Name="CopyInfoBar" IsOpen="False" Severity="Success" IsClosable="True" />
+                <InfoBar x:Name="CopyInfoBar" IsOpen="False" Severity="Success" IsClosable="True" AutomationProperties.AutomationId="ColorPickerCopyInfoBar" />
 
                 <!-- Capture & Shortcut Surface -->
                 <Border Style="{StaticResource AppSurfaceStyle}">
@@ -93,7 +93,7 @@
                                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                                 BorderThickness="1" />
                             <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
-                                <TextBlock x:Name="FormatsSectionTitle" Style="{StaticResource AppFieldLabelStyle}" />
+                                <TextBlock x:Name="ShadesSectionTitle" Style="{StaticResource AppFieldLabelStyle}" />
                                 <ScrollViewer HorizontalScrollBarVisibility="Hidden" HorizontalScrollMode="Auto" VerticalScrollMode="Disabled">
                                     <StackPanel x:Name="ShadesPanel" Orientation="Horizontal" Spacing="6" />
                                 </ScrollViewer>
@@ -102,6 +102,7 @@
 
                         <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
 
+                        <TextBlock x:Name="FormatsSectionTitle" Style="{StaticResource AppFieldLabelStyle}" />
                         <StackPanel x:Name="FormatsPanel" Spacing="6" />
                     </StackPanel>
                 </Border>

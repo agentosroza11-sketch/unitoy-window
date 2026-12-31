@@ -287,9 +287,9 @@ public sealed class CoreServicesTests
     }
 
     [Fact]
-    public void AppInfo_VersionIs1_6_0()
+    public void AppInfo_VersionIs1_7_0()
     {
-        Assert.Equal("1.6.0", Core.AppInfo.Version);
+        Assert.Equal("1.7.0", Core.AppInfo.Version);
     }
 
     [Fact]
@@ -535,5 +535,203 @@ public sealed class CoreServicesTests
         var matched = SlashCommandService.Match("/jira BUG-42", custom);
         Assert.Single(matched);
         Assert.Equal("https://jira.example.com/search?q=BUG-42", matched[0].ResolvedTarget);
+    }
+
+    [Fact]
+    public void ColorConverter_WrapsHue360AndRejectsWhitespaceHex()
+    {
+        var nearRed = ColorConverterService.FromRgb(255, 0, 1);
+        Assert.StartsWith("hsl(0,", nearRed.Hsl);
+        Assert.StartsWith("hsv(0,", nearRed.Hsv);
+
+        Assert.False(ColorConverterService.TryParseHex("# F 0 0", out _, out _, out _));
+        Assert.False(ColorConverterService.TryParseHex("#12345", out _, out _, out _));
+        Assert.True(ColorConverterService.TryParseHex("#FF112233", out var r, out var g, out var b));
+        Assert.Equal((0x11, 0x22, 0x33), (r, g, b));
+    }
+
+    [Fact]
+    public void Calculator_ConvertsFahrenheitKelvinAndGuardsDeepNesting()
+    {
+        Assert.True(CalculatorService.TryEvaluate("32 f to k", out var k, out _));
+        Assert.Equal("273.15 k", k);
+
+        Assert.True(CalculatorService.TryEvaluate("273.15 k to f", out var f, out _));
+        Assert.Equal("32 f", f);
+
+        Assert.True(CalculatorService.TryEvaluate("25 c to c", out var same, out _));
+        Assert.Equal("25 c", same);
+
+        // Deeply nested expression must fail safely instead of StackOverflowException
+        string deep = new string('(', 200) + "1+1" + new string(')', 200);
+        Assert.False(CalculatorService.TryEvaluate(deep, out _, out _));
+    }
+
+    [Fact]
+    public void ImageResizeMath_HandlesSquareImagesFillModeAndInvalidDimensions()
+    {
+        // Square source targeting portrait preset must NOT flip target dimensions
+        var sq = ImageResizeMath.ComputeTargetSize(1000, 1000, 320, 568, ImageResizeMode.Stretch, ignoreOrientation: true);
+        Assert.Equal((320, 568), sq);
+
+        var fill = ImageResizeMath.ComputeTargetSize(4000, 2000, 1000, 1000, ImageResizeMode.Fill, ignoreOrientation: false);
+        Assert.Equal((2000, 1000), fill);
+
+        var ex = Assert.Throws<ArgumentOutOfRangeException>(() =>
+            ImageResizeMath.ComputeTargetSize(100, 0, 50, 50, ImageResizeMode.Fit));
+        Assert.Equal("sourceHeight", ex.ParamName);
+    }
+
+    [Fact]
+    public void HotkeyParser_RejectsMultipleKeysAndUnmodifiedTypingKeys()
+    {
+        Assert.False(HotkeyParser.TryParse("Ctrl+A+B", out _, out _));
+        Assert.False(HotkeyParser.TryParse("Space+Enter", out _, out _));
+        Assert.False(HotkeyParser.TryParse("A", out _, out _));
+        Assert.False(HotkeyParser.TryParse("Space", out _, out _));
+        Assert.False(HotkeyParser.TryParse("Enter", out _, out _));
+        Assert.False(HotkeyParser.TryParse("Tab", out _, out _));
+        Assert.False(HotkeyParser.TryParse("Shift+A", out _, out _));
+        Assert.False(HotkeyParser.TryParse("F+5", out _, out _));
+
+        // Bare function keys remain valid
+        Assert.True(HotkeyParser.TryParse("F7", out _, out var vkF7));
+        Assert.Equal(0x76u, vkF7);
+        Assert.True(HotkeyParser.TryParse("Ctrl+Shift+A", out var mods, out var vkA));
+        Assert.Equal((uint)'A', vkA);
+        Assert.NotEqual(0u, mods & Core.Native.Win32Interop.MOD_CONTROL);
+    }
+
+    [Fact]
+    public void SettingsService_VersionedMigrationRunsOnceAndPreservesUserChoices()
+    {
+        var tmpDir = Path.Combine(Path.GetTempPath(), "UnitoySettingsMig_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(tmpDir);
+            // Simulate legacy unversioned settings file
+            File.WriteAllText(Path.Combine(tmpDir, "settings.json"),
+                """{"PrimaryFontFamily":"Segoe UI Variable","BaseFontSize":14.0,"KhmerLineHeight":1.45}""");
+
+            var svc1 = new SettingsService(tmpDir);
+            var migrated = svc1.Load();
+            Assert.Equal(AppSettings.CurrentSettingsVersion, migrated.SettingsVersion);
+            Assert.Equal("Segoe UI", migrated.PrimaryFontFamily);
+            Assert.Equal(11.0, migrated.BaseFontSize);
+
+            // Now user intentionally picks size 14 and saves — next Load must preserve it!
+            migrated.BaseFontSize = 14.0;
+            migrated.PrimaryFontFamily = "Segoe UI Variable";
+            svc1.Save();
+
+            var reloaded = new SettingsService(tmpDir).Load();
+            Assert.Equal(14.0, reloaded.BaseFontSize);
+            Assert.Equal("Segoe UI Variable", reloaded.PrimaryFontFamily);
+        }
+        finally
+        {
+            if (Directory.Exists(tmpDir)) Directory.Delete(tmpDir, true);
+        }
+    }
+
+    [Fact]
+    public void HostsFileService_IgnoresCommentedVersionNumbersAndSanitizesNewlines()
+    {
+        var sample = "# 2.0 release notes\r\n# 127.1 shorthand comment\r\n127.0.0.1 localhost\r\n";
+        var parsed = HostsFileService.Parse(sample);
+        Assert.Equal(HostLineKind.CommentOrBlank, parsed[0].Kind);
+        Assert.Equal(HostLineKind.CommentOrBlank, parsed[1].Kind);
+        Assert.Equal(HostLineKind.Entry, parsed[2].Kind);
+
+        Assert.False(HostsFileService.IsValidIpAddress("2.0"));
+        Assert.False(HostsFileService.IsValidIpAddress("127.1"));
+
+        var formatted = HostsFileService.FormatEntry(new HostEntry
+        {
+            Kind = HostLineKind.Entry,
+            Enabled = true,
+            Address = "127.0.0.1",
+            Hosts = "demo.local",
+            Comment = "line1\r\n127.0.0.1 injected.local"
+        });
+        Assert.DoesNotContain("\n", formatted);
+        Assert.DoesNotContain("\r", formatted);
+    }
+
+    [Fact]
+    public void ForceDeleteService_ProtectsExtendedPathsAndRecycleBinChildren()
+    {
+        var winDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        Assert.True(ForceDeleteService.IsProtectedPath(@"\\?\" + winDir));
+        Assert.True(ForceDeleteService.IsProtectedPath(@"C:\$Recycle.Bin\S-1-5-21-123"));
+        Assert.True(ForceDeleteService.IsProtectedPath(@"C:\System Volume Information\tracking.log"));
+        Assert.True(ForceDeleteService.IsProtectedPath(@"C:\Recovery\WindowsRE"));
+    }
+
+    [Fact]
+    public void SlashCommandService_HandlesBareTerminalCommandsDigitDomainsAndEmptyReddit()
+    {
+        // Bare /cmd and /ps with or without trailing space execute cleanly
+        var bareCmd = SlashCommandService.Match("/cmd");
+        Assert.Single(bareCmd);
+        Assert.True(bareCmd[0].IsCompleteCommand);
+
+        var barePsSpace = SlashCommandService.Match("/ps ");
+        Assert.Single(barePsSpace);
+        Assert.True(barePsSpace[0].IsCompleteCommand);
+
+        // Digit-leading domains use https://, IPv4 uses http://
+        Assert.True(SlashCommandService.TryParseDirectUrl("1password.com", out var onePass));
+        Assert.Equal("https://1password.com/", onePass);
+        Assert.True(SlashCommandService.TryParseDirectUrl("192.168.1.1:8080", out var lanIp));
+        Assert.Equal("http://192.168.1.1:8080/", lanIp);
+
+        // Empty query reddit resolves to home root instead of /search/
+        var reddit = SlashCommandService.BuiltInCommands.First(c => c.Trigger == "/reddit");
+        Assert.Equal("https://www.reddit.com/", SlashCommandService.ResolveTarget(reddit, string.Empty));
+    }
+
+    [Fact]
+    public void ClipboardHistoryStore_SanitizesNullJsonAndPreservesEmojiSurrogates()
+    {
+        var tmpDir = Path.Combine(Path.GetTempPath(), "UnitoyClip_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(tmpDir);
+            File.WriteAllText(Path.Combine(tmpDir, "clipboard.json"), """[{"Id":null,"Content":null},{"Id":"","Content":"ok"}]""");
+            var store = new ClipboardHistoryStore(tmpDir);
+            store.Load();
+            var items = store.GetItems();
+            Assert.Single(items);
+            Assert.Equal("ok", items[0].Content);
+            Assert.False(string.IsNullOrWhiteSpace(items[0].Id));
+
+            // Emoji surrogate pair at char index 139..140 must not be split in half
+            var emojiClip = new ClipboardItem { Content = new string('a', 139) + "🔥" + "tail" };
+            var preview = emojiClip.Preview;
+            Assert.False(char.IsHighSurrogate(preview[^2]));
+        }
+        finally
+        {
+            if (Directory.Exists(tmpDir)) Directory.Delete(tmpDir, true);
+        }
+    }
+
+    [Fact]
+    public void CommandLineParser_ParsesNoBackupAndEscapedQuotes()
+    {
+        var tokens = CommandLineParser.Split("--write-hosts \"C:\\temp\\unitoy-hosts-1.tmp\" --no-backup --unknown ignored");
+        var req = CommandLineParser.Parse(tokens);
+        Assert.Equal(@"C:\temp\unitoy-hosts-1.tmp", req.WriteHostsFile);
+        Assert.True(req.SkipHostsBackup);
+    }
+
+    [Fact]
+    public void Localization_HandlesNullAndUnknownKeysGracefully()
+    {
+        var loc = new LocalizationService();
+        Assert.Equal(string.Empty, loc[null!]);
+        Assert.Equal(string.Empty, loc[string.Empty]);
+        Assert.Equal("Unknown.Key", loc["Unknown.Key"]);
     }
 }
