@@ -85,11 +85,11 @@ build.ps1                   One-command build, test, publish, package
 
 ## CI / Releases
 
-`.github/workflows/release.yml` runs tests, publishes self-contained x64 and ARM64 builds, creates installers and portable zips, and attaches them to a GitHub Release when you push a tag:
+`.github/workflows/release.yml` runs tests, publishes self-contained x64 and ARM64 builds, creates installers and portable zips, and publishes them to a GitHub Release automatically on pushes to `main` (using `<Version>` from `src/Unitoy.App/Unitoy.App.csproj`), on `v*` tag pushes, or via manual workflow dispatch:
 
 ```powershell
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.7.0
+git push origin v1.7.0
 ```
 
 ## License
