@@ -1,17 +1,27 @@
+using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Unitoy.Core.Models;
+using Unitoy.Core.Services;
 
 namespace Unitoy.App.Pages;
 
 public sealed partial class FlowLauncherPage : Page
 {
     private bool _loading = true;
+    private Guid? _editingCustomId;
 
     public FlowLauncherPage()
     {
         InitializeComponent();
         Loaded += (_, _) => LoadState();
-        App.Services.Localization.LanguageChanged += _ => DispatcherQueue.TryEnqueue(ApplyLabels);
+        App.Services.Localization.LanguageChanged += _ => DispatcherQueue.TryEnqueue(() =>
+        {
+            ApplyLabels();
+            RenderBuiltInSlashReference();
+            RenderCustomCommands();
+        });
     }
 
     private void LoadState()
@@ -19,13 +29,15 @@ public sealed partial class FlowLauncherPage : Page
         _loading = true;
         var cfg = App.Services.Settings.Current.FlowLauncher;
         EnabledToggle.IsOn = cfg.Enabled;
-        HotkeyBox.Text = cfg.Hotkey;
+        HotkeyPicker.Hotkey = cfg.Hotkey;
         AppsCheck.IsChecked = cfg.EnableAppsProvider;
         CalcCheck.IsChecked = cfg.EnableCalculatorProvider;
         WebCheck.IsChecked = cfg.EnableWebSearchProvider;
         SystemCheck.IsChecked = cfg.EnableSystemCommandsProvider;
         UnitoyCheck.IsChecked = cfg.EnableUnitoyActionsProvider;
         ApplyLabels();
+        RenderBuiltInSlashReference();
+        RenderCustomCommands();
         _loading = false;
     }
 
@@ -36,14 +48,205 @@ public sealed partial class FlowLauncherPage : Page
         PageDesc.Text = loc["Tool.FlowLauncher.Desc"];
         OpenNowBtn.Content = loc["Launcher.OpenNow"];
         EnabledToggle.Header = loc["Dashboard.Enabled"];
-        HotkeyBox.Header = loc["Common.GlobalHotkey"];
+        EnabledToggle.OnContent = loc["Dashboard.Enabled"];
+        EnabledToggle.OffContent = loc["Dashboard.Disabled"];
+        HotkeyPicker.Header = loc["Common.GlobalHotkey"];
         ProvidersHeader.Text = loc["Launcher.Providers"];
         AppsCheck.Content = loc["Launcher.Provider.Apps"];
         CalcCheck.Content = loc["Launcher.Provider.Calc"];
         WebCheck.Content = loc["Launcher.Provider.Web"];
         SystemCheck.Content = loc["Launcher.Provider.System"];
         UnitoyCheck.Content = loc["Launcher.Provider.Unitoy"];
+
+        BuiltInSlashHeader.Text = loc["Launcher.BuiltInSlashHeader"];
+        BuiltInSlashDesc.Text = loc["Launcher.BuiltInSlashDesc"];
+
+        CustomSlashHeader.Text = loc["Launcher.Custom.Header"];
+        CustomSlashDesc.Text = loc["Launcher.Custom.Desc"];
+        CustomTriggerBox.Header = loc["Launcher.Custom.Trigger"];
+        CustomTitleBox.Header = loc["Launcher.Custom.Title"];
+        CustomUrlBox.Header = loc["Launcher.Custom.UrlTemplate"];
+        CustomCopyPromptCheck.Content = loc["Launcher.Custom.CopyPrompt"];
+        CustomAddBtn.Content = _editingCustomId.HasValue ? loc["Hosts.Update"] : loc["Hosts.Add"];
+        CustomCancelBtn.Content = loc["Common.Cancel"];
     }
+
+    private void RenderBuiltInSlashReference()
+    {
+        BuiltInSlashPanel.Children.Clear();
+        var groups = SlashCommandService.BuiltInCommands
+            .GroupBy(c => c.Category)
+            .ToList();
+
+        foreach (var group in groups)
+        {
+            var row = new Grid { ColumnSpacing = 10 };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(82) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            row.Children.Add(new TextBlock
+            {
+                Text = group.Key,
+                FontWeight = FontWeights.SemiBold,
+                Opacity = 0.78,
+                VerticalAlignment = VerticalAlignment.Center
+            });
+
+            var summary = string.Join("   ·   ", group.Select(c => $"{c.Trigger} ({c.Title})"));
+            var text = new TextBlock
+            {
+                Text = summary,
+                TextWrapping = TextWrapping.Wrap,
+                Style = (Style)Application.Current.Resources["UnitoyCaptionTextStyle"]
+            };
+            Grid.SetColumn(text, 1);
+            row.Children.Add(text);
+
+            BuiltInSlashPanel.Children.Add(row);
+        }
+    }
+
+    private void RenderCustomCommands()
+    {
+        var loc = App.Services.Localization;
+        CustomCommandsListPanel.Children.Clear();
+
+        var list = App.Services.Settings.Current.FlowLauncher.CustomSlashCommands;
+        if (list.Count == 0)
+        {
+            CustomCommandsListPanel.Children.Add(new TextBlock
+            {
+                Text = loc["Launcher.Custom.Empty"],
+                Style = (Style)Application.Current.Resources["UnitoyCaptionTextStyle"],
+                Margin = new Thickness(2, 4, 2, 2)
+            });
+            return;
+        }
+
+        foreach (var item in list)
+        {
+            var card = new Border
+            {
+                Style = (Style)Application.Current.Resources["UnitoySurfaceWellStyle"],
+                Padding = new Thickness(10, 8, 10, 8)
+            };
+
+            var grid = new Grid { ColumnSpacing = 10 };
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var badge = new Border
+            {
+                Style = (Style)Application.Current.Resources["UnitoyKeyBadgeStyle"],
+                Child = new TextBlock { Text = item.Trigger, FontWeight = FontWeights.SemiBold, FontSize = 12 }
+            };
+
+            var info = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+            info.Children.Add(new TextBlock { Text = item.Title, FontWeight = FontWeights.SemiBold });
+            info.Children.Add(new TextBlock
+            {
+                Text = item.UrlTemplate,
+                Style = (Style)Application.Current.Resources["UnitoyCaptionTextStyle"],
+                TextTrimming = TextTrimming.CharacterEllipsis
+            });
+            Grid.SetColumn(info, 1);
+
+            var btns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
+            var editBtn = new Button { Content = loc["Hosts.Edit"], CornerRadius = new CornerRadius(6) };
+            editBtn.Click += (_, _) => StartEditCustom(item);
+
+            var delBtn = new Button { Content = "✕", Width = 32, CornerRadius = new CornerRadius(6) };
+            AutomationProperties.SetName(delBtn, loc["Settings.Close"]);
+            delBtn.Click += (_, _) =>
+            {
+                if (_editingCustomId == item.Id) ClearCustomEdit();
+                App.Services.Settings.Current.FlowLauncher.CustomSlashCommands.Remove(item);
+                App.Services.Settings.Save();
+                RenderCustomCommands();
+            };
+
+            btns.Children.Add(editBtn);
+            btns.Children.Add(delBtn);
+            Grid.SetColumn(btns, 2);
+
+            grid.Children.Add(badge);
+            grid.Children.Add(info);
+            grid.Children.Add(btns);
+            card.Child = grid;
+            CustomCommandsListPanel.Children.Add(card);
+        }
+    }
+
+    private void StartEditCustom(CustomSlashCommand item)
+    {
+        _editingCustomId = item.Id;
+        CustomTriggerBox.Text = item.Trigger;
+        CustomTitleBox.Text = item.Title;
+        CustomUrlBox.Text = item.UrlTemplate;
+        CustomCopyPromptCheck.IsChecked = item.CopyPromptToClipboard;
+        CustomAddBtn.Content = App.Services.Localization["Hosts.Update"];
+        CustomCancelBtn.Visibility = Visibility.Visible;
+        CustomTriggerBox.Focus(FocusState.Programmatic);
+    }
+
+    private void ClearCustomEdit()
+    {
+        _editingCustomId = null;
+        CustomTriggerBox.Text = string.Empty;
+        CustomTitleBox.Text = string.Empty;
+        CustomUrlBox.Text = string.Empty;
+        CustomCopyPromptCheck.IsChecked = false;
+        CustomAddBtn.Content = App.Services.Localization["Hosts.Add"];
+        CustomCancelBtn.Visibility = Visibility.Collapsed;
+    }
+
+    private void CustomAddBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var loc = App.Services.Localization;
+        var validation = SlashCommandService.ValidateCustomCommand(
+            CustomTriggerBox.Text,
+            CustomTitleBox.Text,
+            CustomUrlBox.Text);
+
+        if (!validation.IsValid)
+        {
+            CustomStatusBar.Severity = InfoBarSeverity.Warning;
+            CustomStatusBar.Message = loc[validation.ErrorKey ?? "Launcher.Custom.ErrUrl"];
+            CustomStatusBar.IsOpen = true;
+            return;
+        }
+
+        var list = App.Services.Settings.Current.FlowLauncher.CustomSlashCommands;
+        if (_editingCustomId.HasValue)
+        {
+            var existing = list.FirstOrDefault(x => x.Id == _editingCustomId.Value);
+            if (existing is not null)
+            {
+                existing.Trigger = validation.NormalizedTrigger;
+                existing.Title = CustomTitleBox.Text.Trim();
+                existing.UrlTemplate = CustomUrlBox.Text.Trim();
+                existing.CopyPromptToClipboard = CustomCopyPromptCheck.IsChecked ?? false;
+            }
+        }
+        else
+        {
+            list.Add(new CustomSlashCommand
+            {
+                Trigger = validation.NormalizedTrigger,
+                Title = CustomTitleBox.Text.Trim(),
+                UrlTemplate = CustomUrlBox.Text.Trim(),
+                CopyPromptToClipboard = CustomCopyPromptCheck.IsChecked ?? false
+            });
+        }
+
+        App.Services.Settings.Save();
+        ClearCustomEdit();
+        CustomStatusBar.IsOpen = false;
+        RenderCustomCommands();
+    }
+
+    private void CustomCancelBtn_Click(object sender, RoutedEventArgs e) => ClearCustomEdit();
 
     private void Settings_Changed(object sender, RoutedEventArgs e)
     {
@@ -58,11 +261,12 @@ public sealed partial class FlowLauncherPage : Page
         App.Services.Settings.Save();
     }
 
-    private void HotkeyBox_LostFocus(object sender, RoutedEventArgs e)
+    private void HotkeyPicker_Changed(string hotkey)
     {
         if (_loading) return;
-        App.Services.Settings.Current.FlowLauncher.Hotkey = HotkeyBox.Text.Trim();
+        App.Services.Settings.Current.FlowLauncher.Hotkey = hotkey;
         App.Services.Settings.Save();
+        App.Services.NotifyHotkeysChanged();
     }
 
     private void OpenNowBtn_Click(object sender, RoutedEventArgs e) => App.Services.TriggerFlowLauncher();

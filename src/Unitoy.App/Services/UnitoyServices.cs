@@ -13,10 +13,17 @@ public sealed class UnitoyServices : IDisposable
     public event Action? RequestOpenColorPicker;
     public event Action? RequestOpenClipboardPopup;
     public event Action? RequestOpenFlowLauncher;
-    public event Action? RequestPastePlainText;
     public event Action? RequestNavigateToImageResizer;
     public event Action? RequestNavigateToAutoClicker;
     public event Action? RequestNavigateToForceDelete;
+    public event Action? RequestNavigateToMouseUtilities;
+    public event Action? RequestNavigateToWindowSnap;
+    public event Action? RequestNavigateToHostsEditor;
+    public event Action? RequestFindMyMouse;
+    public event Action? RequestToggleMouseHighlighter;
+    public event Action? RequestToggleMouseCrosshairs;
+    public event Action? RequestOpenWindowSnapPicker;
+    public event Action? MouseUtilitiesStateChanged;
     public event Action? HotkeysChanged;
 
     public void Initialize()
@@ -45,14 +52,21 @@ public sealed class UnitoyServices : IDisposable
     }
 
     public void NotifyHotkeysChanged() => HotkeysChanged?.Invoke();
+    public void NotifyMouseUtilitiesStateChanged() => MouseUtilitiesStateChanged?.Invoke();
 
     public void TriggerColorPicker() => RequestOpenColorPicker?.Invoke();
     public void TriggerClipboardPopup() => RequestOpenClipboardPopup?.Invoke();
     public void TriggerFlowLauncher() => RequestOpenFlowLauncher?.Invoke();
-    public void TriggerPastePlainText() => RequestPastePlainText?.Invoke();
     public void TriggerImageResizer() => RequestNavigateToImageResizer?.Invoke();
     public void TriggerAutoClickerPage() => RequestNavigateToAutoClicker?.Invoke();
     public void TriggerForceDeletePage() => RequestNavigateToForceDelete?.Invoke();
+    public void TriggerMouseUtilitiesPage() => RequestNavigateToMouseUtilities?.Invoke();
+    public void TriggerWindowSnapPage() => RequestNavigateToWindowSnap?.Invoke();
+    public void TriggerHostsEditorPage() => RequestNavigateToHostsEditor?.Invoke();
+    public void TriggerFindMyMouse() => RequestFindMyMouse?.Invoke();
+    public void TriggerToggleMouseHighlighter() => RequestToggleMouseHighlighter?.Invoke();
+    public void TriggerToggleMouseCrosshairs() => RequestToggleMouseCrosshairs?.Invoke();
+    public void TriggerWindowSnapPicker() => RequestOpenWindowSnapPicker?.Invoke();
 
     public void ToggleAutoClicker()
     {

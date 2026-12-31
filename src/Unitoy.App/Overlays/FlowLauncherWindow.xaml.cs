@@ -17,6 +17,9 @@ namespace Unitoy.App.Overlays;
 
 public sealed partial class FlowLauncherWindow : Window
 {
+    private const int WinWidth = 690;
+    private const int WinHeight = 450;
+
     private readonly FlowLauncherEngine _engine = new();
     private IReadOnlyList<LauncherItem> _currentItems = Array.Empty<LauncherItem>();
 
@@ -24,7 +27,7 @@ public sealed partial class FlowLauncherWindow : Window
     {
         InitializeComponent();
         ExtendsContentIntoTitleBar = true;
-        AppWindow.Resize(new SizeInt32(680, 440));
+        AppWindow.Resize(new SizeInt32(WinWidth, WinHeight));
 
         if (AppWindow.Presenter is OverlappedPresenter p)
         {
@@ -51,9 +54,7 @@ public sealed partial class FlowLauncherWindow : Window
     {
         LauncherRoot.RequestedTheme = ThemeHelper.ResolveElementTheme(App.Services.Settings.Current.ThemeMode);
         ClockText.Text = DateTime.Now.ToString("h:mm tt");
-        QueryBox.PlaceholderText = App.Services.Localization.CurrentLanguage == AppLanguage.Khmer
-            ? "វាយទីនេះដើម្បីស្វែងរក..."
-            : "Type here to search";
+        QueryBox.PlaceholderText = App.Services.Localization["Launcher.SearchPlaceholder"];
         QueryBox.Text = string.Empty;
         RefreshResults();
         CenterOnScreen();
@@ -67,8 +68,8 @@ public sealed partial class FlowLauncherWindow : Window
         var display = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary);
         if (display is null) return;
         var area = display.WorkArea;
-        int x = area.X + (area.Width - 680) / 2;
-        int y = area.Y + (area.Height - 440) / 3;
+        int x = area.X + (area.Width - WinWidth) / 2;
+        int y = area.Y + (area.Height - WinHeight) / 3;
         AppWindow.Move(new PointInt32(x, y));
     }
 
@@ -114,10 +115,13 @@ public sealed partial class FlowLauncherWindow : Window
             stack.Children.Add(new TextBlock { Text = item.Subtitle, FontSize = 12, Opacity = 0.68, TextTrimming = TextTrimming.CharacterEllipsis });
             Grid.SetColumn(stack, 1);
 
+            var badgeText = item.ExecuteCompletesInput && !string.IsNullOrEmpty(item.AutocompleteText)
+                ? "Tab"
+                : $"Alt+{shortcutNum}";
             var badge = new Border
             {
                 Style = (Style)Application.Current.Resources["UnitoyKeyBadgeStyle"],
-                Child = new TextBlock { Text = $"Alt+{shortcutNum}", FontSize = 11, Opacity = 0.72 }
+                Child = new TextBlock { Text = badgeText, FontSize = 11, Opacity = 0.72 }
             };
             Grid.SetColumn(badge, 2);
 
@@ -162,6 +166,11 @@ public sealed partial class FlowLauncherWindow : Window
     private static SolidColorBrush GetCategoryBrush(string category) => category switch
     {
         "Unitoy" => new SolidColorBrush(Color.FromArgb(255, 217, 119, 6)),
+        "AI" => new SolidColorBrush(Color.FromArgb(255, 139, 92, 246)),
+        "Translate" => new SolidColorBrush(Color.FromArgb(255, 20, 184, 166)),
+        "Dev" => new SolidColorBrush(Color.FromArgb(255, 99, 102, 241)),
+        "Terminal" => new SolidColorBrush(Color.FromArgb(255, 51, 65, 85)),
+        "URL" => new SolidColorBrush(Color.FromArgb(255, 37, 99, 235)),
         "Calculator" => new SolidColorBrush(Color.FromArgb(255, 16, 185, 129)),
         "Web" => new SolidColorBrush(Color.FromArgb(255, 14, 165, 233)),
         "Path" or "Folder" => new SolidColorBrush(Color.FromArgb(255, 234, 179, 8)),
@@ -175,10 +184,23 @@ public sealed partial class FlowLauncherWindow : Window
         RefreshResults();
     }
 
+    private void ApplyAutocomplete(string text)
+    {
+        QueryBox.Text = text;
+        QueryBox.SelectionStart = text.Length;
+        QueryBox.SelectionLength = 0;
+        QueryBox.Focus(FocusState.Programmatic);
+    }
+
     private void ExecuteAt(int index)
     {
         if (index < 0 || index >= _currentItems.Count) return;
         var item = _currentItems[index];
+        if (item.ExecuteCompletesInput && !string.IsNullOrEmpty(item.AutocompleteText))
+        {
+            ApplyAutocomplete(item.AutocompleteText);
+            return;
+        }
         AppWindow.Hide();
         item.Execute();
     }
@@ -187,8 +209,26 @@ public sealed partial class FlowLauncherWindow : Window
     {
         if (e.ClickedItem is FrameworkElement fe && fe.Tag is LauncherItem item)
         {
+            if (item.ExecuteCompletesInput && !string.IsNullOrEmpty(item.AutocompleteText))
+            {
+                ApplyAutocomplete(item.AutocompleteText);
+                return;
+            }
             AppWindow.Hide();
             item.Execute();
+        }
+    }
+
+    private void QueryBox_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == VirtualKey.Tab && ResultsList.SelectedIndex >= 0 && ResultsList.SelectedIndex < _currentItems.Count)
+        {
+            var selected = _currentItems[ResultsList.SelectedIndex];
+            if (!string.IsNullOrEmpty(selected.AutocompleteText))
+            {
+                ApplyAutocomplete(selected.AutocompleteText);
+                e.Handled = true;
+            }
         }
     }
 
@@ -201,6 +241,17 @@ public sealed partial class FlowLauncherWindow : Window
             ExecuteAt(idx);
             e.Handled = true;
             return;
+        }
+
+        if (e.Key == VirtualKey.Tab && ResultsList.SelectedIndex >= 0 && ResultsList.SelectedIndex < _currentItems.Count)
+        {
+            var selected = _currentItems[ResultsList.SelectedIndex];
+            if (!string.IsNullOrEmpty(selected.AutocompleteText))
+            {
+                ApplyAutocomplete(selected.AutocompleteText);
+                e.Handled = true;
+                return;
+            }
         }
 
         if (e.Key == VirtualKey.Escape)

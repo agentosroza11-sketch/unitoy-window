@@ -33,6 +33,8 @@ public sealed partial class AutoClickerPage : Page
         var cfg = App.Services.Settings.Current.AutoClicker;
         MacroLoopCheck.IsChecked = cfg.MacroRepeatUntilStopped;
         MacroRepeatBox.Value = cfg.MacroRepeatCount;
+        RecordHotkeyPicker.Hotkey = cfg.RecordHotkey;
+        PlayHotkeyPicker.Hotkey = cfg.PlayMacroHotkey;
 
         ApplyLabels();
         RenderMacroSteps();
@@ -52,6 +54,8 @@ public sealed partial class AutoClickerPage : Page
         StopMacroBtn.Content = loc["AutoClicker.PlayStop"];
         ClearMacroBtn.Content = loc["AutoClicker.ClearMacro"];
         MacroLoopCheck.Content = loc["AutoClicker.RepeatUntilStopped"];
+        RecordHotkeyPicker.Header = loc["AutoClicker.RecordStart"];
+        PlayHotkeyPicker.Header = loc["AutoClicker.PlayStart"];
         ClickCountText.Text = $"{loc["AutoClicker.ClicksCount"]}: {App.Services.AutoClicker.TotalClicks}";
         RenderMacroSteps();
         UpdateMacroUi();
@@ -100,6 +104,22 @@ public sealed partial class AutoClickerPage : Page
         App.Services.Settings.Save();
         RenderMacroSteps();
         UpdateMacroUi();
+    }
+
+    private void RecordHotkey_Changed(string hotkey)
+    {
+        if (_loading) return;
+        App.Services.Settings.Current.AutoClicker.RecordHotkey = hotkey;
+        App.Services.Settings.Save();
+        App.Services.NotifyHotkeysChanged();
+    }
+
+    private void PlayHotkey_Changed(string hotkey)
+    {
+        if (_loading) return;
+        App.Services.Settings.Current.AutoClicker.PlayMacroHotkey = hotkey;
+        App.Services.Settings.Save();
+        App.Services.NotifyHotkeysChanged();
     }
 
     private void UpdateMacroUi()

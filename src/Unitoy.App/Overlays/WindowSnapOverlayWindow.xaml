@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="Unitoy.App.Overlays.WindowSnapOverlayWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Unitoy Quick Window Snap">
+
+    <Window.SystemBackdrop>
+        <MicaBackdrop />
+    </Window.SystemBackdrop>
+
+    <Grid x:Name="OverlayRoot" Padding="14" RowSpacing="10" KeyDown="OverlayRoot_KeyDown">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <FontIcon Glyph="&#xE737;" FontSize="15" />
+                <TextBlock x:Name="TitleText" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </StackPanel>
+            <Button
+                x:Name="CloseBtn"
+                Grid.Column="1"
+                Style="{StaticResource UnitoyModalCloseButtonStyle}"
+                Click="CloseBtn_Click">
+                <FontIcon Glyph="&#xE711;" FontSize="10" />
+            </Button>
+        </Grid>
+
+        <Grid x:Name="TilesGrid" Grid.Row="1" RowSpacing="8" ColumnSpacing="8" />
+
+        <TextBlock x:Name="HintText" Grid.Row="2" Style="{StaticResource UnitoyCaptionTextStyle}" HorizontalAlignment="Center" />
+    </Grid>
+</Window>

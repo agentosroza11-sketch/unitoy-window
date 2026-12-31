@@ -36,6 +36,28 @@ public static class HotkeyParser
                 case "SPACE":
                     virtualKey = 0x20;
                     break;
+                case "LEFT":
+                    virtualKey = 0x25;
+                    break;
+                case "UP":
+                    virtualKey = 0x26;
+                    break;
+                case "RIGHT":
+                    virtualKey = 0x27;
+                    break;
+                case "DOWN":
+                    virtualKey = 0x28;
+                    break;
+                case "TAB":
+                    virtualKey = 0x09;
+                    break;
+                case "ENTER":
+                    virtualKey = 0x0D;
+                    break;
+                case "ESC":
+                case "ESCAPE":
+                    virtualKey = 0x1B;
+                    break;
                 default:
                     if (token.Length == 1 && token[0] is >= 'A' and <= 'Z')
                     {
@@ -58,5 +80,73 @@ public static class HotkeyParser
         }
 
         return virtualKey != 0;
+    }
+
+    /// <summary>
+    /// Maps a Windows virtual-key code (non-modifier) to its canonical Unitoy hotkey token.
+    /// </summary>
+    public static bool TryGetKeyName(uint virtualKey, out string keyName)
+    {
+        if (virtualKey is >= (uint)'A' and <= (uint)'Z')
+        {
+            keyName = ((char)virtualKey).ToString();
+            return true;
+        }
+
+        if (virtualKey is >= (uint)'0' and <= (uint)'9')
+        {
+            keyName = ((char)virtualKey).ToString();
+            return true;
+        }
+
+        if (virtualKey is >= 0x70 and <= 0x87)
+        {
+            keyName = $"F{virtualKey - 0x70 + 1}";
+            return true;
+        }
+
+        keyName = virtualKey switch
+        {
+            0x20 => "Space",
+            0x25 => "Left",
+            0x26 => "Up",
+            0x27 => "Right",
+            0x28 => "Down",
+            0x09 => "Tab",
+            0x0D => "Enter",
+            _ => string.Empty
+        };
+
+        return keyName.Length > 0;
+    }
+
+    /// <summary>
+    /// Formats captured modifiers and a virtual key into a canonical gesture string
+    /// (e.g. "Win+Ctrl+Shift+H") guaranteed to round-trip through TryParse.
+    /// </summary>
+    public static bool TryFormatGesture(bool win, bool ctrl, bool alt, bool shift, uint virtualKey, out string gesture)
+    {
+        gesture = string.Empty;
+        if (!TryGetKeyName(virtualKey, out var keyName))
+            return false;
+
+        var parts = new List<string>(5);
+        if (win) parts.Add("Win");
+        if (ctrl) parts.Add("Ctrl");
+        if (alt) parts.Add("Alt");
+        if (shift) parts.Add("Shift");
+        parts.Add(keyName);
+
+        gesture = string.Join('+', parts);
+        return TryParse(gesture, out _, out _);
+    }
+
+    /// <summary>
+    /// Splits a gesture string into display keycap tokens (e.g. ["Win", "Shift", "H"]).
+    /// </summary>
+    public static IReadOnlyList<string> SplitKeyCaps(string? gesture)
+    {
+        if (string.IsNullOrWhiteSpace(gesture)) return Array.Empty<string>();
+        return gesture.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }
 }

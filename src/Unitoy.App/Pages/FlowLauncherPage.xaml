@@ -2,10 +2,11 @@
 <Page
     x:Class="Unitoy.App.Pages.FlowLauncherPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Unitoy.App.Controls">
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Spacing="14" MaxWidth="760" HorizontalAlignment="Left">
+        <StackPanel Spacing="14" MaxWidth="860" HorizontalAlignment="Left" Padding="0,0,0,16">
             <StackPanel Spacing="3">
                 <TextBlock x:Name="PageTitle" Style="{StaticResource UnitoyPageTitleStyle}" />
                 <TextBlock x:Name="PageDesc" Style="{StaticResource UnitoyCaptionTextStyle}" />
@@ -13,21 +14,58 @@
 
             <Button x:Name="OpenNowBtn" Style="{ThemeResource AccentButtonStyle}" Click="OpenNowBtn_Click" />
 
-            <Border
-                CornerRadius="12"
-                Padding="16"
-                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                BorderThickness="1">
+            <!-- General & Providers -->
+            <Border Style="{StaticResource UnitoyCardBorderStyle}">
                 <StackPanel Spacing="12">
                     <ToggleSwitch x:Name="EnabledToggle" Toggled="Settings_Changed" />
-                    <TextBox x:Name="HotkeyBox" Header="Global Hotkey" Width="240" HorizontalAlignment="Left" LostFocus="HotkeyBox_LostFocus" />
-                    <TextBlock x:Name="ProvidersHeader" FontWeight="SemiBold" Margin="0,6,0,0" />
-                    <CheckBox x:Name="AppsCheck" Content="Installed Apps (Start Menu)" Checked="Settings_Changed" Unchecked="Settings_Changed" />
-                    <CheckBox x:Name="CalcCheck" Content="Calculator &amp; Unit Converter (e.g. 12*8, 10 km to mi)" Checked="Settings_Changed" Unchecked="Settings_Changed" />
-                    <CheckBox x:Name="WebCheck" Content="Web Search Prefixes (g, yt, gh, w)" Checked="Settings_Changed" Unchecked="Settings_Changed" />
-                    <CheckBox x:Name="SystemCheck" Content="System Commands (Lock, Recycle Bin, Settings)" Checked="Settings_Changed" Unchecked="Settings_Changed" />
-                    <CheckBox x:Name="UnitoyCheck" Content="Unitoy Tools Quick Actions" Checked="Settings_Changed" Unchecked="Settings_Changed" />
+                    <controls:HotkeyPickerBox x:Name="HotkeyPicker" Width="320" HorizontalAlignment="Left" DefaultHotkey="Alt+Space" HotkeyChanged="HotkeyPicker_Changed" />
+                    <TextBlock x:Name="ProvidersHeader" Style="{StaticResource UnitoySectionTitleStyle}" Margin="0,4,0,0" />
+                    <CheckBox x:Name="AppsCheck" Checked="Settings_Changed" Unchecked="Settings_Changed" />
+                    <CheckBox x:Name="CalcCheck" Checked="Settings_Changed" Unchecked="Settings_Changed" />
+                    <CheckBox x:Name="WebCheck" Checked="Settings_Changed" Unchecked="Settings_Changed" />
+                    <CheckBox x:Name="SystemCheck" Checked="Settings_Changed" Unchecked="Settings_Changed" />
+                    <CheckBox x:Name="UnitoyCheck" Checked="Settings_Changed" Unchecked="Settings_Changed" />
+                </StackPanel>
+            </Border>
+
+            <!-- Built-in Slash Commands Reference -->
+            <Border Style="{StaticResource UnitoyCardBorderStyle}">
+                <StackPanel Spacing="8">
+                    <TextBlock x:Name="BuiltInSlashHeader" Style="{StaticResource UnitoySectionTitleStyle}" />
+                    <TextBlock x:Name="BuiltInSlashDesc" Style="{StaticResource UnitoyCaptionTextStyle}" />
+                    <StackPanel x:Name="BuiltInSlashPanel" Spacing="6" Margin="0,4,0,0" />
+                </StackPanel>
+            </Border>
+
+            <!-- Custom Slash Commands -->
+            <Border Style="{StaticResource UnitoyCardBorderStyle}">
+                <StackPanel Spacing="12">
+                    <StackPanel Spacing="2">
+                        <TextBlock x:Name="CustomSlashHeader" Style="{StaticResource UnitoySectionTitleStyle}" />
+                        <TextBlock x:Name="CustomSlashDesc" Style="{StaticResource UnitoyCaptionTextStyle}" />
+                    </StackPanel>
+
+                    <Grid ColumnSpacing="10" RowSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="160" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="CustomTriggerBox" PlaceholderText="/jira" />
+                        <TextBox x:Name="CustomTitleBox" Grid.Column="1" PlaceholderText="Jira Search" />
+                        <TextBox x:Name="CustomUrlBox" Grid.Column="2" PlaceholderText="https://example.com/search?q={q}" />
+                        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" VerticalAlignment="Bottom">
+                            <Button x:Name="CustomAddBtn" Style="{ThemeResource AccentButtonStyle}" Click="CustomAddBtn_Click" />
+                            <Button x:Name="CustomCancelBtn" Visibility="Collapsed" Click="CustomCancelBtn_Click" />
+                        </StackPanel>
+                    </Grid>
+
+                    <CheckBox x:Name="CustomCopyPromptCheck" />
+
+                    <InfoBar x:Name="CustomStatusBar" IsOpen="False" IsClosable="True" />
+
+                    <StackPanel x:Name="CustomCommandsListPanel" Spacing="6" />
                 </StackPanel>
             </Border>
         </StackPanel>

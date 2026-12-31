@@ -39,7 +39,9 @@ public sealed record LauncherItem(
     string Glyph,
     Action Execute,
     int Score = 0,
-    string? IconSource = null
+    string? IconSource = null,
+    string? AutocompleteText = null,
+    bool ExecuteCompletesInput = false
 );
 
 public sealed record ColorFormatInfo(

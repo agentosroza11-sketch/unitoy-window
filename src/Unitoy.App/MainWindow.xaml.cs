@@ -26,13 +26,20 @@ public sealed partial class MainWindow : Window
     private readonly WindowMessageHost _messageHost;
     private readonly TrayIconService _trayIcon;
     private readonly ForceDeleteKeyHook _forceDeleteHook;
+    private readonly MouseUtilitiesService _mouseUtilities;
     private readonly UISettings _uiSettings = new();
     private FlowLauncherWindow? _launcherWindow;
     private ClipboardPopupWindow? _clipboardWindow;
     private ColorPickerOverlayWindow? _colorPickerOverlay;
-    private bool _suppressNextClipboardCapture;
+    private WindowSnapOverlayWindow? _windowSnapOverlay;
     private bool _forceExit;
     private bool _isDialogOpen;
+
+    public MouseUtilitiesService MouseUtilities => _mouseUtilities;
+
+    public void SuspendGlobalHotkeys() => _messageHost.UnregisterAllHotkeys();
+
+    public void ResumeGlobalHotkeys() => _messageHost.RegisterAllHotkeys(App.Services.Settings.Current);
 
     public MainWindow()
     {
@@ -51,6 +58,8 @@ public sealed partial class MainWindow : Window
         nint hwnd = WindowNative.GetWindowHandle(this);
         _messageHost = new WindowMessageHost(hwnd);
         _trayIcon = new TrayIconService(hwnd, iconPath);
+        _mouseUtilities = new MouseUtilitiesService(DispatcherQueue);
+        _mouseUtilities.StateChanged += () => App.Services.NotifyMouseUtilitiesStateChanged();
         _forceDeleteHook = new ForceDeleteKeyHook(() => App.Services.Settings.Current.ForceDelete.Enabled);
         _forceDeleteHook.Triggered += explorerHwnd =>
         {
@@ -103,16 +112,23 @@ public sealed partial class MainWindow : Window
             ApplyThemeAndPalette();
             ApplyLocalization();
             _messageHost.RegisterAllHotkeys(App.Services.Settings.Current);
+            _mouseUtilities.ApplySettings();
         });
         App.Services.HotkeysChanged += () => _messageHost.RegisterAllHotkeys(App.Services.Settings.Current);
 
         App.Services.RequestOpenColorPicker += () => DispatcherQueue.TryEnqueue(OpenColorPickerOverlay);
         App.Services.RequestOpenClipboardPopup += () => DispatcherQueue.TryEnqueue(OpenClipboardPopup);
         App.Services.RequestOpenFlowLauncher += () => DispatcherQueue.TryEnqueue(OpenFlowLauncher);
-        App.Services.RequestPastePlainText += () => DispatcherQueue.TryEnqueue(() => _ = ExecutePasteAsPlainTextAsync());
         App.Services.RequestNavigateToImageResizer += () => DispatcherQueue.TryEnqueue(() => NavigateToTag("imageresizer"));
         App.Services.RequestNavigateToAutoClicker += () => DispatcherQueue.TryEnqueue(() => NavigateToTag("autoclicker"));
         App.Services.RequestNavigateToForceDelete += () => DispatcherQueue.TryEnqueue(() => NavigateToTag("forcedelete"));
+        App.Services.RequestNavigateToMouseUtilities += () => DispatcherQueue.TryEnqueue(() => NavigateToTag("mouseutils"));
+        App.Services.RequestNavigateToWindowSnap += () => DispatcherQueue.TryEnqueue(() => NavigateToTag("windowsnap"));
+        App.Services.RequestNavigateToHostsEditor += () => DispatcherQueue.TryEnqueue(() => NavigateToTag("hostseditor"));
+        App.Services.RequestFindMyMouse += () => DispatcherQueue.TryEnqueue(() => _mouseUtilities.TriggerFindMyMouse());
+        App.Services.RequestToggleMouseHighlighter += () => DispatcherQueue.TryEnqueue(() => _mouseUtilities.ToggleHighlighter());
+        App.Services.RequestToggleMouseCrosshairs += () => DispatcherQueue.TryEnqueue(() => _mouseUtilities.ToggleCrosshairs());
+        App.Services.RequestOpenWindowSnapPicker += () => DispatcherQueue.TryEnqueue(OpenWindowSnapOverlay);
 
         _uiSettings.ColorValuesChanged += (_, _) =>
         {
@@ -125,12 +141,14 @@ public sealed partial class MainWindow : Window
         Closed += (_, _) =>
         {
             _forceDeleteHook.Dispose();
+            _mouseUtilities.Dispose();
             _trayIcon.Dispose();
             _messageHost.Dispose();
             App.Services.Dispose();
             _launcherWindow?.Close();
             _clipboardWindow?.Close();
             _colorPickerOverlay?.Close();
+            _windowSnapOverlay?.Close();
         };
 
         ApplyThemeAndPalette();
@@ -143,8 +161,13 @@ public sealed partial class MainWindow : Window
 
     public void RestoreFromTray()
     {
+        if (AppWindow.Presenter is OverlappedPresenter p && p.State == OverlappedPresenterState.Minimized)
+        {
+            p.Restore();
+        }
         AppWindow.Show();
         Activate();
+        Unitoy.Core.Native.Win32Interop.SetForegroundWindow(WindowNative.GetWindowHandle(this));
     }
 
     public void NavigateToTag(string tag)
@@ -174,11 +197,19 @@ public sealed partial class MainWindow : Window
         {
             RestoreFromTray();
             NavigateToImageResizer(request.ResizeFiles);
+            return;
         }
         if (request.ForceDeleteFiles.Count > 0)
         {
             // Show ONLY the standalone Force Delete window without opening MainWindow
             await ConfirmAndForceDeleteAsync(request.ForceDeleteFiles);
+            return;
+        }
+
+        // Plain re-launch while already running (e.g. minimized in tray): restore the main window
+        if (!request.StartMinimized)
+        {
+            RestoreFromTray();
         }
     }
 
@@ -232,15 +263,18 @@ public sealed partial class MainWindow : Window
         NavImageResizer.Content = loc["Nav.ImageResizer"];
         NavClipboard.Content = loc["Nav.ClipboardManager"];
         NavFlowLauncher.Content = loc["Nav.FlowLauncher"];
-        NavPlainText.Content = loc["Nav.PastePlainText"];
         NavAutoClicker.Content = loc["Nav.AutoClicker"];
         NavForceDelete.Content = loc["Nav.ForceDelete"];
+        NavMouseUtilities.Content = loc["Nav.MouseUtilities"];
+        NavWindowSnap.Content = loc["Nav.WindowSnap"];
+        NavHostsEditor.Content = loc["Nav.HostsEditor"];
 
-        HintLauncherText.Text = loc["Hints.Launcher"];
-        HintColorPickerText.Text = loc["Hints.ColorPicker"];
-        HintClipboardText.Text = loc["Hints.Clipboard"];
-        HintPlainTextText.Text = loc["Hints.PlainText"];
-        HintAutoClickerText.Text = loc["Hints.AutoClicker"];
+        var cfg = App.Services.Settings.Current;
+        HintLauncherText.Text = $"{cfg.FlowLauncher.Hotkey} {loc["Nav.FlowLauncher"]}";
+        HintColorPickerText.Text = $"{cfg.ColorPicker.Hotkey} {loc["Nav.ColorPicker"]}";
+        HintClipboardText.Text = $"{cfg.ClipboardManager.Hotkey} {loc["Nav.ClipboardManager"]}";
+        HintWindowSnapText.Text = $"{cfg.WindowSnap.PickerHotkey} {loc["Nav.WindowSnap"]}";
+        HintAutoClickerText.Text = $"{cfg.AutoClicker.RecordHotkey}/{cfg.AutoClicker.PlayMacroHotkey} {loc["Nav.AutoClicker"]}";
         HintSettingsText.Text = loc["Hints.Settings"];
     }
 
@@ -255,9 +289,11 @@ public sealed partial class MainWindow : Window
             "imageresizer" => typeof(ImageResizerPage),
             "clipboard" => typeof(ClipboardManagerPage),
             "launcher" => typeof(FlowLauncherPage),
-            "plaintext" => typeof(PastePlainTextPage),
             "autoclicker" => typeof(AutoClickerPage),
             "forcedelete" => typeof(ForceDeletePage),
+            "mouseutils" => typeof(MouseUtilitiesPage),
+            "windowsnap" => typeof(WindowSnapPage),
+            "hostseditor" => typeof(HostsEditorPage),
             _ => typeof(DashboardPage)
         };
 
@@ -282,9 +318,6 @@ public sealed partial class MainWindow : Window
                 case WindowMessageHost.HotkeyFlowLauncher:
                     OpenFlowLauncher();
                     break;
-                case WindowMessageHost.HotkeyPastePlainText:
-                    _ = ExecutePasteAsPlainTextAsync();
-                    break;
                 case WindowMessageHost.HotkeyAutoClicker:
                     App.Services.ToggleAutoClicker();
                     break;
@@ -301,18 +334,66 @@ public sealed partial class MainWindow : Window
                         App.Services.AutoClicker.ToggleMacroPlayback(App.Services.Settings.Current.AutoClicker);
                     }
                     break;
+                case WindowMessageHost.HotkeyMouseHighlighter:
+                    _mouseUtilities.ToggleHighlighter();
+                    break;
+                case WindowMessageHost.HotkeyMouseCrosshairs:
+                    _mouseUtilities.ToggleCrosshairs();
+                    break;
+                case WindowMessageHost.HotkeySnapPicker:
+                    OpenWindowSnapOverlay();
+                    break;
+                case WindowMessageHost.HotkeySnapLeftHalf:
+                    SnapActive(WindowSnapPreset.LeftHalf);
+                    break;
+                case WindowMessageHost.HotkeySnapRightHalf:
+                    SnapActive(WindowSnapPreset.RightHalf);
+                    break;
+                case WindowMessageHost.HotkeySnapTopHalf:
+                    SnapActive(WindowSnapPreset.TopHalf);
+                    break;
+                case WindowMessageHost.HotkeySnapBottomHalf:
+                    SnapActive(WindowSnapPreset.BottomHalf);
+                    break;
+                case WindowMessageHost.HotkeySnapLeftThird:
+                    SnapActive(WindowSnapPreset.LeftThird);
+                    break;
+                case WindowMessageHost.HotkeySnapCenterThird:
+                    SnapActive(WindowSnapPreset.CenterThird);
+                    break;
+                case WindowMessageHost.HotkeySnapRightThird:
+                    SnapActive(WindowSnapPreset.RightThird);
+                    break;
+                case WindowMessageHost.HotkeySnapCenter:
+                    SnapActive(WindowSnapPreset.Center);
+                    break;
             }
         });
     }
 
+    private void SnapActive(WindowSnapPreset preset)
+    {
+        var cfg = App.Services.Settings.Current.WindowSnap;
+        if (!cfg.Enabled) return;
+        WindowSnapService.SnapForegroundWindow(preset, cfg);
+    }
+
+    private void OpenWindowSnapOverlay()
+    {
+        var cfg = App.Services.Settings.Current.WindowSnap;
+        if (!cfg.Enabled) return;
+
+        nint target = Unitoy.Core.Native.Win32Interop.GetForegroundWindow();
+        if (_windowSnapOverlay is null)
+        {
+            _windowSnapOverlay = new WindowSnapOverlayWindow();
+            _windowSnapOverlay.Closed += (_, _) => _windowSnapOverlay = null;
+        }
+        _windowSnapOverlay.ShowForForegroundWindow(target);
+    }
+
     private async void OnClipboardUpdated()
     {
-        if (_suppressNextClipboardCapture)
-        {
-            _suppressNextClipboardCapture = false;
-            return;
-        }
-
         var cfg = App.Services.Settings.Current.ClipboardManager;
         if (!cfg.Enabled) return;
 
@@ -331,56 +412,6 @@ public sealed partial class MainWindow : Window
         catch
         {
             // Clipboard temporarily locked by another app
-        }
-    }
-
-    public async Task ExecutePasteAsPlainTextAsync(bool sendCtrlV = true)
-    {
-        var cfg = App.Services.Settings.Current.PastePlainText;
-        if (!cfg.Enabled) return;
-
-        try
-        {
-            var content = Clipboard.GetContent();
-            if (!content.Contains(StandardDataFormats.Text)) return;
-
-            var raw = await content.GetTextAsync();
-            var clean = PlainTextNormalizer.Normalize(raw, cfg.NormalizeKhmerWhitespace);
-
-            _suppressNextClipboardCapture = true;
-            var pkg = new DataPackage();
-            pkg.SetText(clean);
-            Clipboard.SetContent(pkg);
-            Clipboard.Flush();
-
-            if (sendCtrlV)
-            {
-                // Wait for Win / Shift / Alt keys from Win+Ctrl+Shift+V to be released so SendCtrlV isn't modified
-                var deadline = Environment.TickCount64 + 500;
-                while (Environment.TickCount64 < deadline &&
-                       (Unitoy.Core.Native.Win32Interop.IsKeyDown(Unitoy.Core.Native.Win32Interop.VK_LWIN) ||
-                        Unitoy.Core.Native.Win32Interop.IsKeyDown(Unitoy.Core.Native.Win32Interop.VK_RWIN) ||
-                        Unitoy.Core.Native.Win32Interop.IsKeyDown(Unitoy.Core.Native.Win32Interop.VK_SHIFT) ||
-                        Unitoy.Core.Native.Win32Interop.IsKeyDown(Unitoy.Core.Native.Win32Interop.VK_MENU)))
-                {
-                    await Task.Delay(20);
-                }
-
-                await Task.Delay(40);
-                Unitoy.Core.Native.Win32Interop.SendCtrlV();
-                if (cfg.RestoreOriginalClipboard)
-                {
-                    await Task.Delay(120);
-                    _suppressNextClipboardCapture = true;
-                    var restorePkg = new DataPackage();
-                    restorePkg.SetText(raw);
-                    Clipboard.SetContent(restorePkg);
-                }
-            }
-        }
-        catch
-        {
-            // Ignore transient clipboard lock
         }
     }
 

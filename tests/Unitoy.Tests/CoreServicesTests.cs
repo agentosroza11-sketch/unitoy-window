@@ -90,8 +90,25 @@ public sealed class CoreServicesTests
         Assert.True(HotkeyParser.TryParse("F6", out _, out var vkF6));
         Assert.Equal(0x75u, vkF6);
 
-        Assert.True(HotkeyParser.TryParse("Win+Alt+Shift+V", out _, out var vkV));
-        Assert.Equal((uint)'V', vkV);
+        Assert.True(HotkeyParser.TryParse("Win+Shift+H", out _, out var vkH));
+        Assert.Equal((uint)'H', vkH);
+
+        Assert.True(HotkeyParser.TryParse("Win+Ctrl+Alt+Left", out _, out var vkLeft));
+        Assert.Equal(0x25u, vkLeft);
+
+        Assert.True(HotkeyParser.TryParse("Win+Ctrl+Alt+S", out _, out var vkS));
+        Assert.Equal((uint)'S', vkS);
+
+        // Formatting + round-trip for HotkeyPickerDialog
+        Assert.True(HotkeyParser.TryFormatGesture(win: true, ctrl: false, alt: false, shift: true, virtualKey: (uint)'H', out var formatted));
+        Assert.Equal("Win+Shift+H", formatted);
+        Assert.Equal(new[] { "Win", "Shift", "H" }, HotkeyParser.SplitKeyCaps(formatted));
+
+        Assert.True(HotkeyParser.TryFormatGesture(win: true, ctrl: true, alt: true, shift: false, virtualKey: 0x25, out var leftArrow));
+        Assert.Equal("Win+Ctrl+Alt+Left", leftArrow);
+
+        Assert.True(HotkeyParser.TryFormatGesture(win: false, ctrl: false, alt: false, shift: false, virtualKey: 0x76, out var f7));
+        Assert.Equal("F7", f7);
     }
 
     [Fact]
@@ -227,6 +244,10 @@ public sealed class CoreServicesTests
         var kmKeys = LocalizationService.KhmerStrings.Keys.OrderBy(k => k).ToList();
         var enKeys = LocalizationService.EnglishStrings.Keys.OrderBy(k => k).ToList();
         Assert.Equal(enKeys, kmKeys);
+        Assert.DoesNotContain("Nav.PastePlainText", enKeys);
+        Assert.Contains("Nav.MouseUtilities", enKeys);
+        Assert.Contains("Nav.WindowSnap", enKeys);
+        Assert.Contains("Nav.HostsEditor", enKeys);
     }
 
     [Fact]
@@ -266,8 +287,235 @@ public sealed class CoreServicesTests
     }
 
     [Fact]
-    public void AppInfo_VersionIs1_3_0()
+    public void AppInfo_VersionIs1_4_0()
     {
-        Assert.Equal("1.3.0", Core.AppInfo.Version);
+        Assert.Equal("1.4.0", Core.AppInfo.Version);
+    }
+
+    [Fact]
+    public void WindowSnapService_ComputesZonesAcrossPrimaryAndNegativeMonitor()
+    {
+        var primary = new RectInt(0, 0, 1920, 1040);
+
+        var leftHalf = WindowSnapService.ComputeTargetRect(primary, WindowSnapPreset.LeftHalf, gapPx: 10);
+        var rightHalf = WindowSnapService.ComputeTargetRect(primary, WindowSnapPreset.RightHalf, gapPx: 10);
+        Assert.Equal(10, leftHalf.Left);
+        Assert.Equal(10, leftHalf.Top);
+        Assert.Equal(1020, leftHalf.Height);
+        Assert.Equal(rightHalf.Left, leftHalf.Right + 10);
+        Assert.Equal(1910, rightHalf.Right);
+
+        var t1 = WindowSnapService.ComputeTargetRect(primary, WindowSnapPreset.LeftThird, gapPx: 0);
+        var t2 = WindowSnapService.ComputeTargetRect(primary, WindowSnapPreset.CenterThird, gapPx: 0);
+        var t3 = WindowSnapService.ComputeTargetRect(primary, WindowSnapPreset.RightThird, gapPx: 0);
+        Assert.Equal(640, t1.Width);
+        Assert.Equal(640, t2.Left);
+        Assert.Equal(1280, t3.Left);
+        Assert.Equal(1920, t3.Right);
+
+        // Secondary monitor to the left (negative X)
+        var leftMon = new RectInt(-1920, 0, 1920, 1080);
+        var centered = WindowSnapService.ComputeTargetRect(leftMon, WindowSnapPreset.Center, gapPx: 0, centerWidthPercent: 50, centerHeightPercent: 50);
+        Assert.Equal(960, centered.Width);
+        Assert.Equal(540, centered.Height);
+        Assert.Equal(-1440, centered.Left);
+        Assert.Equal(270, centered.Top);
+    }
+
+    [Fact]
+    public void HostsFileService_ParsesValidatesDetectsDuplicatesAndRoundTrips()
+    {
+        var sample =
+            "# Copyright Microsoft\r\n" +
+            "\r\n" +
+            "127.0.0.1       localhost # loopback\r\n" +
+            "# 127.0.0.1     dev.local api.dev.local # disabled entry\r\n" +
+            "::1             localhost\r\n";
+
+        var lines = HostsFileService.Parse(sample);
+        Assert.Equal(5, lines.Count);
+        Assert.Equal(HostLineKind.CommentOrBlank, lines[0].Kind);
+        Assert.Equal("# Copyright Microsoft", lines[0].RawLine);
+        Assert.Equal(HostLineKind.CommentOrBlank, lines[1].Kind);
+
+        Assert.Equal(HostLineKind.Entry, lines[2].Kind);
+        Assert.True(lines[2].Enabled);
+        Assert.Equal("127.0.0.1", lines[2].Address);
+        Assert.Equal("localhost", lines[2].Hosts);
+        Assert.Equal("loopback", lines[2].Comment);
+
+        Assert.Equal(HostLineKind.Entry, lines[3].Kind);
+        Assert.False(lines[3].Enabled);
+        Assert.Equal("dev.local api.dev.local", lines[3].Hosts);
+
+        Assert.Equal(HostLineKind.Entry, lines[4].Kind);
+        Assert.True(lines[4].Enabled);
+        Assert.Equal("::1", lines[4].Address);
+
+        var dupes = HostsFileService.FindDuplicateHosts(lines);
+        Assert.Contains("localhost", dupes);
+        Assert.DoesNotContain("dev.local", dupes);
+
+        // Enable disabled line and serialize
+        lines[3].Enabled = true;
+        var output = HostsFileService.Serialize(lines);
+        Assert.Contains("# Copyright Microsoft\r\n\r\n", output);
+        Assert.Contains("127.0.0.1       dev.local api.dev.local # disabled entry", output);
+
+        // Validation checks
+        Assert.True(HostsFileService.ValidateEntry("127.0.0.1", "my-app.local").IsValid);
+        Assert.True(HostsFileService.ValidateEntry("::1", "ipv6.local").IsValid);
+        Assert.False(HostsFileService.ValidateEntry("999.1.1.1", "bad.local").IsValid);
+        Assert.False(HostsFileService.ValidateEntry("12345", "bad.local").IsValid);
+        Assert.False(HostsFileService.ValidateEntry("127.0.0.1", "").IsValid);
+        Assert.False(HostsFileService.ValidateEntry("127.0.0.1", "bad host!").IsValid);
+    }
+
+    [Fact]
+    public void CommandLineParser_ParsesWriteHostsAndStagedWriteCreatesBackup()
+    {
+        var tmpDir = Path.Combine(Path.GetTempPath(), "UnitoyHostsTest_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tmpDir);
+        var staged = Path.Combine(Path.GetTempPath(), $"unitoy-hosts-test-{Guid.NewGuid():N}.tmp");
+        var target = Path.Combine(tmpDir, "hosts");
+        var backups = Path.Combine(tmpDir, "backups");
+        try
+        {
+            File.WriteAllText(target, "127.0.0.1 localhost\r\n");
+            File.WriteAllText(staged, "127.0.0.1 localhost\r\n127.0.0.1 unitoy.local\r\n");
+
+            var req = CommandLineParser.Parse(CommandLineParser.Split($"--write-hosts \"{staged}\""));
+            Assert.Equal(staged, req.WriteHostsFile);
+
+            Assert.True(HostsFileService.WriteFromStagedFile(staged, target, createBackup: true, backupDir: backups));
+            Assert.Contains("unitoy.local", File.ReadAllText(target));
+            Assert.False(File.Exists(staged));
+            Assert.Single(Directory.GetFiles(backups, "hosts-*.bak"));
+        }
+        finally
+        {
+            if (File.Exists(staged)) File.Delete(staged);
+            if (Directory.Exists(tmpDir)) Directory.Delete(tmpDir, true);
+        }
+    }
+
+    [Fact]
+    public void SettingsService_SavesAndReloadsNewToolsRoundTrip()
+    {
+        var tmpDir = Path.Combine(Path.GetTempPath(), "UnitoySettingsNew_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var svc = new SettingsService(tmpDir);
+            svc.Current.MouseUtilities.SpotlightRadius = 150;
+            svc.Current.WindowSnap.GapPx = 12;
+            svc.Current.HostsEditor.AutoBackupOnSave = false;
+            svc.Current.ClipboardManager.NormalizeKhmerWhitespace = false;
+            svc.Save();
+
+            var reloaded = new SettingsService(tmpDir).Load();
+            Assert.Equal(150, reloaded.MouseUtilities.SpotlightRadius);
+            Assert.Equal(12, reloaded.WindowSnap.GapPx);
+            Assert.False(reloaded.HostsEditor.AutoBackupOnSave);
+            Assert.False(reloaded.ClipboardManager.NormalizeKhmerWhitespace);
+        }
+        finally
+        {
+            if (Directory.Exists(tmpDir)) Directory.Delete(tmpDir, true);
+        }
+    }
+
+    [Fact]
+    public void SlashCommandService_ResolvesRequestedBuiltInAiSearchTranslateDevAndTerminalCommands()
+    {
+        var google = SlashCommandService.Match("/google winui 3");
+        Assert.Single(google);
+        Assert.True(google[0].IsCompleteCommand);
+        Assert.Equal("https://www.google.com/search?q=winui%203", google[0].ResolvedTarget);
+
+        var gpt = SlashCommandService.Match("/gpt explain async");
+        Assert.Single(gpt);
+        Assert.Equal("https://chatgpt.com/?q=explain%20async", gpt[0].ResolvedTarget);
+        Assert.False(gpt[0].Command.CopyPromptToClipboard);
+
+        var gemini = SlashCommandService.Match("/gemini write a poem");
+        Assert.Single(gemini);
+        Assert.Equal("https://gemini.google.com/app", gemini[0].ResolvedTarget);
+        Assert.Equal("write a poem", gemini[0].QueryText);
+        Assert.True(gemini[0].Command.CopyPromptToClipboard);
+
+        var deepseek = SlashCommandService.Match("/deepseek solve dp");
+        Assert.Single(deepseek);
+        Assert.Equal("https://chat.deepseek.com/", deepseek[0].ResolvedTarget);
+        Assert.True(deepseek[0].Command.CopyPromptToClipboard);
+
+        var claude = SlashCommandService.Match("/claude refactor");
+        Assert.Single(claude);
+        Assert.Equal("https://claude.ai/new?q=refactor", claude[0].ResolvedTarget);
+
+        var pplx = SlashCommandService.Match("/pplx latest dotnet");
+        Assert.Single(pplx);
+        Assert.Equal("https://www.perplexity.ai/search?q=latest%20dotnet", pplx[0].ResolvedTarget);
+
+        var trKm = SlashCommandService.Match("/tr hello world");
+        Assert.Single(trKm);
+        Assert.Contains("tl=km", trKm[0].ResolvedTarget);
+
+        var trEn = SlashCommandService.Match("/tren សួស្តី");
+        Assert.Single(trEn);
+        Assert.Contains("tl=en", trEn[0].ResolvedTarget);
+
+        var ps = SlashCommandService.Match("/ps Get-Date");
+        Assert.Single(ps);
+        Assert.Equal(SlashCommandKind.PowerShell, ps[0].Command.Kind);
+        Assert.Equal("Get-Date", ps[0].ResolvedTarget);
+
+        var cmd = SlashCommandService.Match("/cmd ipconfig");
+        Assert.Single(cmd);
+        Assert.Equal(SlashCommandKind.CommandPrompt, cmd[0].Command.Kind);
+        Assert.Equal("ipconfig", cmd[0].ResolvedTarget);
+
+        // Legacy shorthand aliases continue to work
+        var legacy = SlashCommandService.Match("g unitoy");
+        Assert.Single(legacy);
+        Assert.Equal("https://www.google.com/search?q=unitoy", legacy[0].ResolvedTarget);
+    }
+
+    [Fact]
+    public void SlashCommandService_DiscoveryDirectUrlsAndCustomCommandsWork()
+    {
+        // Discovery when typing "/" or "/g"
+        var all = SlashCommandService.Match("/");
+        Assert.True(all.Count >= 20);
+        Assert.All(all, m => Assert.False(m.IsCompleteCommand));
+
+        var gFiltered = SlashCommandService.Match("/g");
+        Assert.Contains(gFiltered, m => m.Command.Trigger == "/google");
+        Assert.Contains(gFiltered, m => m.Command.Trigger == "/gpt");
+        Assert.Contains(gFiltered, m => m.Command.Trigger == "/gemini");
+        Assert.Contains(gFiltered, m => m.Command.Trigger == "/grok");
+        Assert.Contains(gFiltered, m => m.Command.Trigger == "/gh");
+
+        // Direct URL detection
+        Assert.True(SlashCommandService.TryParseDirectUrl("github.com/microsoft/powertoys", out var ghUrl));
+        Assert.Equal("https://github.com/microsoft/powertoys", ghUrl);
+        Assert.True(SlashCommandService.TryParseDirectUrl("localhost:5000/api", out var localUrl));
+        Assert.Equal("http://localhost:5000/api", localUrl);
+        Assert.False(SlashCommandService.TryParseDirectUrl("3.14", out _));
+        Assert.False(SlashCommandService.TryParseDirectUrl("notepad", out _));
+
+        // Custom slash command validation & matching
+        var valid = SlashCommandService.ValidateCustomCommand("jira", "Jira", "https://jira.example.com/search?q={q}");
+        Assert.True(valid.IsValid);
+        Assert.Equal("/jira", valid.NormalizedTrigger);
+        Assert.False(SlashCommandService.ValidateCustomCommand("/bad space", "Bad", "https://example.com").IsValid);
+        Assert.False(SlashCommandService.ValidateCustomCommand("/ok", "BadUrl", "ftp://example.com").IsValid);
+
+        var custom = new[]
+        {
+            new CustomSlashCommand { Trigger = "/jira", Title = "Jira", UrlTemplate = "https://jira.example.com/search?q={q}" }
+        };
+        var matched = SlashCommandService.Match("/jira BUG-42", custom);
+        Assert.Single(matched);
+        Assert.Equal("https://jira.example.com/search?q=BUG-42", matched[0].ResolvedTarget);
     }
 }

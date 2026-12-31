@@ -36,7 +36,21 @@ public sealed class SettingsService
                 var loaded = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions);
                 if (loaded is not null)
                 {
-                    // Migrate legacy default hotkeys and typography to v1.3 defaults
+                    // Guard against partial/older settings.json files with missing or null sections
+                    loaded.ColorPicker ??= new();
+                    loaded.ColorPicker.RecentColors ??= new();
+                    loaded.ImageResizer ??= new();
+                    loaded.ClipboardManager ??= new();
+                    loaded.FlowLauncher ??= new();
+                    loaded.FlowLauncher.CustomSlashCommands ??= new();
+                    loaded.AutoClicker ??= new();
+                    loaded.AutoClicker.RecordedSteps ??= new();
+                    loaded.ForceDelete ??= new();
+                    loaded.MouseUtilities ??= new();
+                    loaded.WindowSnap ??= new();
+                    loaded.HostsEditor ??= new();
+
+                    // Migrate legacy default hotkeys and typography to v1.3+ defaults
                     if (string.Equals(loaded.ColorPicker.Hotkey, "Win+Shift+C", StringComparison.OrdinalIgnoreCase) ||
                         string.Equals(loaded.ColorPicker.Hotkey, "Ctrl+Shift+P", StringComparison.OrdinalIgnoreCase) ||
                         string.Equals(loaded.ColorPicker.Hotkey, "Win+Shift+P", StringComparison.OrdinalIgnoreCase))
@@ -44,9 +58,6 @@ public sealed class SettingsService
                     if (string.Equals(loaded.ClipboardManager.Hotkey, "Ctrl+Shift+V", StringComparison.OrdinalIgnoreCase) ||
                         string.Equals(loaded.ClipboardManager.Hotkey, "Win+Shift+V", StringComparison.OrdinalIgnoreCase))
                         loaded.ClipboardManager.Hotkey = "Win+Ctrl+Shift+V";
-                    if (string.Equals(loaded.PastePlainText.Hotkey, "Win+Ctrl+Alt+V", StringComparison.OrdinalIgnoreCase) ||
-                        string.Equals(loaded.PastePlainText.Hotkey, "Win+Ctrl+Shift+V", StringComparison.OrdinalIgnoreCase))
-                        loaded.PastePlainText.Hotkey = "Win+Alt+Shift+V";
 
                     if (string.Equals(loaded.PrimaryFontFamily, "Segoe UI Variable", StringComparison.OrdinalIgnoreCase))
                         loaded.PrimaryFontFamily = "Segoe UI";

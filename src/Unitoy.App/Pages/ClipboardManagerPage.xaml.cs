@@ -21,6 +21,8 @@ public sealed partial class ClipboardManagerPage : Page
         var loc = App.Services.Localization;
         PageTitle.Text = loc["Nav.ClipboardManager"];
         PageDesc.Text = loc["Tool.ClipboardManager.Desc"];
+        HotkeyPicker.Header = loc["Common.GlobalHotkey"];
+        HotkeyPicker.Hotkey = App.Services.Settings.Current.ClipboardManager.Hotkey;
         FilterBox.PlaceholderText = loc["Clipboard.SearchPlaceholder"];
         OpenPopupBtn.Content = loc["Clipboard.OpenPopup"];
         ClearUnpinnedBtn.Content = loc["Clipboard.ClearUnpinned"];
@@ -71,7 +73,7 @@ public sealed partial class ClipboardManagerPage : Page
             copyBtn.Click += (_, _) =>
             {
                 var pkg = new DataPackage();
-                pkg.SetText(PlainTextNormalizer.Normalize(item.Content, App.Services.Settings.Current.PastePlainText.NormalizeKhmerWhitespace));
+                pkg.SetText(PlainTextNormalizer.Normalize(item.Content, App.Services.Settings.Current.ClipboardManager.NormalizeKhmerWhitespace));
                 Clipboard.SetContent(pkg);
             };
 
@@ -97,4 +99,11 @@ public sealed partial class ClipboardManagerPage : Page
     private void FilterBox_TextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args) => Refresh();
     private void OpenPopupBtn_Click(object sender, RoutedEventArgs e) => App.Services.TriggerClipboardPopup();
     private void ClearUnpinnedBtn_Click(object sender, RoutedEventArgs e) => App.Services.ClipboardStore.ClearUnpinned();
+
+    private void HotkeyPicker_Changed(string hotkey)
+    {
+        App.Services.Settings.Current.ClipboardManager.Hotkey = hotkey;
+        App.Services.Settings.Save();
+        App.Services.NotifyHotkeysChanged();
+    }
 }

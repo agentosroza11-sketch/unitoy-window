@@ -46,11 +46,6 @@ public sealed partial class DashboardPage : Page
                 v => { cfg.FlowLauncher.Enabled = v; App.Services.Settings.Save(); },
                 () => App.Services.TriggerFlowLauncher()),
 
-            new("plaintext", "\uE8D2", "Nav.PastePlainText", "Tool.PastePlainText.Desc",
-                () => cfg.PastePlainText.Hotkey, () => cfg.PastePlainText.Enabled,
-                v => { cfg.PastePlainText.Enabled = v; App.Services.Settings.Save(); },
-                () => App.Services.TriggerPastePlainText()),
-
             new("autoclicker", "\uE962", "Nav.AutoClicker", "Tool.AutoClicker.Desc",
                 () => $"{cfg.AutoClicker.RecordHotkey} / {cfg.AutoClicker.PlayMacroHotkey}", () => cfg.AutoClicker.Enabled,
                 v => { cfg.AutoClicker.Enabled = v; App.Services.Settings.Save(); },
@@ -59,7 +54,22 @@ public sealed partial class DashboardPage : Page
             new("forcedelete", "\uE74D", "Nav.ForceDelete", "Tool.ForceDelete.Desc",
                 () => "Ctrl+Shift+Delete", () => cfg.ForceDelete.Enabled,
                 v => { cfg.ForceDelete.Enabled = v; App.Services.Settings.Save(); Services.ShellIntegration.Apply(); },
-                () => App.Services.TriggerForceDeletePage())
+                () => App.Services.TriggerForceDeletePage()),
+
+            new("mouseutils", "\uE7C4", "Nav.MouseUtilities", "Tool.MouseUtilities.Desc",
+                () => $"2×Ctrl · {cfg.MouseUtilities.HighlighterHotkey}", () => cfg.MouseUtilities.Enabled,
+                v => { cfg.MouseUtilities.Enabled = v; App.Services.Settings.Save(); },
+                () => App.Services.TriggerFindMyMouse()),
+
+            new("windowsnap", "\uE737", "Nav.WindowSnap", "Tool.WindowSnap.Desc",
+                () => cfg.WindowSnap.PickerHotkey, () => cfg.WindowSnap.Enabled,
+                v => { cfg.WindowSnap.Enabled = v; App.Services.Settings.Save(); },
+                () => App.Services.TriggerWindowSnapPicker()),
+
+            new("hostseditor", "\uE774", "Nav.HostsEditor", "Tool.HostsEditor.Desc",
+                () => "hosts", () => cfg.HostsEditor.Enabled,
+                v => { cfg.HostsEditor.Enabled = v; App.Services.Settings.Save(); },
+                () => App.Services.TriggerHostsEditorPage())
         };
 
         Loaded += (_, _) => Render();

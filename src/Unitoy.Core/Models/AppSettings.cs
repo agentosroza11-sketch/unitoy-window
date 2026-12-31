@@ -82,9 +82,11 @@ public sealed class AppSettings
     public ImageResizerSettings ImageResizer { get; set; } = new();
     public ClipboardManagerSettings ClipboardManager { get; set; } = new();
     public FlowLauncherSettings FlowLauncher { get; set; } = new();
-    public PastePlainTextSettings PastePlainText { get; set; } = new();
     public AutoClickerSettings AutoClicker { get; set; } = new();
     public ForceDeleteSettings ForceDelete { get; set; } = new();
+    public MouseUtilitiesSettings MouseUtilities { get; set; } = new();
+    public WindowSnapSettings WindowSnap { get; set; } = new();
+    public HostsEditorSettings HostsEditor { get; set; } = new();
 }
 
 public sealed class ForceDeleteSettings
@@ -125,6 +127,7 @@ public sealed class ClipboardManagerSettings
     public int MaxHistoryItems { get; set; } = 50;
     public bool SaveHistoryToDisk { get; set; } = true;
     public bool PasteImmediatelyOnSelect { get; set; } = true;
+    public bool NormalizeKhmerWhitespace { get; set; } = true;
 }
 
 public sealed class FlowLauncherSettings
@@ -137,14 +140,58 @@ public sealed class FlowLauncherSettings
     public bool EnableWebSearchProvider { get; set; } = true;
     public bool EnableSystemCommandsProvider { get; set; } = true;
     public bool EnableUnitoyActionsProvider { get; set; } = true;
+    public List<CustomSlashCommand> CustomSlashCommands { get; set; } = new();
 }
 
-public sealed class PastePlainTextSettings
+public sealed class MouseUtilitiesSettings
 {
     public bool Enabled { get; set; } = true;
-    public string Hotkey { get; set; } = "Win+Alt+Shift+V";
-    public bool RestoreOriginalClipboard { get; set; } = false;
-    public bool NormalizeKhmerWhitespace { get; set; } = true;
+
+    // Find My Mouse (Double-tap Left Ctrl)
+    public bool FindMyMouseEnabled { get; set; } = true;
+    public int DoubleCtrlIntervalMs { get; set; } = 400;
+    public int SpotlightRadius { get; set; } = 110;
+    public int SpotlightDimOpacity { get; set; } = 58;
+    public string SpotlightBorderHex { get; set; } = "#FFFFFF";
+
+    // Mouse Highlighter (Click ripples)
+    public bool HighlighterEnabled { get; set; } = true;
+    public string HighlighterHotkey { get; set; } = "Win+Shift+H";
+    public string HighlighterLeftColorHex { get; set; } = "#FFD54F";
+    public string HighlighterRightColorHex { get; set; } = "#4FC3F7";
+    public int HighlighterRadius { get; set; } = 24;
+    public int HighlighterFadeMs { get; set; } = 300;
+
+    // Mouse Crosshairs
+    public bool CrosshairsEnabled { get; set; } = true;
+    public string CrosshairsHotkey { get; set; } = "Win+Alt+P";
+    public string CrosshairsColorHex { get; set; } = "#FF4D4F";
+    public int CrosshairsOpacity { get; set; } = 75;
+    public int CrosshairsThickness { get; set; } = 2;
+    public int CrosshairsCenterRadius { get; set; } = 16;
+}
+
+public sealed class WindowSnapSettings
+{
+    public bool Enabled { get; set; } = true;
+    public string PickerHotkey { get; set; } = "Win+Ctrl+Alt+S";
+    public string LeftHalfHotkey { get; set; } = "Win+Ctrl+Alt+Left";
+    public string RightHalfHotkey { get; set; } = "Win+Ctrl+Alt+Right";
+    public string TopHalfHotkey { get; set; } = "Win+Ctrl+Alt+Up";
+    public string BottomHalfHotkey { get; set; } = "Win+Ctrl+Alt+Down";
+    public string LeftThirdHotkey { get; set; } = "Win+Ctrl+Alt+1";
+    public string CenterThirdHotkey { get; set; } = "Win+Ctrl+Alt+2";
+    public string RightThirdHotkey { get; set; } = "Win+Ctrl+Alt+3";
+    public string CenterHotkey { get; set; } = "Win+Ctrl+Alt+C";
+    public int GapPx { get; set; } = 8;
+    public int CenterWidthPercent { get; set; } = 75;
+    public int CenterHeightPercent { get; set; } = 82;
+}
+
+public sealed class HostsEditorSettings
+{
+    public bool Enabled { get; set; } = true;
+    public bool AutoBackupOnSave { get; set; } = true;
 }
 
 public sealed class AutoClickerSettings

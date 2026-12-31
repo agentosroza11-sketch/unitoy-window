@@ -2,7 +2,8 @@
 <Page
     x:Class="Unitoy.App.Pages.ColorPickerPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Unitoy.App.Controls">
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Spacing="14" MaxWidth="860" HorizontalAlignment="Left">
@@ -11,9 +12,10 @@
                 <TextBlock x:Name="PageDesc" Style="{StaticResource UnitoyCaptionTextStyle}" />
             </StackPanel>
 
-            <StackPanel Orientation="Horizontal" Spacing="10">
-                <Button x:Name="PickNowBtn" Style="{ThemeResource AccentButtonStyle}" Click="PickNowBtn_Click" />
-                <InfoBar x:Name="CopyInfoBar" IsOpen="False" Severity="Success" IsClosable="True" />
+            <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Bottom">
+                <Button x:Name="PickNowBtn" Style="{ThemeResource AccentButtonStyle}" VerticalAlignment="Bottom" Click="PickNowBtn_Click" />
+                <controls:HotkeyPickerBox x:Name="HotkeyPicker" Width="280" DefaultHotkey="Win+Ctrl+Shift+P" HotkeyChanged="HotkeyPicker_Changed" />
+                <InfoBar x:Name="CopyInfoBar" IsOpen="False" Severity="Success" IsClosable="True" VerticalAlignment="Bottom" />
             </StackPanel>
 
             <!-- Active Color Editor Card -->

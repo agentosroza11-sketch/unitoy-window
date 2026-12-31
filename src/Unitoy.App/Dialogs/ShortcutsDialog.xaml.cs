@@ -22,10 +22,16 @@ public sealed partial class ShortcutsDialog : ContentDialog
         AddRow(GlobalShortcutsPanel, cfg.FlowLauncher.Hotkey, loc["Nav.FlowLauncher"]);
         AddRow(GlobalShortcutsPanel, cfg.ColorPicker.Hotkey, loc["Nav.ColorPicker"]);
         AddRow(GlobalShortcutsPanel, cfg.ClipboardManager.Hotkey, loc["Nav.ClipboardManager"]);
-        AddRow(GlobalShortcutsPanel, cfg.PastePlainText.Hotkey, loc["Nav.PastePlainText"]);
         AddRow(GlobalShortcutsPanel, cfg.AutoClicker.RecordHotkey, loc["AutoClicker.RecordStart"]);
         AddRow(GlobalShortcutsPanel, cfg.AutoClicker.PlayMacroHotkey, loc["AutoClicker.PlayStart"]);
         AddRow(GlobalShortcutsPanel, "Ctrl+Shift+Delete", loc["Shortcuts.ForceDelete"]);
+        AddRow(GlobalShortcutsPanel, "2× Left Ctrl", loc["MouseUtils.FindTitle"]);
+        AddRow(GlobalShortcutsPanel, cfg.MouseUtilities.HighlighterHotkey, loc["MouseUtils.HighlightTitle"]);
+        AddRow(GlobalShortcutsPanel, cfg.MouseUtilities.CrosshairsHotkey, loc["MouseUtils.CrosshairsTitle"]);
+        AddRow(GlobalShortcutsPanel, cfg.WindowSnap.PickerHotkey, loc["WindowSnap.PickerHotkey"]);
+        AddRow(GlobalShortcutsPanel, $"{cfg.WindowSnap.LeftHalfHotkey} / Right / Up / Down", loc["Shortcuts.WindowSnapHalves"]);
+        AddRow(GlobalShortcutsPanel, $"{cfg.WindowSnap.LeftThirdHotkey} / 2 / 3", loc["Shortcuts.WindowSnapThirds"]);
+        AddRow(GlobalShortcutsPanel, cfg.WindowSnap.CenterHotkey, loc["WindowSnap.Center"]);
 
         AddRow(AppShortcutsPanel, "Ctrl+,", loc["Nav.Settings"]);
         AddRow(AppShortcutsPanel, "Ctrl+Shift+H", loc["Hints.HideTooltip"]);

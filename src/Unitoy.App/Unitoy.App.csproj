@@ -21,7 +21,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Product>Unitoy</Product>
-    <Version>1.3.0</Version>
+    <Version>1.4.0</Version>
     <Company>agentech</Company>
     <Authors>agentos</Authors>
     <Copyright>Copyright © by agentech — Developed by agentos</Copyright>

@@ -10,10 +10,20 @@ public sealed class WindowMessageHost : IDisposable
     public const int HotkeyColorPicker = 1001;
     public const int HotkeyClipboardManager = 1002;
     public const int HotkeyFlowLauncher = 1003;
-    public const int HotkeyPastePlainText = 1004;
     public const int HotkeyAutoClicker = 1005;
     public const int HotkeyAutoClickerRecord = 1006;
     public const int HotkeyAutoClickerPlayMacro = 1007;
+    public const int HotkeyMouseHighlighter = 1008;
+    public const int HotkeyMouseCrosshairs = 1009;
+    public const int HotkeySnapPicker = 1010;
+    public const int HotkeySnapLeftHalf = 1011;
+    public const int HotkeySnapRightHalf = 1012;
+    public const int HotkeySnapTopHalf = 1013;
+    public const int HotkeySnapBottomHalf = 1014;
+    public const int HotkeySnapLeftThird = 1015;
+    public const int HotkeySnapCenterThird = 1016;
+    public const int HotkeySnapRightThird = 1017;
+    public const int HotkeySnapCenter = 1018;
 
     private readonly nint _hwnd;
     private readonly nint _prevWndProc;
@@ -43,13 +53,30 @@ public sealed class WindowMessageHost : IDisposable
             TryRegister(HotkeyClipboardManager, settings.ClipboardManager.Hotkey);
         if (settings.FlowLauncher.Enabled)
             TryRegister(HotkeyFlowLauncher, settings.FlowLauncher.Hotkey);
-        if (settings.PastePlainText.Enabled)
-            TryRegister(HotkeyPastePlainText, settings.PastePlainText.Hotkey);
         if (settings.AutoClicker.Enabled)
         {
             TryRegister(HotkeyAutoClicker, settings.AutoClicker.Hotkey);
             TryRegister(HotkeyAutoClickerRecord, settings.AutoClicker.RecordHotkey);
             TryRegister(HotkeyAutoClickerPlayMacro, settings.AutoClicker.PlayMacroHotkey);
+        }
+        if (settings.MouseUtilities.Enabled)
+        {
+            if (settings.MouseUtilities.HighlighterEnabled)
+                TryRegister(HotkeyMouseHighlighter, settings.MouseUtilities.HighlighterHotkey);
+            if (settings.MouseUtilities.CrosshairsEnabled)
+                TryRegister(HotkeyMouseCrosshairs, settings.MouseUtilities.CrosshairsHotkey);
+        }
+        if (settings.WindowSnap.Enabled)
+        {
+            TryRegister(HotkeySnapPicker, settings.WindowSnap.PickerHotkey);
+            TryRegister(HotkeySnapLeftHalf, settings.WindowSnap.LeftHalfHotkey);
+            TryRegister(HotkeySnapRightHalf, settings.WindowSnap.RightHalfHotkey);
+            TryRegister(HotkeySnapTopHalf, settings.WindowSnap.TopHalfHotkey);
+            TryRegister(HotkeySnapBottomHalf, settings.WindowSnap.BottomHalfHotkey);
+            TryRegister(HotkeySnapLeftThird, settings.WindowSnap.LeftThirdHotkey);
+            TryRegister(HotkeySnapCenterThird, settings.WindowSnap.CenterThirdHotkey);
+            TryRegister(HotkeySnapRightThird, settings.WindowSnap.RightThirdHotkey);
+            TryRegister(HotkeySnapCenter, settings.WindowSnap.CenterHotkey);
         }
     }
 
@@ -58,10 +85,20 @@ public sealed class WindowMessageHost : IDisposable
         Win32Interop.UnregisterHotKey(_hwnd, HotkeyColorPicker);
         Win32Interop.UnregisterHotKey(_hwnd, HotkeyClipboardManager);
         Win32Interop.UnregisterHotKey(_hwnd, HotkeyFlowLauncher);
-        Win32Interop.UnregisterHotKey(_hwnd, HotkeyPastePlainText);
         Win32Interop.UnregisterHotKey(_hwnd, HotkeyAutoClicker);
         Win32Interop.UnregisterHotKey(_hwnd, HotkeyAutoClickerRecord);
         Win32Interop.UnregisterHotKey(_hwnd, HotkeyAutoClickerPlayMacro);
+        Win32Interop.UnregisterHotKey(_hwnd, HotkeyMouseHighlighter);
+        Win32Interop.UnregisterHotKey(_hwnd, HotkeyMouseCrosshairs);
+        Win32Interop.UnregisterHotKey(_hwnd, HotkeySnapPicker);
+        Win32Interop.UnregisterHotKey(_hwnd, HotkeySnapLeftHalf);
+        Win32Interop.UnregisterHotKey(_hwnd, HotkeySnapRightHalf);
+        Win32Interop.UnregisterHotKey(_hwnd, HotkeySnapTopHalf);
+        Win32Interop.UnregisterHotKey(_hwnd, HotkeySnapBottomHalf);
+        Win32Interop.UnregisterHotKey(_hwnd, HotkeySnapLeftThird);
+        Win32Interop.UnregisterHotKey(_hwnd, HotkeySnapCenterThird);
+        Win32Interop.UnregisterHotKey(_hwnd, HotkeySnapRightThird);
+        Win32Interop.UnregisterHotKey(_hwnd, HotkeySnapCenter);
     }
 
     private void TryRegister(int id, string gesture)

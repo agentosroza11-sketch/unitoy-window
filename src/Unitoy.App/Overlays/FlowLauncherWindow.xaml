@@ -27,12 +27,15 @@
             <TextBox
                 x:Name="QueryBox"
                 Grid.Column="0"
-                FontSize="20"
-                Padding="0,4"
+                FontSize="18"
+                Padding="6,4"
                 BorderThickness="0"
                 Background="Transparent"
+                IsSpellCheckEnabled="False"
+                IsTextPredictionEnabled="False"
                 PlaceholderText="Type here to search"
                 VerticalAlignment="Center"
+                PreviewKeyDown="QueryBox_PreviewKeyDown"
                 TextChanged="QueryBox_TextChanged" />
 
             <TextBlock

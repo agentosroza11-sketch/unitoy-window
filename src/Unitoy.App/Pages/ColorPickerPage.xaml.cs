@@ -41,6 +41,8 @@ public sealed partial class ColorPickerPage : Page
         PageTitle.Text = loc["Nav.ColorPicker"];
         PageDesc.Text = loc["Tool.ColorPicker.Desc"];
         PickNowBtn.Content = loc["ColorPicker.PickNow"];
+        HotkeyPicker.Header = loc["Common.GlobalHotkey"];
+        HotkeyPicker.Hotkey = App.Services.Settings.Current.ColorPicker.Hotkey;
         CurrentColorLabel.Text = $"{loc["ColorPicker.CurrentColor"]}: {_current.Hex}";
         RecentColorsLabel.Text = loc["ColorPicker.RecentColors"];
 
@@ -133,4 +135,11 @@ public sealed partial class ColorPickerPage : Page
 
     private void PickNowBtn_Click(object sender, RoutedEventArgs e)
         => App.Services.TriggerColorPicker();
+
+    private void HotkeyPicker_Changed(string hotkey)
+    {
+        App.Services.Settings.Current.ColorPicker.Hotkey = hotkey;
+        App.Services.Settings.Save();
+        App.Services.NotifyHotkeysChanged();
+    }
 }

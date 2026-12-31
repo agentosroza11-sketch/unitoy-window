@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Text;
 using Unitoy.Core.Models;
 
 namespace Unitoy.Core.Native;
@@ -37,6 +39,7 @@ public static class Win32Interop
     public const int SM_CYVIRTUALSCREEN = 79;
 
     public const uint KEYEVENTF_KEYUP = 0x0002;
+    public const ushort VK_RETURN = 0x0D;
     public const ushort VK_CONTROL = 0x11;
     public const ushort VK_V = 0x56;
 
@@ -123,6 +126,12 @@ public static class Win32Interop
 
     [DllImport("user32.dll")]
     public static extern bool SetForegroundWindow(nint hWnd);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetWindowTextW(nint hWnd, StringBuilder lpString, int nMaxCount);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(nint hWnd, out uint lpdwProcessId);
 
     [DllImport("user32.dll")]
     public static extern bool LockWorkStation();
@@ -336,5 +345,39 @@ public static class Win32Interop
             new() { Type = INPUT_KEYBOARD, U = new InputUnion { ki = new KEYBDINPUT { wVk = VK_CONTROL, dwFlags = KEYEVENTF_KEYUP } } }
         };
         SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<INPUT>());
+    }
+
+    public static void SendEnter()
+    {
+        var inputs = new INPUT[]
+        {
+            new() { Type = INPUT_KEYBOARD, U = new InputUnion { ki = new KEYBDINPUT { wVk = VK_RETURN } } },
+            new() { Type = INPUT_KEYBOARD, U = new InputUnion { ki = new KEYBDINPUT { wVk = VK_RETURN, dwFlags = KEYEVENTF_KEYUP } } }
+        };
+        SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<INPUT>());
+    }
+
+    public static string GetWindowTitle(nint hwnd)
+    {
+        if (hwnd == 0) return string.Empty;
+        var sb = new StringBuilder(512);
+        int len = GetWindowTextW(hwnd, sb, sb.Capacity);
+        return len > 0 ? sb.ToString(0, len) : string.Empty;
+    }
+
+    public static string GetWindowProcessName(nint hwnd)
+    {
+        if (hwnd == 0) return string.Empty;
+        try
+        {
+            GetWindowThreadProcessId(hwnd, out uint pid);
+            if (pid == 0) return string.Empty;
+            using var proc = Process.GetProcessById((int)pid);
+            return proc.ProcessName ?? string.Empty;
+        }
+        catch
+        {
+            return string.Empty;
+        }
     }
 }

@@ -125,17 +125,12 @@
                         <FontIcon Glyph="&#xE77F;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem x:Name="NavFlowLauncher" Tag="launcher" Content="UniLauncher">
+                <NavigationViewItem x:Name="NavFlowLauncher" Tag="launcher" Content="យូនីឡាញឈើ">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE721;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem x:Name="NavPlainText" Tag="plaintext" Content="បិទភ្ជាប់អត្ថបទធម្មតា">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE8D2;" />
-                    </NavigationViewItem.Icon>
-                </NavigationViewItem>
-                <NavigationViewItem x:Name="NavAutoClicker" Tag="autoclicker" Content="AutoClicker (OP Style)">
+                <NavigationViewItem x:Name="NavAutoClicker" Tag="autoclicker" Content="អូតូខ្លីក">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE962;" />
                     </NavigationViewItem.Icon>
@@ -143,6 +138,21 @@
                 <NavigationViewItem x:Name="NavForceDelete" Tag="forcedelete" Content="លុបដោយបង្ខំ">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE74D;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="NavMouseUtilities" Tag="mouseutils" Content="ឧបករណ៍កណ្តុរ">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE7C4;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="NavWindowSnap" Tag="windowsnap" Content="រៀបចំបង្អួចរហ័ស">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE737;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="NavHostsEditor" Tag="hostseditor" Content="កែសម្រួលឯកសារ Hosts">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE774;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.MenuItems>
@@ -178,7 +188,7 @@
                         <TextBlock x:Name="HintAutoClickerText" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         <StackPanel x:Name="SecondaryHintsPanel" Orientation="Horizontal" Spacing="14">
                             <TextBlock x:Name="HintClipboardText" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                            <TextBlock x:Name="HintPlainTextText" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock x:Name="HintWindowSnapText" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                             <TextBlock x:Name="HintSettingsText" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         </StackPanel>
                     </StackPanel>

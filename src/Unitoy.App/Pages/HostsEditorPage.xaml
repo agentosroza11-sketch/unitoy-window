@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="Unitoy.App.Pages.HostsEditorPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Grid Grid.Row="0" ColumnSpacing="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Spacing="3">
+                <TextBlock x:Name="PageTitle" Style="{StaticResource UnitoyPageTitleStyle}" />
+                <TextBlock x:Name="PageDesc" Style="{StaticResource UnitoyCaptionTextStyle}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Button x:Name="BackupsBtn" Click="BackupsBtn_Click" />
+                <Button x:Name="ReloadBtn" Click="ReloadBtn_Click" />
+                <Button x:Name="SaveBtn" Style="{ThemeResource AccentButtonStyle}" Click="SaveBtn_Click" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Add / Edit Entry Card -->
+        <Border Grid.Row="1" Style="{StaticResource UnitoyCardBorderStyle}">
+            <Grid ColumnSpacing="10" RowSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="160" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="180" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="AddressBox" PlaceholderText="127.0.0.1" />
+                <TextBox x:Name="HostsBox" Grid.Column="1" PlaceholderText="myapp.local api.myapp.local" />
+                <TextBox x:Name="CommentBox" Grid.Column="2" />
+                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" VerticalAlignment="Bottom">
+                    <Button x:Name="AddOrUpdateBtn" Style="{ThemeResource AccentButtonStyle}" Click="AddOrUpdateBtn_Click" />
+                    <Button x:Name="CancelEditBtn" Visibility="Collapsed" Click="CancelEditBtn_Click" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Search & Filter Bar -->
+        <Grid Grid.Row="2" ColumnSpacing="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="160" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <AutoSuggestBox x:Name="SearchBox" QueryIcon="Find" TextChanged="SearchBox_TextChanged" />
+            <ComboBox x:Name="FilterCombo" Grid.Column="1" HorizontalAlignment="Stretch" SelectedIndex="0" SelectionChanged="FilterCombo_SelectionChanged">
+                <ComboBoxItem x:Name="FilterAllItem" Tag="all" />
+                <ComboBoxItem x:Name="FilterActiveItem" Tag="active" />
+                <ComboBoxItem x:Name="FilterDisabledItem" Tag="disabled" />
+                <ComboBoxItem x:Name="FilterDuplicatesItem" Tag="duplicates" />
+            </ComboBox>
+            <ToggleSwitch x:Name="BackupToggle" Grid.Column="2" MinWidth="0" VerticalAlignment="Center" Toggled="BackupToggle_Toggled" />
+        </Grid>
+
+        <!-- Status InfoBar -->
+        <InfoBar x:Name="StatusInfoBar" Grid.Row="3" IsOpen="False" IsClosable="True" />
+
+        <!-- Entries List -->
+        <ScrollViewer Grid.Row="4" VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="EntriesPanel" Spacing="8" Padding="0,0,0,12" />
+        </ScrollViewer>
+    </Grid>
+</Page>

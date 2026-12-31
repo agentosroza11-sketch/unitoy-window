@@ -12,7 +12,7 @@ param(
     [ValidateSet("x64", "arm64", "all")]
     [string]$Arch = "all",
     [string]$Configuration = "Release",
-    [string]$Version = "1.3.0",
+    [string]$Version = "1.4.0",
     [switch]$SkipTests,
     [switch]$SkipInstaller,
     [switch]$SkipZip,

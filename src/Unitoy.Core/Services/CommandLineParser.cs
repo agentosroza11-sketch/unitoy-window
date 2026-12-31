@@ -5,7 +5,8 @@ namespace Unitoy.Core.Services;
 public sealed record CliRequest(
     IReadOnlyList<string> ResizeFiles,
     IReadOnlyList<string> ForceDeleteFiles,
-    bool StartMinimized)
+    bool StartMinimized,
+    string? WriteHostsFile = null)
 {
     public bool HasWork => ResizeFiles.Count > 0 || ForceDeleteFiles.Count > 0;
 }
@@ -50,7 +51,7 @@ public static class CommandLineParser
     }
 
     /// <summary>
-    /// Parses: --minimized, --resize &lt;files...&gt;, --force-delete &lt;paths...&gt;.
+    /// Parses: --minimized, --resize &lt;files...&gt;, --force-delete &lt;paths...&gt;, --write-hosts &lt;stagedFile&gt;.
     /// Tokens before the first flag (such as the executable path) are ignored.
     /// </summary>
     public static CliRequest Parse(IEnumerable<string> args)
@@ -58,6 +59,7 @@ public static class CommandLineParser
         var resize = new List<string>();
         var delete = new List<string>();
         bool minimized = false;
+        string? writeHostsFile = null;
         string? mode = null;
 
         foreach (var arg in args)
@@ -75,6 +77,10 @@ public static class CommandLineParser
             {
                 mode = "delete";
             }
+            else if (arg.Equals("--write-hosts", StringComparison.OrdinalIgnoreCase))
+            {
+                mode = "write-hosts";
+            }
             else if (mode == "resize" && File.Exists(arg))
             {
                 resize.Add(arg);
@@ -83,8 +89,13 @@ public static class CommandLineParser
             {
                 delete.Add(arg);
             }
+            else if (mode == "write-hosts" && writeHostsFile is null)
+            {
+                writeHostsFile = arg;
+                mode = null;
+            }
         }
 
-        return new CliRequest(resize, delete, minimized);
+        return new CliRequest(resize, delete, minimized, writeHostsFile);
     }
 }

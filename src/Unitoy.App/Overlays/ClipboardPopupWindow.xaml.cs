@@ -121,7 +121,7 @@ public sealed partial class ClipboardPopupWindow : Window
 
     private async Task PasteAndCloseAsync(ClipboardItem item)
     {
-        var clean = PlainTextNormalizer.Normalize(item.Content, App.Services.Settings.Current.PastePlainText.NormalizeKhmerWhitespace);
+        var clean = PlainTextNormalizer.Normalize(item.Content, App.Services.Settings.Current.ClipboardManager.NormalizeKhmerWhitespace);
         var pkg = new DataPackage();
         pkg.SetText(clean);
         Clipboard.SetContent(pkg);
