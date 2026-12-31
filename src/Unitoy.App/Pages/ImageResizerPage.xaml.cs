@@ -24,9 +24,16 @@ public sealed partial class ImageResizerPage : Page
     public ImageResizerPage()
     {
         InitializeComponent();
-        Loaded += (_, _) => LoadState();
-        App.Services.Localization.LanguageChanged += _ => DispatcherQueue.TryEnqueue(ApplyLabels);
+        Loaded += (_, _) =>
+        {
+            LoadState();
+            App.Services.Localization.LanguageChanged -= OnLanguageChanged;
+            App.Services.Localization.LanguageChanged += OnLanguageChanged;
+        };
+        Unloaded += (_, _) => App.Services.Localization.LanguageChanged -= OnLanguageChanged;
     }
+
+    private void OnLanguageChanged(AppLanguage _) => DispatcherQueue.TryEnqueue(ApplyLabels);
 
     public void AddFiles(IEnumerable<string> paths)
     {
@@ -54,7 +61,9 @@ public sealed partial class ImageResizerPage : Page
         }
         PresetCombo.Items.Add(new ComboBoxItem { Tag = "Custom", Content = App.Services.Localization["ImageResizer.Custom"] });
 
-        int pIdx = DefaultImagePresets.All.ToList().FindIndex(p => p.Name == cfg.SelectedPresetName);
+        int pIdx = string.Equals(cfg.SelectedPresetName, "Custom", StringComparison.OrdinalIgnoreCase)
+            ? PresetCombo.Items.Count - 1
+            : DefaultImagePresets.All.ToList().FindIndex(p => p.Name == cfg.SelectedPresetName);
         PresetCombo.SelectedIndex = pIdx >= 0 ? pIdx : 1;
 
         ModeCombo.SelectedIndex = (int)cfg.ResizeMode;
@@ -342,12 +351,36 @@ public sealed partial class ImageResizerPage : Page
                         _ => Path.GetExtension(filePath)
                     };
 
-                    Guid encoderId = ext.ToLowerInvariant() switch
+                    Guid encoderId;
+                    bool isJpeg = false;
+                    switch (ext.ToLowerInvariant())
                     {
-                        ".jpg" or ".jpeg" => BitmapEncoder.JpegEncoderId,
-                        ".bmp" => BitmapEncoder.BmpEncoderId,
-                        _ => BitmapEncoder.PngEncoderId
-                    };
+                        case ".jpg":
+                        case ".jpeg":
+                            encoderId = BitmapEncoder.JpegEncoderId;
+                            isJpeg = true;
+                            break;
+                        case ".bmp":
+                            encoderId = BitmapEncoder.BmpEncoderId;
+                            break;
+                        case ".webp":
+                            var webpCodec = BitmapEncoder.GetEncoderInformationEnumerator()
+                                .FirstOrDefault(c => c.FileExtensions.Any(fe => fe.Equals(".webp", StringComparison.OrdinalIgnoreCase)));
+                            if (webpCodec is not null)
+                            {
+                                encoderId = webpCodec.CodecId;
+                            }
+                            else
+                            {
+                                // Windows WIC lacks a built-in WebP encoder; write a valid PNG instead of mislabeled bytes
+                                encoderId = BitmapEncoder.PngEncoderId;
+                                ext = ".png";
+                            }
+                            break;
+                        default:
+                            encoderId = BitmapEncoder.PngEncoderId;
+                            break;
+                    }
 
                     string dir = Path.GetDirectoryName(filePath)!;
                     string baseName = Path.GetFileNameWithoutExtension(filePath);
@@ -368,7 +401,21 @@ public sealed partial class ImageResizerPage : Page
                         ExifOrientationMode.RespectExifOrientation,
                         ColorManagementMode.DoNotColorManage);
 
-                    var encoder = await BitmapEncoder.CreateAsync(encoderId, outStream);
+                    BitmapEncoder encoder;
+                    if (isJpeg)
+                    {
+                        var props = new BitmapPropertySet
+                        {
+                            ["ImageQuality"] = new BitmapTypedValue(
+                                Math.Clamp(cfg.JpegQuality, 10, 100) / 100.0f,
+                                Windows.Foundation.PropertyType.Single)
+                        };
+                        encoder = await BitmapEncoder.CreateAsync(encoderId, outStream, props);
+                    }
+                    else
+                    {
+                        encoder = await BitmapEncoder.CreateAsync(encoderId, outStream);
+                    }
                     encoder.SetPixelData(
                         BitmapPixelFormat.Bgra8,
                         BitmapAlphaMode.Premultiplied,

@@ -287,9 +287,9 @@ public sealed class CoreServicesTests
     }
 
     [Fact]
-    public void AppInfo_VersionIs1_4_0()
+    public void AppInfo_VersionIs1_5_0()
     {
-        Assert.Equal("1.4.0", Core.AppInfo.Version);
+        Assert.Equal("1.5.0", Core.AppInfo.Version);
     }
 
     [Fact]
@@ -391,6 +391,24 @@ public sealed class CoreServicesTests
             Assert.Contains("unitoy.local", File.ReadAllText(target));
             Assert.False(File.Exists(staged));
             Assert.Single(Directory.GetFiles(backups, "hosts-*.bak"));
+
+            // Safety check: reject arbitrary files outside temp or with unexpected names
+            var badName = Path.Combine(Path.GetTempPath(), $"other-{Guid.NewGuid():N}.tmp");
+            var fakeTempDir = Path.Combine(tmpDir, "Windows", "Temp");
+            Directory.CreateDirectory(fakeTempDir);
+            var fakeStaged = Path.Combine(fakeTempDir, "unitoy-hosts-spoof.tmp");
+            try
+            {
+                File.WriteAllText(badName, "127.0.0.1 evil.local\r\n");
+                File.WriteAllText(fakeStaged, "127.0.0.1 evil.local\r\n");
+                Assert.False(HostsFileService.WriteFromStagedFile(badName, target, createBackup: false));
+                Assert.False(HostsFileService.WriteFromStagedFile(fakeStaged, target, createBackup: false));
+                Assert.DoesNotContain("evil.local", File.ReadAllText(target));
+            }
+            finally
+            {
+                if (File.Exists(badName)) File.Delete(badName);
+            }
         }
         finally
         {

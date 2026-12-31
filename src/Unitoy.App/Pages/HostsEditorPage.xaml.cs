@@ -21,13 +21,20 @@ public sealed partial class HostsEditorPage : Page
     public HostsEditorPage()
     {
         InitializeComponent();
-        Loaded += (_, _) => InitializePage();
-        App.Services.Localization.LanguageChanged += _ => DispatcherQueue.TryEnqueue(() =>
+        Loaded += (_, _) =>
         {
-            ApplyLabels();
-            RenderEntries();
-        });
+            InitializePage();
+            App.Services.Localization.LanguageChanged -= OnLanguageChanged;
+            App.Services.Localization.LanguageChanged += OnLanguageChanged;
+        };
+        Unloaded += (_, _) => App.Services.Localization.LanguageChanged -= OnLanguageChanged;
     }
+
+    private void OnLanguageChanged(AppLanguage _) => DispatcherQueue.TryEnqueue(() =>
+    {
+        ApplyLabels();
+        RenderEntries();
+    });
 
     private void InitializePage()
     {
@@ -182,15 +189,19 @@ public sealed partial class HostsEditorPage : Page
             });
             if (hasDuplicate)
             {
+                var dupText = new TextBlock
+                {
+                    Text = loc["Hosts.DuplicateBadge"],
+                    FontSize = 10
+                };
+                if (Application.Current.Resources.TryGetValue("SystemFillColorCautionBrush", out var cautionObj) && cautionObj is Brush cautionBrush)
+                {
+                    dupText.Foreground = cautionBrush;
+                }
                 hostRow.Children.Add(new Border
                 {
                     Style = (Style)Application.Current.Resources["UnitoyKeyBadgeStyle"],
-                    Child = new TextBlock
-                    {
-                        Text = loc["Hosts.DuplicateBadge"],
-                        FontSize = 10,
-                        Foreground = (Brush)Application.Current.Resources["SystemFillColorCautionBrush"]
-                    }
+                    Child = dupText
                 });
             }
             infoStack.Children.Add(hostRow);
@@ -299,73 +310,90 @@ public sealed partial class HostsEditorPage : Page
 
     private async void SaveBtn_Click(object sender, RoutedEventArgs e)
     {
+        if (!SaveBtn.IsEnabled) return;
+        SaveBtn.IsEnabled = false;
+
         var loc = App.Services.Localization;
         var content = HostsFileService.Serialize(_lines);
         bool backup = App.Services.Settings.Current.HostsEditor.AutoBackupOnSave;
 
         try
         {
-            HostsFileService.SaveDirect(content, createBackup: backup);
-            _dirty = false;
-            UpdateSaveButtonLabel();
-            ShowStatus(InfoBarSeverity.Success, loc["Hosts.Saved"]);
-            return;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            // Expected when Unitoy is running as standard user; elevate a one-shot helper
-        }
-        catch (Exception ex)
-        {
-            ShowStatus(InfoBarSeverity.Error, ex.Message);
-            return;
-        }
-
-        string stagedPath = Path.Combine(Path.GetTempPath(), $"unitoy-hosts-{Guid.NewGuid():N}.tmp");
-        try
-        {
-            File.WriteAllText(stagedPath, content, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-
-            string exePath = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "Unitoy.App.exe");
-            var psi = new ProcessStartInfo
+            try
             {
-                FileName = exePath,
-                Arguments = $"--write-hosts \"{stagedPath}\"",
-                UseShellExecute = true,
-                Verb = "runas",
-                WindowStyle = ProcessWindowStyle.Hidden
-            };
-
-            using var proc = Process.Start(psi);
-            if (proc is null)
-            {
-                ShowStatus(InfoBarSeverity.Error, loc["Hosts.SaveFailed"]);
-                return;
-            }
-
-            await proc.WaitForExitAsync();
-            if (proc.ExitCode == 0)
-            {
+                HostsFileService.SaveDirect(content, createBackup: backup);
                 _dirty = false;
                 UpdateSaveButtonLabel();
                 ShowStatus(InfoBarSeverity.Success, loc["Hosts.Saved"]);
+                return;
             }
-            else
+            catch (UnauthorizedAccessException)
             {
-                ShowStatus(InfoBarSeverity.Error, loc["Hosts.SaveFailed"]);
+                // Expected when Unitoy is running as standard user; elevate a one-shot helper
             }
-        }
-        catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) // ERROR_CANCELLED (UAC dismissed)
-        {
-            ShowStatus(InfoBarSeverity.Informational, loc["Hosts.ElevationCancelled"]);
-        }
-        catch (Exception ex)
-        {
-            ShowStatus(InfoBarSeverity.Error, ex.Message);
+            catch (Exception ex)
+            {
+                ShowStatus(InfoBarSeverity.Error, ex.Message);
+                return;
+            }
+
+            // Create a backup under the current user's AppData before UAC elevation
+            // so the "Backups" folder always contains it even if UAC elevates as a different admin account.
+            if (backup)
+            {
+                try { HostsFileService.CreateBackup(); } catch { }
+            }
+
+            string stagedPath = Path.Combine(Path.GetTempPath(), $"unitoy-hosts-{Guid.NewGuid():N}.tmp");
+            try
+            {
+                File.WriteAllText(stagedPath, content, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+
+                string exePath = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "Unitoy.App.exe");
+                var psi = new ProcessStartInfo
+                {
+                    FileName = exePath,
+                    Arguments = $"--write-hosts \"{stagedPath}\"",
+                    UseShellExecute = true,
+                    Verb = "runas",
+                    WindowStyle = ProcessWindowStyle.Hidden
+                };
+
+                using var proc = Process.Start(psi);
+                if (proc is null)
+                {
+                    ShowStatus(InfoBarSeverity.Error, loc["Hosts.SaveFailed"]);
+                    return;
+                }
+
+                await proc.WaitForExitAsync();
+                if (proc.ExitCode == 0)
+                {
+                    _dirty = false;
+                    UpdateSaveButtonLabel();
+                    ShowStatus(InfoBarSeverity.Success, loc["Hosts.Saved"]);
+                }
+                else
+                {
+                    ShowStatus(InfoBarSeverity.Error, loc["Hosts.SaveFailed"]);
+                }
+            }
+            catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) // ERROR_CANCELLED (UAC dismissed)
+            {
+                ShowStatus(InfoBarSeverity.Informational, loc["Hosts.ElevationCancelled"]);
+            }
+            catch (Exception ex)
+            {
+                ShowStatus(InfoBarSeverity.Error, ex.Message);
+            }
+            finally
+            {
+                try { if (File.Exists(stagedPath)) File.Delete(stagedPath); } catch { }
+            }
         }
         finally
         {
-            try { if (File.Exists(stagedPath)) File.Delete(stagedPath); } catch { }
+            SaveBtn.IsEnabled = true;
         }
     }
 

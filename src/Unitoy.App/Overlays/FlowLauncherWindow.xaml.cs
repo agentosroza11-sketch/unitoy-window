@@ -12,6 +12,7 @@ using Windows.Graphics;
 using Windows.System;
 using Windows.UI;
 using Windows.UI.Core;
+using WinRT.Interop;
 
 namespace Unitoy.App.Overlays;
 
@@ -60,17 +61,37 @@ public sealed partial class FlowLauncherWindow : Window
         CenterOnScreen();
         AppWindow.Show();
         Activate();
+        Unitoy.Core.Native.Win32Interop.SetForegroundWindow(WindowNative.GetWindowHandle(this));
         QueryBox.Focus(FocusState.Programmatic);
     }
 
     private void CenterOnScreen()
     {
-        var display = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary);
-        if (display is null) return;
-        var area = display.WorkArea;
-        int x = area.X + (area.Width - WinWidth) / 2;
-        int y = area.Y + (area.Height - WinHeight) / 3;
-        AppWindow.Move(new PointInt32(x, y));
+        DisplayArea? display = Unitoy.Core.Native.Win32Interop.GetCursorPos(out var pt)
+            ? DisplayArea.GetFromPoint(new PointInt32(pt.X, pt.Y), DisplayAreaFallback.Primary)
+            : DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary);
+
+        nint hwnd = WindowNative.GetWindowHandle(this);
+        uint dpi = Unitoy.Core.Native.Win32Interop.GetDpiForWindow(hwnd);
+        double scale = dpi >= 96 ? dpi / 96.0 : 1.0;
+
+        int physW = (int)Math.Round(WinWidth * scale);
+        int physH = (int)Math.Round(WinHeight * scale);
+
+        if (display is not null)
+        {
+            var area = display.WorkArea;
+            physW = Math.Min(physW, (int)(area.Width * 0.92));
+            physH = Math.Min(physH, (int)(area.Height * 0.90));
+
+            int x = area.X + (area.Width - physW) / 2;
+            int y = area.Y + (area.Height - physH) / 3;
+            AppWindow.MoveAndResize(new RectInt32(x, y, physW, physH));
+        }
+        else
+        {
+            AppWindow.Resize(new SizeInt32(physW, physH));
+        }
     }
 
     private void RefreshResults()

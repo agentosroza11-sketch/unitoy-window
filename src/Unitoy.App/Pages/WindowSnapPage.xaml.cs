@@ -12,9 +12,16 @@ public sealed partial class WindowSnapPage : Page
     public WindowSnapPage()
     {
         InitializeComponent();
-        Loaded += (_, _) => LoadFromSettings();
-        App.Services.Localization.LanguageChanged += _ => DispatcherQueue.TryEnqueue(ApplyLabels);
+        Loaded += (_, _) =>
+        {
+            LoadFromSettings();
+            App.Services.Localization.LanguageChanged -= OnLanguageChanged;
+            App.Services.Localization.LanguageChanged += OnLanguageChanged;
+        };
+        Unloaded += (_, _) => App.Services.Localization.LanguageChanged -= OnLanguageChanged;
     }
+
+    private void OnLanguageChanged(Unitoy.Core.Models.AppLanguage _) => DispatcherQueue.TryEnqueue(ApplyLabels);
 
     private void LoadFromSettings()
     {

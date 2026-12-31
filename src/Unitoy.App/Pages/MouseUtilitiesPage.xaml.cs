@@ -12,10 +12,23 @@ public sealed partial class MouseUtilitiesPage : Page
     public MouseUtilitiesPage()
     {
         InitializeComponent();
-        Loaded += (_, _) => LoadFromSettings();
-        App.Services.Localization.LanguageChanged += _ => DispatcherQueue.TryEnqueue(ApplyLabels);
-        App.Services.MouseUtilitiesStateChanged += () => DispatcherQueue.TryEnqueue(UpdateLiveButtons);
+        Loaded += (_, _) =>
+        {
+            LoadFromSettings();
+            App.Services.Localization.LanguageChanged -= OnLanguageChanged;
+            App.Services.Localization.LanguageChanged += OnLanguageChanged;
+            App.Services.MouseUtilitiesStateChanged -= OnMouseUtilitiesStateChanged;
+            App.Services.MouseUtilitiesStateChanged += OnMouseUtilitiesStateChanged;
+        };
+        Unloaded += (_, _) =>
+        {
+            App.Services.Localization.LanguageChanged -= OnLanguageChanged;
+            App.Services.MouseUtilitiesStateChanged -= OnMouseUtilitiesStateChanged;
+        };
     }
+
+    private void OnLanguageChanged(Unitoy.Core.Models.AppLanguage _) => DispatcherQueue.TryEnqueue(ApplyLabels);
+    private void OnMouseUtilitiesStateChanged() => DispatcherQueue.TryEnqueue(UpdateLiveButtons);
 
     private void LoadFromSettings()
     {

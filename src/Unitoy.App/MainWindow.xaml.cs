@@ -37,9 +37,17 @@ public sealed partial class MainWindow : Window
 
     public MouseUtilitiesService MouseUtilities => _mouseUtilities;
 
-    public void SuspendGlobalHotkeys() => _messageHost.UnregisterAllHotkeys();
+    public void SuspendGlobalHotkeys()
+    {
+        _messageHost.UnregisterAllHotkeys();
+        _mouseUtilities.SetSuspended(true);
+    }
 
-    public void ResumeGlobalHotkeys() => _messageHost.RegisterAllHotkeys(App.Services.Settings.Current);
+    public void ResumeGlobalHotkeys()
+    {
+        _mouseUtilities.SetSuspended(false);
+        _messageHost.RegisterAllHotkeys(App.Services.Settings.Current);
+    }
 
     public MainWindow()
     {
@@ -455,9 +463,16 @@ public sealed partial class MainWindow : Window
 
                 if (cfg.CopyImmediately)
                 {
-                    var pkg = new DataPackage();
-                    pkg.SetText(color.Hex);
-                    Clipboard.SetContent(pkg);
+                    try
+                    {
+                        var pkg = new DataPackage();
+                        pkg.SetText(color.Hex);
+                        Clipboard.SetContent(pkg);
+                    }
+                    catch
+                    {
+                        // Ignore transient clipboard lock
+                    }
                 }
 
                 RestoreFromTray();

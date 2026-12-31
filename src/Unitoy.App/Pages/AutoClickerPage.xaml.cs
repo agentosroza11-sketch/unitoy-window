@@ -11,21 +11,46 @@ public sealed partial class AutoClickerPage : Page
     public AutoClickerPage()
     {
         InitializeComponent();
-        Loaded += (_, _) => LoadState();
-        App.Services.Localization.LanguageChanged += _ => DispatcherQueue.TryEnqueue(ApplyLabels);
-        App.Services.AutoClicker.RecordingStateChanged += _ => DispatcherQueue.TryEnqueue(() =>
+        Loaded += (_, _) =>
         {
-            if (!App.Services.AutoClicker.IsRecording) App.Services.Settings.Save();
-            RenderMacroSteps();
-            UpdateMacroUi();
-        });
-        App.Services.AutoClicker.MacroPlaybackStateChanged += _ => DispatcherQueue.TryEnqueue(UpdateMacroUi);
-        App.Services.AutoClicker.MacroStepRecorded += _ => DispatcherQueue.TryEnqueue(RenderMacroSteps);
-        App.Services.AutoClicker.ClickCountChanged += count => DispatcherQueue.TryEnqueue(() =>
+            LoadState();
+            App.Services.Localization.LanguageChanged -= OnLanguageChanged;
+            App.Services.Localization.LanguageChanged += OnLanguageChanged;
+            App.Services.AutoClicker.RecordingStateChanged -= OnRecordingStateChanged;
+            App.Services.AutoClicker.RecordingStateChanged += OnRecordingStateChanged;
+            App.Services.AutoClicker.MacroPlaybackStateChanged -= OnMacroPlaybackStateChanged;
+            App.Services.AutoClicker.MacroPlaybackStateChanged += OnMacroPlaybackStateChanged;
+            App.Services.AutoClicker.MacroStepRecorded -= OnMacroStepRecorded;
+            App.Services.AutoClicker.MacroStepRecorded += OnMacroStepRecorded;
+            App.Services.AutoClicker.ClickCountChanged -= OnClickCountChanged;
+            App.Services.AutoClicker.ClickCountChanged += OnClickCountChanged;
+        };
+        Unloaded += (_, _) =>
         {
-            ClickCountText.Text = $"{App.Services.Localization["AutoClicker.ClicksCount"]}: {count}";
-        });
+            App.Services.Localization.LanguageChanged -= OnLanguageChanged;
+            App.Services.AutoClicker.RecordingStateChanged -= OnRecordingStateChanged;
+            App.Services.AutoClicker.MacroPlaybackStateChanged -= OnMacroPlaybackStateChanged;
+            App.Services.AutoClicker.MacroStepRecorded -= OnMacroStepRecorded;
+            App.Services.AutoClicker.ClickCountChanged -= OnClickCountChanged;
+        };
     }
+
+    private void OnLanguageChanged(AppLanguage _) => DispatcherQueue.TryEnqueue(ApplyLabels);
+
+    private void OnRecordingStateChanged(bool _) => DispatcherQueue.TryEnqueue(() =>
+    {
+        if (!App.Services.AutoClicker.IsRecording) App.Services.Settings.Save();
+        RenderMacroSteps();
+        UpdateMacroUi();
+    });
+
+    private void OnMacroPlaybackStateChanged(bool _) => DispatcherQueue.TryEnqueue(UpdateMacroUi);
+    private void OnMacroStepRecorded(AutoClickerMacroStep _) => DispatcherQueue.TryEnqueue(RenderMacroSteps);
+
+    private void OnClickCountChanged(long count) => DispatcherQueue.TryEnqueue(() =>
+    {
+        ClickCountText.Text = $"{App.Services.Localization["AutoClicker.ClicksCount"]}: {count}";
+    });
 
     private void LoadState()
     {

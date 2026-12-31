@@ -348,33 +348,39 @@ public sealed class MouseOverlayWindow : IDisposable
             int gap = Math.Clamp(frame.CrosshairsCenterRadius, 0, 80);
 
             // Horizontal bar
-            int hyStart = Math.Clamp(cy - halfT, 0, h - 1);
-            int hyEnd = Math.Clamp(hyStart + thick - 1, 0, h - 1);
+            int hyStart = Math.Max(0, cy - halfT);
+            int hyEnd = Math.Min(h - 1, cy - halfT + thick - 1);
             int leftEnd = Math.Clamp(cx - gap, 0, w);
             int rightStart = Math.Clamp(cx + gap, 0, w);
 
-            for (int y = hyStart; y <= hyEnd; y++)
+            if (hyStart <= hyEnd)
             {
-                uint* row = pixels + (y * w);
-                for (int x = 0; x < leftEnd; x++) row[x] = BlendOver(row[x], linePx);
-                for (int x = rightStart; x < w; x++) row[x] = BlendOver(row[x], linePx);
+                for (int y = hyStart; y <= hyEnd; y++)
+                {
+                    uint* row = pixels + (y * w);
+                    for (int x = 0; x < leftEnd; x++) row[x] = BlendOver(row[x], linePx);
+                    for (int x = rightStart; x < w; x++) row[x] = BlendOver(row[x], linePx);
+                }
             }
 
-            // Vertical bar
-            int vxStart = Math.Clamp(cx - halfT, 0, w - 1);
-            int vxEnd = Math.Clamp(vxStart + thick - 1, 0, w - 1);
-            int topEnd = Math.Clamp(cy - gap, 0, h);
-            int botStart = Math.Clamp(cy + gap, 0, h);
+            // Vertical bar (skip rows already drawn by the horizontal bar when gap == 0 to avoid double-blending)
+            int vxStart = Math.Max(0, cx - halfT);
+            int vxEnd = Math.Min(w - 1, cx - halfT + thick - 1);
+            int topEnd = Math.Clamp(gap == 0 ? Math.Min(cy, hyStart) : cy - gap, 0, h);
+            int botStart = Math.Clamp(gap == 0 ? Math.Max(cy, hyEnd + 1) : cy + gap, 0, h);
 
-            for (int y = 0; y < topEnd; y++)
+            if (vxStart <= vxEnd)
             {
-                uint* row = pixels + (y * w);
-                for (int x = vxStart; x <= vxEnd; x++) row[x] = BlendOver(row[x], linePx);
-            }
-            for (int y = botStart; y < h; y++)
-            {
-                uint* row = pixels + (y * w);
-                for (int x = vxStart; x <= vxEnd; x++) row[x] = BlendOver(row[x], linePx);
+                for (int y = 0; y < topEnd; y++)
+                {
+                    uint* row = pixels + (y * w);
+                    for (int x = vxStart; x <= vxEnd; x++) row[x] = BlendOver(row[x], linePx);
+                }
+                for (int y = botStart; y < h; y++)
+                {
+                    uint* row = pixels + (y * w);
+                    for (int x = vxStart; x <= vxEnd; x++) row[x] = BlendOver(row[x], linePx);
+                }
             }
         }
 

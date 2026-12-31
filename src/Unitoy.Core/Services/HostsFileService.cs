@@ -238,10 +238,26 @@ public static partial class HostsFileService
         if (string.IsNullOrWhiteSpace(stagedPath) || !File.Exists(stagedPath))
             return false;
 
-        // Safety check: only accept staged files from the system/user temp directory
+        // Safety check: only accept our unitoy-hosts-*.tmp file from a Temp directory
+        // (handles cross-user UAC elevation where the admin account has a different %TEMP% path)
         string fullStaged = Path.GetFullPath(stagedPath);
-        string fullTemp = Path.GetFullPath(Path.GetTempPath());
-        if (!fullStaged.StartsWith(fullTemp, StringComparison.OrdinalIgnoreCase))
+        string fileName = Path.GetFileName(fullStaged);
+        if (!fileName.StartsWith("unitoy-hosts-", StringComparison.OrdinalIgnoreCase) ||
+            !fileName.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        string fullTemp = Path.GetFullPath(Path.GetTempPath()).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        string? stagedDir = Path.GetDirectoryName(fullStaged)?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        if (string.IsNullOrEmpty(stagedDir))
+            return false;
+
+        string winTemp = Path.GetFullPath(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Temp"))
+            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+
+        bool inCurrentTemp = string.Equals(stagedDir, fullTemp, StringComparison.OrdinalIgnoreCase);
+        bool inWinTemp = string.Equals(stagedDir, winTemp, StringComparison.OrdinalIgnoreCase);
+        bool inUserTemp = IsUserLocalTempDirectory(stagedDir);
+        if (!inCurrentTemp && !inWinTemp && !inUserTemp)
             return false;
 
         var content = File.ReadAllText(fullStaged, Encoding.UTF8);
@@ -249,5 +265,21 @@ public static partial class HostsFileService
 
         try { File.Delete(fullStaged); } catch { }
         return true;
+    }
+
+    private static bool IsUserLocalTempDirectory(string dir)
+    {
+        // Matches e.g. C:\Users\<user>\AppData\Local\Temp (cross-user UAC elevation)
+        const string suffix = @"\AppData\Local\Temp";
+        if (!dir.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        string profilePrefix = dir[..^suffix.Length];
+        string? usersRoot = Path.GetDirectoryName(profilePrefix);
+        string? driveRoot = Path.GetPathRoot(dir)?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        if (string.IsNullOrEmpty(usersRoot) || string.IsNullOrEmpty(driveRoot))
+            return false;
+
+        return string.Equals(usersRoot, driveRoot + @"\Users", StringComparison.OrdinalIgnoreCase);
     }
 }

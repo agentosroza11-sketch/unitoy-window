@@ -25,9 +25,13 @@ public sealed partial class ColorPickerPage : Page
                 _current = ColorConverterService.FromRgb(r, g, b);
             }
             Render();
+            App.Services.Localization.LanguageChanged -= OnLanguageChanged;
+            App.Services.Localization.LanguageChanged += OnLanguageChanged;
         };
-        App.Services.Localization.LanguageChanged += _ => DispatcherQueue.TryEnqueue(Render);
+        Unloaded += (_, _) => App.Services.Localization.LanguageChanged -= OnLanguageChanged;
     }
+
+    private void OnLanguageChanged(AppLanguage _) => DispatcherQueue.TryEnqueue(Render);
 
     public void ShowPickedColor(ColorFormatInfo info)
     {
@@ -126,11 +130,18 @@ public sealed partial class ColorPickerPage : Page
 
     private void CopyText(string text)
     {
-        var pkg = new DataPackage();
-        pkg.SetText(text);
-        Clipboard.SetContent(pkg);
-        CopyInfoBar.Title = $"{App.Services.Localization["ColorPicker.Copied"]} ({text})";
-        CopyInfoBar.IsOpen = true;
+        try
+        {
+            var pkg = new DataPackage();
+            pkg.SetText(text);
+            Clipboard.SetContent(pkg);
+            CopyInfoBar.Title = $"{App.Services.Localization["ColorPicker.Copied"]} ({text})";
+            CopyInfoBar.IsOpen = true;
+        }
+        catch
+        {
+            // Ignore transient clipboard lock
+        }
     }
 
     private void PickNowBtn_Click(object sender, RoutedEventArgs e)

@@ -6,36 +6,106 @@
     Title="Unitoy Quick Window Snap">
 
     <Window.SystemBackdrop>
-        <MicaBackdrop />
+        <DesktopAcrylicBackdrop />
     </Window.SystemBackdrop>
 
-    <Grid x:Name="OverlayRoot" Padding="14" RowSpacing="10" KeyDown="OverlayRoot_KeyDown">
+    <Grid
+        x:Name="OverlayRoot"
+        Padding="20,16,20,14"
+        RowSpacing="14"
+        PreviewKeyDown="OverlayRoot_KeyDown">
+        <Grid.Resources>
+            <Style x:Key="SnapMonitorFrameStyle" TargetType="Border">
+                <Setter Property="CornerRadius" Value="5" />
+                <Setter Property="Background" Value="{ThemeResource LayerFillColorDefaultBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+            </Style>
+            <Style x:Key="SnapInactiveSlotStyle" TargetType="Border">
+                <Setter Property="CornerRadius" Value="3" />
+                <Setter Property="Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="0.75" />
+            </Style>
+            <Style x:Key="SnapActiveZoneStyle" TargetType="Border">
+                <Setter Property="CornerRadius" Value="3.5" />
+                <Setter Property="Background" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+            </Style>
+            <Style x:Key="SnapKeyPillStyle" TargetType="Border">
+                <Setter Property="CornerRadius" Value="4" />
+                <Setter Property="Padding" Value="5,1,5,1" />
+                <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+            </Style>
+        </Grid.Resources>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="1" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <Grid Grid.Row="0" ColumnSpacing="8">
+        <!-- Header -->
+        <Grid Grid.Row="0" ColumnSpacing="10">
             <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                <FontIcon Glyph="&#xE737;" FontSize="15" />
-                <TextBlock x:Name="TitleText" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+
+            <Border
+                Width="34"
+                Height="34"
+                CornerRadius="8"
+                Background="{ThemeResource AccentFillColorDefaultBrush}"
+                VerticalAlignment="Center">
+                <FontIcon
+                    Glyph="&#xE737;"
+                    FontSize="16"
+                    Foreground="White"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center" />
+            </Border>
+
+            <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                <TextBlock x:Name="TitleText" FontSize="15" FontWeight="SemiBold" />
+                <TextBlock
+                    x:Name="TargetWindowText"
+                    Style="{StaticResource UnitoyCaptionTextStyle}"
+                    TextTrimming="CharacterEllipsis"
+                    MaxLines="1" />
             </StackPanel>
+
             <Button
                 x:Name="CloseBtn"
-                Grid.Column="1"
+                Grid.Column="2"
                 Style="{StaticResource UnitoyModalCloseButtonStyle}"
+                VerticalAlignment="Center"
                 Click="CloseBtn_Click">
                 <FontIcon Glyph="&#xE711;" FontSize="10" />
             </Button>
         </Grid>
 
-        <Grid x:Name="TilesGrid" Grid.Row="1" RowSpacing="8" ColumnSpacing="8" />
+        <!-- Subtle Divider -->
+        <Border Grid.Row="1" Background="{ThemeResource CardStrokeColorDefaultBrush}" Opacity="0.6" />
 
-        <TextBlock x:Name="HintText" Grid.Row="2" Style="{StaticResource UnitoyCaptionTextStyle}" HorizontalAlignment="Center" />
+        <!-- Layout Grid (3 Rows x 5 Columns) -->
+        <Grid x:Name="TilesGrid" Grid.Row="2" RowSpacing="10" ColumnSpacing="10" />
+
+        <!-- Footer Hint -->
+        <Border
+            Grid.Row="3"
+            CornerRadius="8"
+            Padding="12,6"
+            Background="{ThemeResource LayerFillColorDefaultBrush}"
+            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+            BorderThickness="1">
+            <TextBlock
+                x:Name="HintText"
+                Style="{StaticResource UnitoyCaptionTextStyle}"
+                HorizontalAlignment="Center"
+                TextAlignment="Center" />
+        </Border>
     </Grid>
 </Window>

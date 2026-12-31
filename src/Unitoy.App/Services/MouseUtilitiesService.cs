@@ -19,6 +19,7 @@ public sealed class MouseUtilitiesService : IDisposable
     private const int WM_KEYDOWN = 0x0100;
     private const int WM_KEYUP = 0x0101;
     private const int WM_SYSKEYDOWN = 0x0104;
+    private const int WM_SYSKEYUP = 0x0105;
     private const int WM_LBUTTONDOWN = 0x0201;
     private const int WM_LBUTTONUP = 0x0202;
     private const int WM_RBUTTONDOWN = 0x0204;
@@ -57,6 +58,7 @@ public sealed class MouseUtilitiesService : IDisposable
 
     private nint _kbHook;
     private nint _mouseHook;
+    private bool _suspended;
     private bool _disposed;
 
     // Double-Ctrl detection state
@@ -74,6 +76,10 @@ public sealed class MouseUtilitiesService : IDisposable
     // Live mouse button states for Highlighter
     private bool _leftPressed;
     private bool _rightPressed;
+
+    // Static frame cache so idle Crosshairs / Spotlight does not re-upload full virtual screen at 60 FPS
+    private bool _hasLastStaticFrame;
+    private (int X, int Y, bool Spot, int SpotR, int SpotDim, uint SpotBorder, bool Cross, uint CrossRgb, int CrossOp, int CrossThick, int CrossGap) _lastStaticKey;
 
     public bool IsSpotlightActive => _spotlightActive;
     public bool IsHighlighterActive => _highlighterActive;
@@ -129,8 +135,20 @@ public sealed class MouseUtilitiesService : IDisposable
         }
 
         UpdateHooks();
+        _hasLastStaticFrame = false;
         UpdateTimerState();
         StateChanged?.Invoke();
+    }
+
+    public void SetSuspended(bool suspended)
+    {
+        _suspended = suspended;
+        if (suspended)
+        {
+            _leftCtrlDown = false;
+            _otherKeyDuringCtrl = false;
+            _lastCtrlTapTick = 0;
+        }
     }
 
     public void TriggerFindMyMouse()
@@ -148,6 +166,7 @@ public sealed class MouseUtilitiesService : IDisposable
         _spotlightFadingOut = false;
         _spotlightChangeTick = Environment.TickCount64;
         UpdateHooks();
+        _hasLastStaticFrame = false;
         UpdateTimerState();
         StateChanged?.Invoke();
     }
@@ -173,6 +192,7 @@ public sealed class MouseUtilitiesService : IDisposable
             _rightPressed = false;
         }
         UpdateHooks();
+        _hasLastStaticFrame = false;
         UpdateTimerState();
         StateChanged?.Invoke();
     }
@@ -184,6 +204,7 @@ public sealed class MouseUtilitiesService : IDisposable
 
         _crosshairsActive = !_crosshairsActive;
         UpdateHooks();
+        _hasLastStaticFrame = false;
         UpdateTimerState();
         StateChanged?.Invoke();
     }
@@ -236,6 +257,7 @@ public sealed class MouseUtilitiesService : IDisposable
         {
             if (!_renderTimer.IsRunning)
             {
+                _hasLastStaticFrame = false;
                 _renderTimer.Start();
             }
         }
@@ -245,13 +267,14 @@ public sealed class MouseUtilitiesService : IDisposable
             {
                 _renderTimer.Stop();
             }
+            _hasLastStaticFrame = false;
             _overlay.Hide();
         }
     }
 
     private nint KeyboardHookCallback(int nCode, nint wParam, nint lParam)
     {
-        if (nCode >= 0)
+        if (nCode >= 0 && !_suspended)
         {
             int vk = Marshal.ReadInt32(lParam);
             if (wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN)
@@ -273,7 +296,7 @@ public sealed class MouseUtilitiesService : IDisposable
                     }
                 }
             }
-            else if (wParam == WM_KEYUP && vk == VK_LCONTROL)
+            else if ((wParam == WM_KEYUP || wParam == WM_SYSKEYUP) && vk == VK_LCONTROL)
             {
                 if (_leftCtrlDown && !_otherKeyDuringCtrl)
                 {
@@ -417,30 +440,50 @@ public sealed class MouseUtilitiesService : IDisposable
             }
         }
 
-        bool anyVisible = (_spotlightActive && spotlightProgress > 0.01f) || _crosshairsActive || ripples.Count > 0;
+        bool spotVisible = _spotlightActive && spotlightProgress > 0.01f;
+        bool anyVisible = spotVisible || _crosshairsActive || ripples.Count > 0;
         if (!anyVisible)
         {
             _renderTimer.Stop();
+            _hasLastStaticFrame = false;
             _overlay.Hide();
+            return;
+        }
+
+        int spotRadius = Math.Clamp(cfg.SpotlightRadius, 40, 300);
+        int spotDim = Math.Clamp(cfg.SpotlightDimOpacity, 15, 90);
+        uint spotBorder = ParseRgb(cfg.SpotlightBorderHex, 0xFFFFFFu);
+        uint crossRgb = ParseRgb(cfg.CrosshairsColorHex, 0xFF4D4Fu);
+        int crossOpacity = Math.Clamp(cfg.CrosshairsOpacity, 15, 100);
+        int crossThick = Math.Clamp(cfg.CrosshairsThickness, 1, 10);
+        int crossGap = Math.Clamp(cfg.CrosshairsCenterRadius, 0, 60);
+
+        // Skip expensive full-desktop redraw when nothing animated or moved
+        bool isStatic = (!spotVisible || (!_spotlightFadingOut && spotlightProgress >= 0.999f)) && ripples.Count == 0;
+        var staticKey = (cx, cy, spotVisible, spotRadius, spotDim, spotBorder, _crosshairsActive, crossRgb, crossOpacity, crossThick, crossGap);
+        if (isStatic && _hasLastStaticFrame && _lastStaticKey == staticKey)
+        {
             return;
         }
 
         var frame = new MouseOverlayWindow.RenderFrame(
             CursorScreenX: cx,
             CursorScreenY: cy,
-            SpotlightVisible: _spotlightActive && spotlightProgress > 0.01f,
+            SpotlightVisible: spotVisible,
             SpotlightProgress: spotlightProgress,
-            SpotlightRadius: Math.Clamp(cfg.SpotlightRadius, 40, 300),
-            SpotlightDimOpacityPercent: Math.Clamp(cfg.SpotlightDimOpacity, 15, 90),
-            SpotlightBorderRgb: ParseRgb(cfg.SpotlightBorderHex, 0xFFFFFFu),
+            SpotlightRadius: spotRadius,
+            SpotlightDimOpacityPercent: spotDim,
+            SpotlightBorderRgb: spotBorder,
             CrosshairsVisible: _crosshairsActive,
-            CrosshairsRgb: ParseRgb(cfg.CrosshairsColorHex, 0xFF4D4Fu),
-            CrosshairsOpacityPercent: Math.Clamp(cfg.CrosshairsOpacity, 15, 100),
-            CrosshairsThickness: Math.Clamp(cfg.CrosshairsThickness, 1, 10),
-            CrosshairsCenterRadius: Math.Clamp(cfg.CrosshairsCenterRadius, 0, 60),
+            CrosshairsRgb: crossRgb,
+            CrosshairsOpacityPercent: crossOpacity,
+            CrosshairsThickness: crossThick,
+            CrosshairsCenterRadius: crossGap,
             Ripples: ripples);
 
         _overlay.Render(in frame);
+        _hasLastStaticFrame = isStatic;
+        if (isStatic) _lastStaticKey = staticKey;
     }
 
     private static void GetCursorScreenPos(out int x, out int y)

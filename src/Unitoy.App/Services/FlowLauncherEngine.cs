@@ -32,9 +32,16 @@ public sealed class FlowLauncherEngine
                 "\uE8EF",
                 () =>
                 {
-                    var pkg = new DataPackage();
-                    pkg.SetText(calcRes);
-                    Clipboard.SetContent(pkg);
+                    try
+                    {
+                        var pkg = new DataPackage();
+                        pkg.SetText(calcRes);
+                        Clipboard.SetContent(pkg);
+                    }
+                    catch
+                    {
+                        // Ignore transient clipboard lock
+                    }
                 },
                 Score: 100));
         }

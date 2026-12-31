@@ -11,10 +11,23 @@ public sealed partial class ClipboardManagerPage : Page
     public ClipboardManagerPage()
     {
         InitializeComponent();
-        Loaded += (_, _) => Refresh();
-        App.Services.ClipboardStore.HistoryChanged += () => DispatcherQueue.TryEnqueue(Refresh);
-        App.Services.Localization.LanguageChanged += _ => DispatcherQueue.TryEnqueue(Refresh);
+        Loaded += (_, _) =>
+        {
+            Refresh();
+            App.Services.ClipboardStore.HistoryChanged -= OnHistoryChanged;
+            App.Services.ClipboardStore.HistoryChanged += OnHistoryChanged;
+            App.Services.Localization.LanguageChanged -= OnLanguageChanged;
+            App.Services.Localization.LanguageChanged += OnLanguageChanged;
+        };
+        Unloaded += (_, _) =>
+        {
+            App.Services.ClipboardStore.HistoryChanged -= OnHistoryChanged;
+            App.Services.Localization.LanguageChanged -= OnLanguageChanged;
+        };
     }
+
+    private void OnHistoryChanged() => DispatcherQueue.TryEnqueue(Refresh);
+    private void OnLanguageChanged(Unitoy.Core.Models.AppLanguage _) => DispatcherQueue.TryEnqueue(Refresh);
 
     private void Refresh()
     {
@@ -72,9 +85,16 @@ public sealed partial class ClipboardManagerPage : Page
             var copyBtn = new Button { Content = loc["Clipboard.CopyPlain"], CornerRadius = new CornerRadius(6) };
             copyBtn.Click += (_, _) =>
             {
-                var pkg = new DataPackage();
-                pkg.SetText(PlainTextNormalizer.Normalize(item.Content, App.Services.Settings.Current.ClipboardManager.NormalizeKhmerWhitespace));
-                Clipboard.SetContent(pkg);
+                try
+                {
+                    var pkg = new DataPackage();
+                    pkg.SetText(PlainTextNormalizer.Normalize(item.Content, App.Services.Settings.Current.ClipboardManager.NormalizeKhmerWhitespace));
+                    Clipboard.SetContent(pkg);
+                }
+                catch
+                {
+                    // Ignore transient clipboard lock
+                }
             };
 
             var pinBtn = new Button { Content = item.IsPinned ? loc["Clipboard.Unpin"] : loc["Clipboard.Pin"], CornerRadius = new CornerRadius(6) };

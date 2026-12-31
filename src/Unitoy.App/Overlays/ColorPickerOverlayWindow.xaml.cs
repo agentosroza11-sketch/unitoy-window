@@ -9,6 +9,7 @@ using Unitoy.Core.Services;
 using Windows.Graphics;
 using Windows.System;
 using Windows.UI;
+using WinRT.Interop;
 
 namespace Unitoy.App.Overlays;
 
@@ -156,7 +157,27 @@ public sealed partial class ColorPickerOverlayWindow : Window
         HexText.Text = _lastColor.Hex;
         RgbText.Text = _lastColor.Rgb;
 
-        AppWindow.Move(new PointInt32(pt.X + 24, pt.Y + 24));
+        nint hwnd = WindowNative.GetWindowHandle(this);
+        uint dpi = Unitoy.Core.Native.Win32Interop.GetDpiForWindow(hwnd);
+        double scale = dpi >= 96 ? dpi / 96.0 : 1.0;
+        int physW = (int)Math.Round(340 * scale);
+        int physH = (int)Math.Round(88 * scale);
+        int offset = (int)Math.Round(24 * scale);
+
+        int x = pt.X + offset;
+        int y = pt.Y + offset;
+
+        var display = DisplayArea.GetFromPoint(new PointInt32(pt.X, pt.Y), DisplayAreaFallback.Primary);
+        if (display is not null)
+        {
+            var area = display.WorkArea;
+            if (x + physW > area.X + area.Width) x = pt.X - offset - physW;
+            if (y + physH > area.Y + area.Height) y = pt.Y - offset - physH;
+            x = Math.Clamp(x, area.X, Math.Max(area.X, area.X + area.Width - physW));
+            y = Math.Clamp(y, area.Y, Math.Max(area.Y, area.Y + area.Height - physH));
+        }
+
+        AppWindow.MoveAndResize(new RectInt32(x, y, physW, physH));
     }
 
     private void CommitAndClose()

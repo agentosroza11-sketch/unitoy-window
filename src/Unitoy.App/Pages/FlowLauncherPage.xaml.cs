@@ -15,14 +15,21 @@ public sealed partial class FlowLauncherPage : Page
     public FlowLauncherPage()
     {
         InitializeComponent();
-        Loaded += (_, _) => LoadState();
-        App.Services.Localization.LanguageChanged += _ => DispatcherQueue.TryEnqueue(() =>
+        Loaded += (_, _) =>
         {
-            ApplyLabels();
-            RenderBuiltInSlashReference();
-            RenderCustomCommands();
-        });
+            LoadState();
+            App.Services.Localization.LanguageChanged -= OnLanguageChanged;
+            App.Services.Localization.LanguageChanged += OnLanguageChanged;
+        };
+        Unloaded += (_, _) => App.Services.Localization.LanguageChanged -= OnLanguageChanged;
     }
+
+    private void OnLanguageChanged(AppLanguage _) => DispatcherQueue.TryEnqueue(() =>
+    {
+        ApplyLabels();
+        RenderBuiltInSlashReference();
+        RenderCustomCommands();
+    });
 
     private void LoadState()
     {

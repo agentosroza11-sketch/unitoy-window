@@ -54,11 +54,18 @@ public sealed partial class HotkeyPickerBox : UserControl
 
     public bool ShowAssignText { get; set; } = true;
 
+    private void OnLanguageChanged(Unitoy.Core.Models.AppLanguage _) => DispatcherQueue.TryEnqueue(ApplyLabels);
+
     public HotkeyPickerBox()
     {
         InitializeComponent();
-        Loaded += (_, _) => ApplyLabels();
-        App.Services.Localization.LanguageChanged += _ => DispatcherQueue.TryEnqueue(ApplyLabels);
+        Loaded += (_, _) =>
+        {
+            ApplyLabels();
+            App.Services.Localization.LanguageChanged -= OnLanguageChanged;
+            App.Services.Localization.LanguageChanged += OnLanguageChanged;
+        };
+        Unloaded += (_, _) => App.Services.Localization.LanguageChanged -= OnLanguageChanged;
     }
 
     private void ApplyLabels()

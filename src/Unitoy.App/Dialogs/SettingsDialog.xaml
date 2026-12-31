@@ -134,7 +134,7 @@
                             FontFamily="Segoe UI, AgentosUI"
                             FontSize="11"
                             LineHeight="14"
-                            Text="សួស្តី! Segoe UI + AgentosUI (11px, 1.25) — ប្រទេសកម្ពុជា ស្រ្ដី ព្រះរាជាណាចក្រ Unitoy v1.4.0" />
+                            Text="សួស្តី! Segoe UI + AgentosUI (11px, 1.25) — ប្រទេសកម្ពុជា ស្រ្ដី ព្រះរាជាណាចក្រ Unitoy v1.5.0" />
                     </Border>
                 </StackPanel>
 
@@ -161,7 +161,7 @@
                             <StackPanel Orientation="Horizontal" Spacing="10">
                                 <Image Source="ms-appx:///Assets/Unitoy.png" Width="32" Height="32" />
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock x:Name="AboutVersionText" Text="Unitoy v1.4.0" FontSize="16" FontWeight="Bold" />
+                                    <TextBlock x:Name="AboutVersionText" Text="Unitoy v1.5.0" FontSize="16" FontWeight="Bold" />
                                     <TextBlock Text="C# (.NET 10) + WinUI 3 (Windows App SDK)" Style="{StaticResource UnitoyCaptionTextStyle}" />
                                 </StackPanel>
                             </StackPanel>

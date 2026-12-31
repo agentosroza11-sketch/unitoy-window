@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Input;
 using Unitoy.App.Services;
 using Windows.Graphics;
 using Windows.System;
+using WinRT.Interop;
 
 namespace Unitoy.App.Overlays;
 
@@ -36,7 +37,26 @@ public sealed partial class CoordinatePickerOverlayWindow : Window
             _x = pt.X;
             _y = pt.Y;
             CoordText.Text = $"X: {_x}, Y: {_y}";
-            AppWindow.Move(new PointInt32(_x + 22, _y + 22));
+
+            nint hwnd = WindowNative.GetWindowHandle(this);
+            uint dpi = Unitoy.Core.Native.Win32Interop.GetDpiForWindow(hwnd);
+            double scale = dpi >= 96 ? dpi / 96.0 : 1.0;
+            int physW = (int)Math.Round(340 * scale);
+            int physH = (int)Math.Round(74 * scale);
+            int offset = (int)Math.Round(22 * scale);
+
+            int x = _x + offset;
+            int y = _y + offset;
+            var display = DisplayArea.GetFromPoint(new PointInt32(_x, _y), DisplayAreaFallback.Primary);
+            if (display is not null)
+            {
+                var area = display.WorkArea;
+                if (x + physW > area.X + area.Width) x = _x - offset - physW;
+                if (y + physH > area.Y + area.Height) y = _y - offset - physH;
+                x = Math.Clamp(x, area.X, Math.Max(area.X, area.X + area.Width - physW));
+                y = Math.Clamp(y, area.Y, Math.Max(area.Y, area.Y + area.Height - physH));
+            }
+            AppWindow.MoveAndResize(new RectInt32(x, y, physW, physH));
         };
 
         Closed += (_, _) => _timer.Stop();

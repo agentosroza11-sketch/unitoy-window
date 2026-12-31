@@ -55,6 +55,7 @@ public sealed partial class HotkeyPickerDialog : ContentDialog
     private bool _ctrlDown;
     private bool _altDown;
     private bool _shiftDown;
+    private bool _capturedInCurrentChord;
 
     public string? CapturedHotkey { get; private set; }
 
@@ -113,10 +114,14 @@ public sealed partial class HotkeyPickerDialog : ContentDialog
 
             if (isDown || isUp)
             {
-                if (UpdateModifierState(vk, isDown))
+                if (IsModifierKey(vk))
                 {
+                    bool wasDown = IsTrackedModifierDown(vk);
+                    UpdateModifierState(vk, isDown);
+
                     if (isDown)
                     {
+                        _capturedInCurrentChord = false;
                         var liveMods = GetActiveModifierNames();
                         DispatcherQueue.TryEnqueue(() =>
                         {
@@ -126,9 +131,30 @@ public sealed partial class HotkeyPickerDialog : ContentDialog
                                 StatusText.Text = App.Services.Localization["HotkeyPicker.PressMainKey"];
                             }
                         });
+                        // Swallow Win/Alt while recording so Start Menu / system menus don't pop up
+                        return 1;
                     }
-                    // Swallow Win/Alt while recording so Start Menu / system menus don't pop up
-                    return 1;
+
+                    // Modifier released: update live preview or restore captured hotkey when all modifiers are up
+                    var remainingMods = GetActiveModifierNames();
+                    bool chordCaptured = _capturedInCurrentChord;
+                    DispatcherQueue.TryEnqueue(() =>
+                    {
+                        if (remainingMods.Count > 0 && !chordCaptured)
+                        {
+                            RenderKeyCaps(remainingMods, isComplete: false);
+                            StatusText.Text = App.Services.Localization["HotkeyPicker.PressMainKey"];
+                        }
+                        else if (remainingMods.Count == 0 && !chordCaptured)
+                        {
+                            RenderKeyCaps(HotkeyParser.SplitKeyCaps(CapturedHotkey), isComplete: !string.IsNullOrWhiteSpace(CapturedHotkey));
+                            StatusText.Text = App.Services.Localization[
+                                string.IsNullOrWhiteSpace(CapturedHotkey) ? "HotkeyPicker.Waiting" : "HotkeyPicker.Ready"];
+                        }
+                    });
+
+                    // Only swallow KEYUP if we saw the corresponding KEYDOWN so OS modifier state never sticks
+                    return wasDown ? 1 : CallNextHookEx(_hook, nCode, wParam, lParam);
                 }
 
                 if (isDown)
@@ -147,6 +173,7 @@ public sealed partial class HotkeyPickerDialog : ContentDialog
 
                     if (HotkeyParser.TryFormatGesture(win, ctrl, alt, shift, key, out var gesture))
                     {
+                        _capturedInCurrentChord = true;
                         DispatcherQueue.TryEnqueue(() =>
                         {
                             CapturedHotkey = gesture;
@@ -175,6 +202,21 @@ public sealed partial class HotkeyPickerDialog : ContentDialog
 
         return CallNextHookEx(_hook, nCode, wParam, lParam);
     }
+
+    private static bool IsModifierKey(int vk) => vk is
+        VK_LWIN or VK_RWIN or
+        VK_CONTROL or VK_LCONTROL or VK_RCONTROL or
+        VK_MENU or VK_LMENU or VK_RMENU or
+        VK_SHIFT or VK_LSHIFT or VK_RSHIFT;
+
+    private bool IsTrackedModifierDown(int vk) => vk switch
+    {
+        VK_LWIN or VK_RWIN => _winDown,
+        VK_CONTROL or VK_LCONTROL or VK_RCONTROL => _ctrlDown,
+        VK_MENU or VK_LMENU or VK_RMENU => _altDown,
+        VK_SHIFT or VK_LSHIFT or VK_RSHIFT => _shiftDown,
+        _ => false
+    };
 
     private bool UpdateModifierState(int vk, bool isDown)
     {

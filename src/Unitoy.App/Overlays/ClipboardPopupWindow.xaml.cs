@@ -10,6 +10,7 @@ using Unitoy.Core.Services;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Graphics;
 using Windows.System;
+using WinRT.Interop;
 
 namespace Unitoy.App.Overlays;
 
@@ -45,7 +46,12 @@ public sealed partial class ClipboardPopupWindow : Window
 
     public void ShowAndRefresh()
     {
-        _previousForegroundHwnd = Unitoy.Core.Native.Win32Interop.GetForegroundWindow();
+        nint selfHwnd = WindowNative.GetWindowHandle(this);
+        nint fg = Unitoy.Core.Native.Win32Interop.GetForegroundWindow();
+        if (fg != 0 && fg != selfHwnd)
+        {
+            _previousForegroundHwnd = fg;
+        }
         PopupRoot.RequestedTheme = ThemeHelper.ResolveElementTheme(App.Services.Settings.Current.ThemeMode);
         TitleText.Text = App.Services.Localization["Nav.ClipboardManager"];
         SearchInput.PlaceholderText = App.Services.Localization["Clipboard.SearchPlaceholder"];
@@ -55,17 +61,37 @@ public sealed partial class ClipboardPopupWindow : Window
         CenterOnScreen();
         AppWindow.Show();
         Activate();
+        Unitoy.Core.Native.Win32Interop.SetForegroundWindow(selfHwnd);
         SearchInput.Focus(FocusState.Programmatic);
     }
 
     private void CenterOnScreen()
     {
-        var display = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary);
-        if (display is null) return;
-        var area = display.WorkArea;
-        int x = area.X + (area.Width - 460) / 2;
-        int y = area.Y + (area.Height - 520) / 3;
-        AppWindow.Move(new PointInt32(x, y));
+        DisplayArea? display = Unitoy.Core.Native.Win32Interop.GetCursorPos(out var pt)
+            ? DisplayArea.GetFromPoint(new PointInt32(pt.X, pt.Y), DisplayAreaFallback.Primary)
+            : DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary);
+
+        nint hwnd = WindowNative.GetWindowHandle(this);
+        uint dpi = Unitoy.Core.Native.Win32Interop.GetDpiForWindow(hwnd);
+        double scale = dpi >= 96 ? dpi / 96.0 : 1.0;
+
+        int physW = (int)Math.Round(460 * scale);
+        int physH = (int)Math.Round(520 * scale);
+
+        if (display is not null)
+        {
+            var area = display.WorkArea;
+            physW = Math.Min(physW, (int)(area.Width * 0.90));
+            physH = Math.Min(physH, (int)(area.Height * 0.90));
+
+            int x = area.X + (area.Width - physW) / 2;
+            int y = area.Y + (area.Height - physH) / 3;
+            AppWindow.MoveAndResize(new RectInt32(x, y, physW, physH));
+        }
+        else
+        {
+            AppWindow.Resize(new SizeInt32(physW, physH));
+        }
     }
 
     private void PopulateList()
@@ -121,11 +147,18 @@ public sealed partial class ClipboardPopupWindow : Window
 
     private async Task PasteAndCloseAsync(ClipboardItem item)
     {
-        var clean = PlainTextNormalizer.Normalize(item.Content, App.Services.Settings.Current.ClipboardManager.NormalizeKhmerWhitespace);
-        var pkg = new DataPackage();
-        pkg.SetText(clean);
-        Clipboard.SetContent(pkg);
-        Clipboard.Flush();
+        try
+        {
+            var clean = PlainTextNormalizer.Normalize(item.Content, App.Services.Settings.Current.ClipboardManager.NormalizeKhmerWhitespace);
+            var pkg = new DataPackage();
+            pkg.SetText(clean);
+            Clipboard.SetContent(pkg);
+            Clipboard.Flush();
+        }
+        catch
+        {
+            // Ignore transient clipboard lock
+        }
 
         // Hide popup immediately before restoring focus and pasting
         AppWindow.Hide();

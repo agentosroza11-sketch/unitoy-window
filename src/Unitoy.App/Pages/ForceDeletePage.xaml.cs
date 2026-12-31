@@ -17,9 +17,16 @@ public sealed partial class ForceDeletePage : Page
     public ForceDeletePage()
     {
         InitializeComponent();
-        Loaded += (_, _) => LoadState();
-        App.Services.Localization.LanguageChanged += _ => DispatcherQueue.TryEnqueue(ApplyLabels);
+        Loaded += (_, _) =>
+        {
+            LoadState();
+            App.Services.Localization.LanguageChanged -= OnLanguageChanged;
+            App.Services.Localization.LanguageChanged += OnLanguageChanged;
+        };
+        Unloaded += (_, _) => App.Services.Localization.LanguageChanged -= OnLanguageChanged;
     }
+
+    private void OnLanguageChanged(Unitoy.Core.Models.AppLanguage _) => DispatcherQueue.TryEnqueue(ApplyLabels);
 
     private void LoadState()
     {

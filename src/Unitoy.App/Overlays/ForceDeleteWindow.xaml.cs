@@ -7,6 +7,7 @@ using Unitoy.App.Services;
 using Unitoy.Core.Services;
 using Windows.Graphics;
 using Windows.System;
+using WinRT.Interop;
 
 namespace Unitoy.App.Overlays;
 
@@ -84,11 +85,28 @@ public sealed partial class ForceDeleteWindow : Window
     private void CenterOnScreen()
     {
         var display = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary);
-        if (display is null) return;
-        var area = display.WorkArea;
-        int x = area.X + (area.Width - 540) / 2;
-        int y = area.Y + (area.Height - 480) / 2;
-        AppWindow.Move(new PointInt32(x, y));
+        nint hwnd = WindowNative.GetWindowHandle(this);
+        uint dpi = Unitoy.Core.Native.Win32Interop.GetDpiForWindow(hwnd);
+        double scale = dpi >= 96 ? dpi / 96.0 : 1.0;
+
+        int physW = (int)Math.Round(540 * scale);
+        int physH = (int)Math.Round(480 * scale);
+
+        if (display is not null)
+        {
+            var area = display.WorkArea;
+            physW = Math.Min(physW, (int)(area.Width * 0.90));
+            physH = Math.Min(physH, (int)(area.Height * 0.90));
+            AppWindow.Resize(new SizeInt32(physW, physH));
+
+            int x = area.X + (area.Width - physW) / 2;
+            int y = area.Y + (area.Height - physH) / 2;
+            AppWindow.Move(new PointInt32(x, y));
+        }
+        else
+        {
+            AppWindow.Resize(new SizeInt32(physW, physH));
+        }
     }
 
     private async Task ScanLockersAsync()

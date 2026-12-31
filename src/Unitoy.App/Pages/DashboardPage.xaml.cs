@@ -72,9 +72,16 @@ public sealed partial class DashboardPage : Page
                 () => App.Services.TriggerHostsEditorPage())
         };
 
-        Loaded += (_, _) => Render();
-        App.Services.Localization.LanguageChanged += _ => DispatcherQueue.TryEnqueue(Render);
+        Loaded += (_, _) =>
+        {
+            Render();
+            App.Services.Localization.LanguageChanged -= OnLanguageChanged;
+            App.Services.Localization.LanguageChanged += OnLanguageChanged;
+        };
+        Unloaded += (_, _) => App.Services.Localization.LanguageChanged -= OnLanguageChanged;
     }
+
+    private void OnLanguageChanged(Unitoy.Core.Models.AppLanguage _) => DispatcherQueue.TryEnqueue(Render);
 
     private void Render()
     {

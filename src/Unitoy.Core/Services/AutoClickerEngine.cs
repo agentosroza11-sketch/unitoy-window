@@ -36,6 +36,7 @@ public sealed class AutoClickerEngine : IDisposable
         if (IsRunning) return;
 
         var executor = clickAction ?? PerformNativeClick;
+        _cts?.Dispose();
         _cts = new CancellationTokenSource();
         var token = _cts.Token;
         IsRunning = true;
@@ -113,6 +114,7 @@ public sealed class AutoClickerEngine : IDisposable
         IsRecording = true;
         RecordingStateChanged?.Invoke(true);
 
+        _recordCts?.Dispose();
         _recordCts = new CancellationTokenSource();
         var token = _recordCts.Token;
         long startTick = Environment.TickCount64;
@@ -235,13 +237,13 @@ public sealed class AutoClickerEngine : IDisposable
             steps = settings.RecordedSteps.ToList();
         }
 
-        var doMove = moveAction ?? ((x, y) => Win32Interop.SetCursorPos(x, y));
         var doClick = clickAction ?? ((btn, x, y) =>
         {
             Win32Interop.SetCursorPos(x, y);
             Win32Interop.SendMouseClick(btn);
         });
 
+        _cts?.Dispose();
         _cts = new CancellationTokenSource();
         var token = _cts.Token;
         IsRunning = true;
